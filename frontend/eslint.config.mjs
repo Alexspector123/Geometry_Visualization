@@ -16,8 +16,16 @@ const eslintConfig = [
     rules: {
       //
       "prettier/prettier": "error",
+            '@typescript-eslint/no-explicit-any': ['off'],
+      '@typescript-eslint/no-empty-object-type': ['off'],
+      '@typescript-eslint/no-unused-vars': ['warn'],
     },
   }),
+  ...compat.extends(
+    'next/core-web-vitals',
+    'next/typescript',
+    'plugin:prettier/recommended',
+  ),
 ];
 
 export default eslintConfig;
