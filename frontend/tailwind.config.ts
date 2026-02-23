@@ -1,4 +1,4 @@
-import type { Config } from 'tailwindcss'
+import type { Config } from 'tailwindcss';
 
 const config: Config = {
   darkMode: 'media',
@@ -10,5 +10,5 @@ const config: Config = {
   ],
   theme: {},
   plugins: [],
-}
-export default config
+};
+export default config;
