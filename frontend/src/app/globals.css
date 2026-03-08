@@ -2,7 +2,7 @@
 @import 'tw-animate-css';
 
 /* Using prose for typo */
-@plugin "@tailwindcss/typography";
+@plugin '@tailwindcss/typography';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
