@@ -1,13 +1,15 @@
 import { InteractiveGraph } from '@/components/common';
 import { CustomGrid, IViewportData } from '@/components/common/Grid';
+import { createDefaultExpression } from '@/core/math/Expression';
+import { GeometryRenderer } from '@/features/plotting/GeometryRenderer';
 import { Expression } from '@/interface/Expression';
 import { Canvas } from '@react-three/fiber';
 import { useRef } from 'react';
 import { SceneController } from '../../features/plotting/ScreenController';
 import { ImplicitGraph } from './2DScene/ImplicitGraph';
 
-export const GraphCanvas = (props: { expressions: Expression[]; inputExpression: string }) => {
-  const { expressions, inputExpression } = props;
+export const GraphCanvas = (props: { expressions: Expression[] }) => {
+  const { expressions } = props;
   const viewport = useRef<IViewportData>({
     minX: -10,
     maxX: 10,
@@ -18,18 +20,18 @@ export const GraphCanvas = (props: { expressions: Expression[]; inputExpression:
     zoom: 40,
     initialSize: 20,
   });
+  const exp: Expression = {
+    ...createDefaultExpression(0),
+    text: 'y=x^100',
+  };
   return (
-    <Canvas>
+    <Canvas gl={{ localClippingEnabled: true }}>
       <color attach='background' args={['white']} />
       <SceneController />
       <CustomGrid viewportRef={viewport} />
-      {expressions
-        .filter((expr) => expr.text && expr.text.trim() !== '')
-        .map((expression) => (
-          <ImplicitGraph key={expression.id} expression={expression.text} viewportRef={viewport} />
-        ))}
-      <ImplicitGraph expression={inputExpression} viewportRef={viewport} />
-      <InteractiveGraph />
+      <GeometryRenderer expressions={expressions} viewportRef={viewport} />
+      <ImplicitGraph expression={exp} viewportRef={viewport} />
+      <InteractiveGraph viewportRef={viewport} />
     </Canvas>
   );
 };

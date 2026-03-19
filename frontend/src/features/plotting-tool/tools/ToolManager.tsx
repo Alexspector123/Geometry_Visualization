@@ -1,0 +1,23 @@
+import { DeleteTool } from './DeleteTool';
+import { LineTool } from './LineTool';
+import { MidpointTool } from './MidpointTool';
+import { PointTool } from './PointTool';
+import { PolygonTool } from './PolygonTool';
+import { RayTool } from './RayTool';
+import { SegmentTool } from './SegmentTool';
+import { SelectTool } from './SelectTool';
+import { VectorTool } from './VectorTool';
+
+export const TOOL_REGISTRY = {
+  select: new SelectTool(),
+  point: new PointTool(),
+  delete: new DeleteTool(),
+  midpoint: new MidpointTool(),
+  line: new LineTool(),
+  segment: new SegmentTool(),
+  ray: new RayTool(),
+  vector: new VectorTool(),
+  polygon: new PolygonTool(),
+} as const;
+
+export type ToolType = keyof typeof TOOL_REGISTRY;

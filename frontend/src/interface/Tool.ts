@@ -1,0 +1,37 @@
+import { ElementType } from '@/util/labelGenerator';
+import { ThreeEvent } from '@react-three/fiber';
+import * as THREE from 'three';
+import { GeoElement } from './GeoElement';
+
+export interface InteractionContext {
+  point: THREE.Vector3;
+  screenPoint: { x: number; y: number };
+  is3D: boolean;
+  event: ThreeEvent<MouseEvent>;
+  actions: {
+    getNextAvailableLabel(type: ElementType): string;
+    addElement(arg0: GeoElement): unknown;
+    updateElement: (id: string, newParams: any) => void;
+    removeElement: (id: string) => void;
+    selectObject: (id: string | null) => void;
+  };
+  data: {
+    quadtrees: Record<string, any>;
+    octrees?: Record<string, any>;
+    gridStep: number;
+    zoom: number;
+    elements: Map<string, GeoElement>;
+  };
+}
+
+export abstract class BaseTool {
+  abstract id: string;
+  abstract label: string;
+
+  onPointerDown(ctx: InteractionContext): void {}
+  onPointerMove(ctx: InteractionContext): void {}
+  onPointerUp(ctx: InteractionContext): void {}
+  onKeyDown(key: string, ctx: InteractionContext): void {}
+
+  onDeactivate(): void {}
+}

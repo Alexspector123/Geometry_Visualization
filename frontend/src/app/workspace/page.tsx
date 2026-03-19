@@ -1,61 +1,50 @@
 'use client';
 
 import { GraphCanvas } from '@/components/canvas/GraphCanvas';
-import { ExpressionBox } from '@/components/common/InputBox';
 import { Settingbar } from '@/components/common/Settingbar';
-import { createDefaultExpression } from '@/core/math/Expression';
+import ToolSection from '@/features/plotting-tool/tool-section';
 import { Expression } from '@/interface/Expression';
-import { debounce } from 'lodash';
-import React, { useCallback, useState } from 'react';
+import { useGeoStore } from '@/stores';
+import { useCallback, useEffect, useState } from 'react';
 
 export default function WorkspacePage() {
-  const [expressions, setExpressions] = useState<Expression[]>([
-    { ...createDefaultExpression(0), text: 'sin(x)' },
-    { ...createDefaultExpression(1), text: 'x^2' },
-  ]);
+  const { elements } = useGeoStore();
+  const [expressions, setExpressions] = useState<Expression[]>([]);
 
   const handleExpressionsChange = useCallback((newExpressions: Expression[]) => {
     setExpressions(newExpressions);
   }, []);
 
-  const [inputVal, setInputVal] = useState('');
-  const [inputExpression, setInputExpression] = useState('');
+  useEffect(() => {
+    const currentExpressionIds = new Set(expressions.map((e) => e.id));
 
-  const handleDraw = async (nextValue: string) => {
-    if (!nextValue.trim()) {
-      setInputExpression('');
-      return;
+    const newElementsFromStore = Array.from(elements.values()).filter(
+      (el) => !currentExpressionIds.has(el.id),
+    );
+
+    if (newElementsFromStore.length > 0) {
+      const syncedExpressions = [
+        ...expressions,
+        ...newElementsFromStore.map((el) => ({
+          id: el.id,
+          name: el.label || '',
+          text: el.definition,
+          color: el.color,
+          visible: el.isVisible,
+          type: 'function' as const,
+        })),
+      ];
+      setExpressions(syncedExpressions);
     }
-    try {
-      setInputExpression(nextValue);
-    } catch (error) {
-      console.error('Error drawing', error);
-    }
-  };
-
-  const debounceDropDown = useCallback(
-    debounce((nextValue) => handleDraw(nextValue), 500),
-    [],
-  );
-
-  const handleInputOnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { value } = e.target;
-    setInputVal(value);
-    debounceDropDown(value);
-  };
+  }, [elements]);
 
   return (
     <div className='bg-background flex h-screen flex-col'>
       <Settingbar />
       <main className='flex min-h-0 flex-1 overflow-hidden'>
-        <ExpressionBox
-          expressions={expressions}
-          onChange={handleExpressionsChange}
-          inputVal={inputVal}
-          handleInputOnChange={handleInputOnChange}
-        />
+        <ToolSection expressions={expressions} onExpressionsChange={handleExpressionsChange} />
         <div className='relative flex-1'>
-          <GraphCanvas expressions={expressions} inputExpression={inputExpression} />
+          <GraphCanvas expressions={expressions} />
         </div>
       </main>
     </div>

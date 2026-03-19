@@ -1,0 +1,45 @@
+'use client';
+
+'use client';
+
+import { TOOL_REGISTRY, ToolType } from '@/features/plotting-tool/tools/ToolManager';
+import { InteractionContext } from '@/interface/Tool';
+import { useGeoStore } from '@/stores/geoStore';
+import { useToolStore } from '@/stores/toolStore';
+import { ThreeEvent } from '@react-three/fiber';
+import { IViewportData } from './Grid';
+
+export const InteractiveGraph = ({
+  viewportRef,
+}: {
+  viewportRef: React.RefObject<IViewportData>;
+}) => {
+  const { is3D, quadtrees, gridStep, elements, ...geoActions } = useGeoStore();
+  const { selectedId, ...toolActions } = useToolStore();
+  const { activeTool } = toolActions;
+
+  const { zoom } = viewportRef?.current;
+  const dynamicScale = 6 / (zoom || 40);
+
+  const getContext = (e: ThreeEvent<MouseEvent>): InteractionContext => ({
+    point: e.point,
+    screenPoint: { x: e.clientX, y: e.clientY },
+    is3D,
+    event: e,
+    actions: { ...toolActions, ...geoActions },
+    data: { quadtrees, gridStep, zoom, elements },
+  });
+  const currentTool = TOOL_REGISTRY[activeTool as ToolType];
+
+  return (
+    <group>
+      <mesh
+        visible={false}
+        onClick={(e) => currentTool?.onPointerDown(getContext(e))}
+        onPointerMove={(e) => currentTool?.onPointerMove(getContext(e))}
+      >
+        <planeGeometry args={[1000, 1000]} />
+      </mesh>
+    </group>
+  );
+};
