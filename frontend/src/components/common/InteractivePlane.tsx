@@ -19,7 +19,6 @@ export const InteractiveGraph = ({
   const { activeTool } = toolActions;
 
   const { zoom } = viewportRef?.current;
-  const dynamicScale = 6 / (zoom || 40);
 
   const getContext = (e: ThreeEvent<MouseEvent>): InteractionContext => ({
     point: e.point,

@@ -1,4 +1,4 @@
-export type ElementType = 'POINT' | 'FUNCTION' | 'LINE' | 'OTHER';
+import { ElementType } from './classifier';
 
 const RESERVED_VARIABLES = ['x', 'y', 'z', 'e', 'pi'];
 
@@ -28,9 +28,4 @@ export const getNextAvailableLabel = (
       index++;
     }
   }
-};
-
-const formatExpressionWithLabel = (label: string, text: string, type: ElementType): string => {
-  const separator = type === 'POINT' || type === 'LINE' ? '=' : ':';
-  return `${label} ${separator} ${text}`;
 };

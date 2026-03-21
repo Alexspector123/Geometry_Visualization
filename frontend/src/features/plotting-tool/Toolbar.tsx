@@ -110,6 +110,16 @@ function ToolButton({
           {label}
         </span>
       </div>
+    </Tooltip>
+  );
+}
+
+export function Toolbar() {
+  return (
+    <div className='bg-toolbar flex flex-wrap items-center gap-3 px-2 py-1'>
+      {basicTools.map((tool) => (
+        <ToolButton key={tool.id} id={tool.id} icon={tool.icon} label={tool.label} />
+      ))}
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -127,16 +137,6 @@ function ToolButton({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-    </Tooltip>
-  );
-}
-
-export function Toolbar() {
-  return (
-    <div className='bg-toolbar flex flex-wrap items-center gap-3 px-2 py-1'>
-      {basicTools.map((tool) => (
-        <ToolButton key={tool.id} id={tool.id} icon={tool.icon} label={tool.label} />
-      ))}
     </div>
   );
 }

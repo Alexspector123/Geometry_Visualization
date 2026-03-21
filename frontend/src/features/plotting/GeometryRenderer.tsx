@@ -5,7 +5,7 @@ import { Expression } from '@/interface/Expression';
 import { useGeoStore } from '@/stores/geoStore';
 import { useToolStore } from '@/stores/toolStore';
 import { Line as DreiLine, Sphere } from '@react-three/drei';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import * as THREE from 'three';
 
 export const GeometryRenderer = ({
@@ -49,9 +49,7 @@ export const GeometryRenderer = ({
   );
 };
 
-// --- Entities giữ nguyên logic vẽ Mesh ---
-const PointEntity = ({ element, isSelected }: any) => {
-  console.log(element);
+const PointEntity = memo(function PointEntity({ element, isSelected }: any) {
   const { x, y, z } = element.params || { x: 0, y: 0, z: 0 };
   return (
     <group position={[x, y, z]}>
@@ -64,10 +62,9 @@ const PointEntity = ({ element, isSelected }: any) => {
       </Sphere>
     </group>
   );
-};
+});
 
-const LineEntity = ({ element, viewport, isSelected }: any) => {
-  console.log(element);
+const LineEntity = memo(function LineEntity({ element, viewport, isSelected }: any) {
   const { a, b, c, isInfinite, p1, p2, subType } = element.params || { a: 0, b: 0, c: 0 };
   if (!isInfinite) {
     if (subType === 'VECTOR') {
@@ -121,4 +118,4 @@ const LineEntity = ({ element, viewport, isSelected }: any) => {
 
   if (points.length < 2) return null;
   return <DreiLine points={points} color={isSelected ? '#facc15' : element.color} lineWidth={3} />;
-};
+});
