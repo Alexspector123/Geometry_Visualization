@@ -1,4 +1,4 @@
-import { ElementType } from '@/util/labelGenerator';
+import { ElementType } from '@/util';
 import { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GeoElement } from './GeoElement';

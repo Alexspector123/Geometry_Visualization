@@ -1,5 +1,4 @@
-// features/plotting/2DScene/SceneRenderer.tsx
-import { ImplicitGraph } from '@/components/canvas/2DScene/ImplicitGraph';
+import { ImplicitGraph } from '@/components/canvas/ImplicitGraph';
 import { IViewportData } from '@/components/common/Grid';
 import { Expression } from '@/interface/Expression';
 import { useGeoStore } from '@/stores/geoStore';
@@ -22,16 +21,15 @@ export const GeometryRenderer = ({
       {expressions.map((expr) => {
         const geoEl = elements.get(expr.id);
         if (!geoEl || !expr.visible) return null;
+        const elKey = `${expr.id}-${geoEl.definition}`;
         switch (geoEl.type) {
           case 'POINT':
-            return (
-              <PointEntity key={expr.id} element={geoEl} isSelected={selectedId === expr.id} />
-            );
+            return <PointEntity key={elKey} element={geoEl} isSelected={selectedId === expr.id} />;
 
           case 'LINE':
             return (
               <LineEntity
-                key={expr.id}
+                key={elKey}
                 element={geoEl}
                 viewport={viewportRef.current}
                 isSelected={selectedId === expr.id}
