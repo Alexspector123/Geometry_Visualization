@@ -86,7 +86,7 @@ export const identifyHitTarget = (ctx: InteractionContext, iterations = 15): Hit
   const { elements, quadtrees, zoom, gridStep } = data;
   const threshold = 12 / (zoom || 40);
 
-  // 1. Kiểm tra Point (Ưu tiên cao nhất)
+  // Find point
   for (const el of elements.values()) {
     if (el.type === 'POINT') {
       const p = el.params;
@@ -96,7 +96,7 @@ export const identifyHitTarget = (ctx: InteractionContext, iterations = 15): Hit
     }
   }
 
-  // 2. Kiểm tra Graph (Quadtree + Subdivision)
+  // 2. Find graph
   for (const [id, root] of Object.entries(quadtrees)) {
     const leaf = findLeafRaw(root as any, point.x, point.y);
     if (leaf) {
@@ -108,7 +108,7 @@ export const identifyHitTarget = (ctx: InteractionContext, iterations = 15): Hit
     }
   }
 
-  // 3. Kiểm tra Line (Distance to Line)
+  // 3. Find line
   for (const el of elements.values()) {
     if (el.type === 'LINE') {
       const { a, b, c } = el.params;
@@ -123,13 +123,12 @@ export const identifyHitTarget = (ctx: InteractionContext, iterations = 15): Hit
     }
   }
 
-  // 4. Kiểm tra Snap to Grid
+  // 4. Find grid
   const gx = Math.round(point.x / gridStep) * gridStep;
   const gy = Math.round(point.y / gridStep) * gridStep;
   if (Math.hypot(point.x - gx, point.y - gy) < threshold) {
     return { type: 'NONE', x: gx, y: gy };
   }
 
-  // 5. Không trúng gì (Free point)
   return { type: 'NONE', x: point.x, y: point.y };
 };

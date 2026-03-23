@@ -11,11 +11,7 @@ export class SelectTool extends BaseTool {
     const target = this.checkHitAll(ctx);
 
     if (target) {
-      console.log(
-        `%c[Selected] Type: ${target.type}`,
-        'color: #3b82f6; font-weight: bold;',
-        target,
-      );
+      console.log(`%c[Selected] Type: ${target.type}`, target);
       ctx.actions.selectObject(target.id);
     }
   }
@@ -41,13 +37,10 @@ export class SelectTool extends BaseTool {
       }
     }
 
-    // 1. Duyệt qua tất cả Quadtrees của các phương trình
     for (const [equationId, root] of Object.entries(quadtrees)) {
-      // 2. Tìm node lá chứa tọa độ chuột (O(log n))
       const leaf = findLeafRaw(root, point.x, point.y);
 
       if (leaf) {
-        // 3. IA Refinement: Kiểm tra xem thực sự có nghiệm f(x,y)=0 gần đó không
         const precise = subdivisionSolve((root as any).compiledF, leaf, 15);
         const dist = Math.hypot(point.x - precise.x, point.y - precise.y);
 
@@ -64,7 +57,6 @@ export class SelectTool extends BaseTool {
     return null;
   }
 
-  // Reset cursor khi chuyển tool
   onDeactivate() {
     document.body.style.cursor = 'default';
   }

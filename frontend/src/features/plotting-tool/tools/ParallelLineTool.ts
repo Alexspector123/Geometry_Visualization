@@ -4,7 +4,14 @@ import { identifyHitTarget } from '@/util/geometry';
 export class ParallelLineTool extends BaseTool {
   id = 'parallel';
   label = 'Parallel';
-  private selectedPoints: { id: string; label: string }[] = [];
+  private selectedPoints: { id: string; label: string } = {
+    id: '',
+    label: '',
+  };
+  private selectedLine: { id: string; label: string } = {
+    id: '',
+    label: '',
+  };
 
   onPointerDown(ctx: InteractionContext) {
     const { actions } = ctx;
@@ -12,6 +19,8 @@ export class ParallelLineTool extends BaseTool {
 
     let currentPointId: string;
     let currentPointLabel: string;
+    let currentLineId: string;
+    let currentLineLabel: string;
 
     if (hit.type === 'POINT') {
       currentPointId = hit.id!;
@@ -38,27 +47,45 @@ export class ParallelLineTool extends BaseTool {
       });
     }
 
-    if (this.selectedPoints.find((p) => p.id === currentPointId)) return;
+    if (hit.type === 'LINE') {
+      currentLineId = hit.id!;
+      currentLineLabel = hit.label!;
+    } else {
+      throw new Error('The Line must to defined first');
+    }
 
-    this.selectedPoints.push({ id: currentPointId, label: currentPointLabel });
+    if (this.selectedPoints.id === currentPointId) return;
 
-    if (this.selectedPoints.length === 2) {
-      const [p1, p2] = this.selectedPoints;
+    this.selectedPoints.id = currentPointId;
+    this.selectedPoints.label = currentPointLabel;
+    this.selectedLine.id = currentLineId;
+    this.selectedLine.label = currentLineLabel;
+
+    if (this.selectedPoints && this.selectedLine) {
+      const point = this.selectedPoints;
+      const line = this.selectedLine;
       const newLineLabel = actions.getNextAvailableLabel('LINE');
 
       actions.addElement({
         id: crypto.randomUUID(),
         label: newLineLabel,
-        definition: `Line(${p1.label}, ${p2.label})`,
+        definition: `Parallel(Point(${point.label}), Line(${line.label}))`,
         type: 'LINE',
         color: '#0000ff',
         isVisible: true,
-        parents: [p1.id, p2.id],
+        parents: [point.id, line.id],
         children: [],
         params: undefined,
       });
 
-      this.selectedPoints = [];
+      this.selectedPoints = {
+        id: '',
+        label: '',
+      };
+      this.selectedLine = {
+        id: '',
+        label: '',
+      };
     }
   }
 }

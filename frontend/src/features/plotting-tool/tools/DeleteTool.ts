@@ -1,4 +1,3 @@
-// features/plotting-tool/tools/DeleteTool.ts
 import { Point } from '@/interface/Point';
 import { BaseTool, InteractionContext } from '@/interface/Tool';
 import { findLeafRaw, subdivisionSolve } from '@/util/geometry';
