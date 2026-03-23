@@ -1,5 +1,4 @@
 import { Interval } from '@/core/math/Interval';
-import { InteractionContext } from '@/interface/Tool';
 import * as THREE from 'three';
 
 export interface RawQuadNode {
@@ -64,71 +63,4 @@ export const subdivisionSolve = (
     x: current.x + current.size / 2,
     y: current.y + current.size / 2,
   };
-};
-
-export function getClosestPointOnSegment(p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3) {
-  const pa = new THREE.Vector3().subVectors(p, a);
-  const ba = new THREE.Vector3().subVectors(b, a);
-  const h = Math.max(0, Math.min(1, pa.dot(ba) / ba.dot(ba)));
-  return new THREE.Vector3().addVectors(a, ba.multiplyScalar(h));
-}
-
-export interface HitResult {
-  type: 'POINT' | 'GRAPH' | 'LINE' | 'NONE';
-  id?: string;
-  label?: string;
-  x: number;
-  y: number;
-}
-
-export const identifyHitTarget = (ctx: InteractionContext, iterations = 15): HitResult => {
-  const { point, data } = ctx;
-  const { elements, quadtrees, zoom, gridStep } = data;
-  const threshold = 12 / (zoom || 40);
-
-  // Find point
-  for (const el of elements.values()) {
-    if (el.type === 'POINT') {
-      const p = el.params;
-      if (Math.hypot(point.x - p.x, point.y - p.y) < threshold) {
-        return { type: 'POINT', id: el.id, label: el.label, x: p.x, y: p.y };
-      }
-    }
-  }
-
-  // 2. Find graph
-  for (const [id, root] of Object.entries(quadtrees)) {
-    const leaf = findLeafRaw(root as any, point.x, point.y);
-    if (leaf) {
-      const precise = subdivisionSolve((root as any).compiledF, leaf, iterations);
-      if (Math.hypot(point.x - precise.x, point.y - precise.y) < threshold) {
-        const el = elements.get(id);
-        return { type: 'GRAPH', id, label: el?.label, x: precise.x, y: precise.y };
-      }
-    }
-  }
-
-  // 3. Find line
-  for (const el of elements.values()) {
-    if (el.type === 'LINE') {
-      const { a, b, c } = el.params;
-      const dist = Math.abs(a * point.x + b * point.y + c) / Math.sqrt(a * a + b * b);
-      if (dist < threshold) {
-        // Tính hình chiếu để snap chuẩn lên đường thẳng
-        const d = a * a + b * b;
-        const px = (b * (b * point.x - a * point.y) - a * c) / d;
-        const py = (a * (a * point.y - b * point.x) - b * c) / d;
-        return { type: 'LINE', id: el.id, label: el.label, x: px, y: py };
-      }
-    }
-  }
-
-  // 4. Find grid
-  const gx = Math.round(point.x / gridStep) * gridStep;
-  const gy = Math.round(point.y / gridStep) * gridStep;
-  if (Math.hypot(point.x - gx, point.y - gy) < threshold) {
-    return { type: 'NONE', x: gx, y: gy };
-  }
-
-  return { type: 'NONE', x: point.x, y: point.y };
 };

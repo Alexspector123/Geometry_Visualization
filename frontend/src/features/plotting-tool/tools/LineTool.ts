@@ -1,30 +1,58 @@
 import { BaseTool, InteractionContext } from '@/interface/Tool';
-import { identifyHitTarget } from '@/util/geometry';
+import { snapToGrid } from '@/util';
+import { hitManager } from '../hit/HitTestManager';
 
 export class LineTool extends BaseTool {
   id = 'line';
   label = 'Line';
+  private readonly THRESHOLD = 8;
   private selectedPoints: { id: string; label: string }[] = [];
 
   onPointerDown(ctx: InteractionContext) {
-    const { actions } = ctx;
-    const hit = identifyHitTarget(ctx, 15);
+    const { actions, data, point } = ctx;
+    const { zoom, elements, quadtrees } = data;
+
+    const hit = hitManager.hit({
+      point: point,
+      threshold: this.THRESHOLD / (zoom || 40),
+      quadtrees: quadtrees,
+      zoom: zoom || 40,
+      elements: elements,
+    });
 
     let currentPointId: string;
     let currentPointLabel: string;
 
-    if (hit.type === 'POINT') {
+    if (hit?.type === 'POINT') {
       currentPointId = hit.id!;
       currentPointLabel = hit.label!;
     } else {
       currentPointId = crypto.randomUUID();
       currentPointLabel = actions.getNextAvailableLabel('POINT');
 
-      const definition =
-        hit.type === 'GRAPH' || hit.type === 'LINE'
-          ? `PointOn(${hit.label})`
-          : `Point(${hit.x.toFixed(2)}, ${hit.y.toFixed(2)})`;
+      let definition = '';
+      let parents: string[] = [];
+      let finalPos = { x: point.x, y: point.y };
 
+      if (hit && (hit.type === 'GRAPH' || hit.type === 'LINE')) {
+        definition = `PointOn(${hit.label})`;
+        parents = [hit.id!];
+        if (hit.data) finalPos = { x: hit.data.x, y: hit.data.y };
+      } else {
+        const gx = snapToGrid(ctx.point.x, data.gridStep);
+        const gy = snapToGrid(ctx.point.y, data.gridStep);
+        const distToGrid = Math.hypot(ctx.point.x - gx, ctx.point.y - gy);
+
+        if (distToGrid < this.THRESHOLD / data.zoom) {
+          definition = `Point(${gx}, ${gy})`;
+          finalPos = { x: gx, y: gy };
+        } else {
+          const rx = snapToGrid(ctx.point.x, 0.01);
+          const ry = snapToGrid(ctx.point.y, 0.01);
+          finalPos = { x: rx, y: ry };
+          definition = `Point(${rx}, ${ry})`;
+        }
+      }
       actions.addElement({
         id: currentPointId,
         label: currentPointLabel,
@@ -32,8 +60,8 @@ export class LineTool extends BaseTool {
         type: 'POINT',
         color: '#ff0000',
         isVisible: true,
-        params: { x: hit.x, y: hit.y, z: 0 },
-        parents: hit.type === 'GRAPH' || hit.type === 'LINE' ? [hit.id!] : [],
+        params: { ...finalPos, z: 0 },
+        parents: parents,
         children: [],
       });
     }

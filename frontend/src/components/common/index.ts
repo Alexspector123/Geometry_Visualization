@@ -1,5 +1,5 @@
 export * from './Grid';
-export * from './InteractivePlane';
+export * from './InteractiveGraph';
 export * from './Navbar';
 export * from './Settingbar';
 export * from './ThemeButton';

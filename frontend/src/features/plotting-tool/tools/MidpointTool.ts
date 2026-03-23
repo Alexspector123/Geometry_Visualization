@@ -1,16 +1,25 @@
 import { BaseTool, InteractionContext } from '@/interface/Tool';
-import { identifyHitTarget } from '@/util/geometry';
+import { hitManager } from '../hit/HitTestManager';
 
 export class MidpointTool extends BaseTool {
   id = 'midpoint';
   label = 'Midpoint';
+  private readonly THRESHOLD = 8;
   private selectedPoints: { id: string; label: string }[] = [];
 
   onPointerDown(ctx: InteractionContext) {
-    const { actions } = ctx;
-    const hit = identifyHitTarget(ctx, 15);
+    const { actions, data, point } = ctx;
+    const { quadtrees, zoom, elements } = data;
 
-    if (hit.type !== 'POINT') return;
+    const hit = hitManager.hit({
+      point: point,
+      threshold: this.THRESHOLD / (zoom || 40),
+      quadtrees: quadtrees,
+      zoom: zoom || 40,
+      elements: elements,
+    });
+
+    if (hit?.type !== 'POINT') return;
 
     if (this.selectedPoints.find((p) => p.id === hit.id)) return;
 

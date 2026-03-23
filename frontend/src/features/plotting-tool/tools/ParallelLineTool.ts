@@ -1,75 +1,62 @@
 import { BaseTool, InteractionContext } from '@/interface/Tool';
-import { identifyHitTarget } from '@/util/geometry';
+import { hitManager } from '../hit/HitTestManager';
 
 export class ParallelLineTool extends BaseTool {
   id = 'parallel';
   label = 'Parallel';
-  private selectedPoints: { id: string; label: string } = {
-    id: '',
-    label: '',
-  };
-  private selectedLine: { id: string; label: string } = {
-    id: '',
-    label: '',
-  };
+  private readonly THRESHOLD = 8;
+  private selectedPoint: { id: string; label: string } | null = null;
+  private selectedLine: { id: string; label: string } | null = null;
 
   onPointerDown(ctx: InteractionContext) {
-    const { actions } = ctx;
-    const hit = identifyHitTarget(ctx, 15);
+    const { actions, data, point } = ctx;
+    const { zoom, elements, quadtrees } = data;
 
-    let currentPointId: string;
-    let currentPointLabel: string;
-    let currentLineId: string;
-    let currentLineLabel: string;
+    const hit = hitManager.hit({
+      point: point,
+      threshold: this.THRESHOLD / (zoom || 40),
+      quadtrees: quadtrees,
+      zoom: zoom || 40,
+      elements: elements,
+    });
 
-    if (hit.type === 'POINT') {
-      currentPointId = hit.id!;
-      currentPointLabel = hit.label!;
+    if (hit?.type === 'POINT') {
+      this.selectedPoint = { id: hit.id, label: hit.label };
+    } else if (hit?.type === 'LINE') {
+      this.selectedLine = { id: hit.id, label: hit.label };
     } else {
-      currentPointId = crypto.randomUUID();
-      currentPointLabel = actions.getNextAvailableLabel('POINT');
+      const newPointId = crypto.randomUUID();
+      const newLabel = actions.getNextAvailableLabel('POINT');
+      const finalPos = hit?.data ? { x: hit.data.x, y: hit.data.y } : { x: point.x, y: point.y };
 
       const definition =
-        hit.type === 'GRAPH' || hit.type === 'LINE'
+        hit && (hit.type === 'GRAPH' || hit.type === 'LINE')
           ? `PointOn(${hit.label})`
-          : `Point(${hit.x.toFixed(2)}, ${hit.y.toFixed(2)})`;
+          : `Point(${finalPos.x.toFixed(2)}, ${finalPos.y.toFixed(2)})`;
 
       actions.addElement({
-        id: currentPointId,
-        label: currentPointLabel,
+        id: newPointId,
+        label: newLabel,
         definition: definition,
         type: 'POINT',
         color: '#ff0000',
         isVisible: true,
-        params: { x: hit.x, y: hit.y, z: 0 },
-        parents: hit.type === 'GRAPH' || hit.type === 'LINE' ? [hit.id!] : [],
+        params: { ...finalPos, z: 0 },
+        parents: hit && hit.type === 'GRAPH' ? [hit.id] : [],
         children: [],
       });
+      this.selectedPoint = { id: newPointId, label: newLabel };
     }
 
-    if (hit.type === 'LINE') {
-      currentLineId = hit.id!;
-      currentLineLabel = hit.label!;
-    } else {
-      throw new Error('The Line must to defined first');
-    }
-
-    if (this.selectedPoints.id === currentPointId) return;
-
-    this.selectedPoints.id = currentPointId;
-    this.selectedPoints.label = currentPointLabel;
-    this.selectedLine.id = currentLineId;
-    this.selectedLine.label = currentLineLabel;
-
-    if (this.selectedPoints && this.selectedLine) {
-      const point = this.selectedPoints;
+    if (this.selectedPoint && this.selectedLine) {
+      const point = this.selectedPoint;
       const line = this.selectedLine;
       const newLineLabel = actions.getNextAvailableLabel('LINE');
 
       actions.addElement({
         id: crypto.randomUUID(),
         label: newLineLabel,
-        definition: `Parallel(Point(${point.label}), Line(${line.label}))`,
+        definition: `Parallel(${line.label}, ${point.label})`,
         type: 'LINE',
         color: '#0000ff',
         isVisible: true,
@@ -78,7 +65,7 @@ export class ParallelLineTool extends BaseTool {
         params: undefined,
       });
 
-      this.selectedPoints = {
+      this.selectedPoint = {
         id: '',
         label: '',
       };

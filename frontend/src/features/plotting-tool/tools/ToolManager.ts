@@ -1,6 +1,8 @@
 import { DeleteTool } from './DeleteTool';
 import { LineTool } from './LineTool';
 import { MidpointTool } from './MidpointTool';
+import { ParallelLineTool } from './ParallelLineTool';
+import { PerpendicularLineTool } from './PerpendicularLineTool';
 import { PointTool } from './PointTool';
 import { PolygonTool } from './PolygonTool';
 import { RayTool } from './RayTool';
@@ -18,6 +20,8 @@ export const TOOL_REGISTRY = {
   ray: new RayTool(),
   vector: new VectorTool(),
   polygon: new PolygonTool(),
+  parallelLine: new ParallelLineTool(),
+  perpendicularLine: new PerpendicularLineTool(),
 } as const;
 
 export type ToolType = keyof typeof TOOL_REGISTRY;

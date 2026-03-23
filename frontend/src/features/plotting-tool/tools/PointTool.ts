@@ -1,27 +1,49 @@
 import { BaseTool, InteractionContext } from '@/interface/Tool';
-import { findLeafRaw, identifyHitTarget, subdivisionSolve } from '@/util/geometry';
+import { snapToGrid } from '@/util';
+import { hitManager } from '../hit/HitTestManager';
 
 export class PointTool extends BaseTool {
   id = 'point';
   label = 'Point';
+  private readonly THRESHOLD = 8;
 
   onPointerDown(ctx: InteractionContext) {
-    const { actions } = ctx;
+    const { actions, data, point } = ctx;
+    const { quadtrees, zoom, elements } = data;
 
-    const hit = identifyHitTarget(ctx, 15);
+    const hit = hitManager.hit({
+      point: point,
+      threshold: this.THRESHOLD / (zoom || 40),
+      quadtrees: quadtrees,
+      zoom: zoom || 40,
+      elements: elements,
+    });
 
-    if (hit.type === 'POINT') return;
+    if (hit?.type === 'POINT') return;
 
     const newLabel = actions.getNextAvailableLabel('POINT');
     let definition = '';
     let parents: string[] = [];
+    let finalPos = { x: ctx.point.x, y: ctx.point.y };
 
-    if (hit.type === 'GRAPH' || hit.type === 'LINE') {
+    if (hit && hit.label && (hit.type === 'GRAPH' || hit.type === 'LINE')) {
       definition = `PointOn(${hit.label})`;
       parents = [hit.id!];
+      if (hit.data) finalPos = { x: hit.data.x, y: hit.data.y };
     } else {
-      definition = `Point(${hit.x.toFixed(2)}, ${hit.y.toFixed(2)})`;
-      parents = [];
+      const gx = snapToGrid(ctx.point.x, data.gridStep);
+      const gy = snapToGrid(ctx.point.y, data.gridStep);
+      const distToGrid = Math.hypot(ctx.point.x - gx, ctx.point.y - gy);
+
+      if (distToGrid < this.THRESHOLD / data.zoom) {
+        definition = `Point(${gx}, ${gy})`;
+        finalPos = { x: gx, y: gy };
+      } else {
+        const rx = snapToGrid(ctx.point.x, 0.01);
+        const ry = snapToGrid(ctx.point.y, 0.01);
+        finalPos = { x: rx, y: ry };
+        definition = `Point(${rx}, ${ry})`;
+      }
     }
 
     actions.addElement({
@@ -29,34 +51,23 @@ export class PointTool extends BaseTool {
       label: newLabel,
       definition: definition,
       type: 'POINT',
-      color: '#ff0000',
-      isVisible: true,
-      params: { x: hit.x, y: hit.y, z: 0 },
+      params: { ...finalPos, z: 0 },
       parents: parents,
       children: [],
+      color: '#ff0000',
+      isVisible: true,
     });
   }
 
   onPointerMove(ctx: InteractionContext) {
-    const { point, data } = ctx;
-    const { quadtrees, zoom } = data;
-    const threshold = 4 / (zoom || 40);
-    let isOverGraph = false;
+    const hit = hitManager.hit({
+      point: ctx.point,
+      threshold: this.THRESHOLD / ctx.data.zoom,
+      zoom: ctx.data.zoom,
+      quadtrees: ctx.data.quadtrees,
+      elements: ctx.data.elements,
+    });
 
-    for (const tree of Object.values(quadtrees)) {
-      const leaf = findLeafRaw(tree as any, point.x, point.y);
-
-      if (leaf) {
-        const precise = subdivisionSolve(tree.compiledF, leaf, 10);
-        const dist = Math.hypot(point.x - precise.x, point.y - precise.y);
-
-        if (dist < threshold) {
-          isOverGraph = true;
-          break;
-        }
-      }
-    }
-
-    document.body.style.cursor = isOverGraph ? 'pointer' : 'default';
+    document.body.style.cursor = hit ? 'pointer' : 'default';
   }
 }
