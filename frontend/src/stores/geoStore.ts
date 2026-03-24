@@ -1,7 +1,9 @@
+import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
 import { GeoElement } from '@/interface/GeoElement';
+import { ElementType } from '@/util';
 import { evaluateGeoExpression } from '@/util/evaluateGeoExpression';
 import { RawQuadNode } from '@/util/geometry';
-import { ElementType, getNextAvailableLabel } from '@/util/labelGenerator';
+import { getNextAvailableLabel } from '@/util/labelGenerator';
 import { create } from 'zustand';
 
 interface GeoState {
@@ -13,9 +15,11 @@ interface GeoState {
   setGridStep: (step: number) => void;
   updateQuadtree: (id: string, tree: RawQuadNode) => void;
   removeQuadtree: (id: string) => void;
+  getLabelById: (id: string) => string | undefined;
   getNextAvailableLabel: (type: ElementType) => string;
   addElement: (el: GeoElement) => void;
   updateElement: (id: string, newParams: any) => void;
+  moveElement: (id: string, delta: { x: number; y: number; z: number }) => void;
   removeElement: (id: string) => void;
   syncElement: (id: string) => void;
 }
@@ -30,19 +34,31 @@ export const useGeoStore = create<GeoState>()((set, get) => ({
   toggleD: () => set((state) => ({ is3D: !state.is3D })),
   // --------------------------------------------------------------
   updateQuadtree: (id, tree) =>
-    set((state) => ({
-      quadtrees: { ...state.quadtrees, [id]: tree },
-    })),
+    set((state) => {
+      hitManager.sync(id, { type: 'GRAPH', root: tree });
+
+      return {
+        quadtrees: { ...state.quadtrees, [id]: tree },
+      };
+    }),
   removeQuadtree: (id) =>
     set((state) => {
+      hitManager.unlink(id, 'GRAPH');
+
       const newTrees = { ...state.quadtrees };
       delete newTrees[id];
       return { quadtrees: newTrees };
     }),
   // --------------------------------------------------------------
+  getLabelById: (id: string) => {
+    const { elements } = get();
+    return elements.get(id)?.label;
+  },
   getNextAvailableLabel: (type: ElementType) => {
     const { elements } = get();
-    const existingElements = Array.from(elements.values());
+    const existingElements = Array.from(elements.values()).filter(
+      (el) => el !== null && el !== undefined,
+    );
 
     return getNextAvailableLabel(type, existingElements);
   },
@@ -60,6 +76,7 @@ export const useGeoStore = create<GeoState>()((set, get) => ({
         params: result?.params || el.params,
         parents: result?.parentIds || [],
       } as GeoElement;
+      hitManager.sync(finalEl.id, finalEl);
 
       finalEl.parents.forEach((parentId) => {
         const parent = newElements.get(parentId);
@@ -79,6 +96,7 @@ export const useGeoStore = create<GeoState>()((set, get) => ({
     if (!element) return;
 
     const updatedElement = { ...element, params: newParams };
+    hitManager.sync(id, updatedElement);
     elements.set(id, updatedElement);
 
     element.children.forEach((childId: string) => {
@@ -93,6 +111,27 @@ export const useGeoStore = create<GeoState>()((set, get) => ({
 
     set({ elements: new Map(elements) });
   },
+  moveElement: (id: string, delta: { x: number; y: number; z: number }) => {
+    const { elements } = get();
+    const el = elements.get(id);
+    if (!el) return;
+
+    if (el.type === 'POINT' && (el.parents.length === 0 || el.definition.startsWith('Point('))) {
+      const newParams = {
+        x: el.params.x + delta.x,
+        y: el.params.y + delta.y,
+        z: 0,
+      };
+      get().updateElement(id, newParams);
+    } else if (el.parents.length > 0) {
+      el.parents.forEach((parentId) => {
+        const parent = elements.get(parentId);
+        if (parent && parent.type === 'POINT') {
+          get().moveElement(parentId, delta);
+        }
+      });
+    }
+  },
   removeElement: (id: string) => {
     set((state) => {
       const newElements = new Map(state.elements);
@@ -101,6 +140,7 @@ export const useGeoStore = create<GeoState>()((set, get) => ({
       // Get Children ID
       const collectChildren = (targetId: string) => {
         const el = newElements.get(targetId);
+        if (el) hitManager.unlink(id, el.type);
         el?.children.forEach((childId) => {
           toDelete.add(childId);
           collectChildren(childId);

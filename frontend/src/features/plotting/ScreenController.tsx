@@ -1,4 +1,5 @@
 'use client';
+import { useToolStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -9,6 +10,7 @@ export const SceneController = () => {
   const is3D = useGeoStore((state) => state.is3D);
   const orbitRef = useRef<any>(null);
   const { camera } = useThree();
+  const isDragging = useToolStore((state) => state.isDragging);
 
   useEffect(() => {
     if (orbitRef.current) {
@@ -36,6 +38,7 @@ export const SceneController = () => {
       )}
 
       <OrbitControls
+        enabled={!isDragging}
         ref={orbitRef}
         enableRotate={is3D}
         enableZoom={!is3D}

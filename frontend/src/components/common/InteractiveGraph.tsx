@@ -34,8 +34,19 @@ export const InteractiveGraph = ({
     <group>
       <mesh
         visible={false}
-        onClick={(e) => currentTool?.onPointerDown(getContext(e))}
-        onPointerMove={(e) => currentTool?.onPointerMove(getContext(e))}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          toolActions.setIsDragging(true);
+          currentTool?.onPointerDown(getContext(e));
+        }}
+        onPointerMove={(e) => {
+          currentTool?.onPointerMove(getContext(e));
+        }}
+        onPointerUp={(e) => {
+          e.stopPropagation();
+          toolActions.setIsDragging(false);
+          currentTool?.onPointerUp?.(getContext(e));
+        }}
       >
         <planeGeometry args={[1000, 1000]} />
       </mesh>
