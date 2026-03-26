@@ -1,39 +1,55 @@
 'use client';
 
+import { CanvasControl } from '@/components/canvas/CanvasControl';
 import { GraphCanvas } from '@/components/canvas/GraphCanvas';
+import { SettingPanel } from '@/components/canvas/setting-panel';
+import { IGridStatus, IViewportData } from '@/components/common';
 import { Settingbar } from '@/components/common/Settingbar';
 import ToolSection from '@/features/plotting-tool/tool-section';
-import { Expression } from '@/interface/Expression';
+import { GeoElement } from '@/interface';
 import { useGeoStore } from '@/stores';
-import { useCallback, useEffect, useState } from 'react';
+import { formatDefinition } from '@/util/labelHandler';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export default function WorkspacePage() {
-  const { elements } = useGeoStore();
-  const [expressions, setExpressions] = useState<Expression[]>([]);
+  const { elements, is3D } = useGeoStore();
+  const [expressions, setExpressions] = useState<GeoElement[]>([]);
 
-  const handleExpressionsChange = useCallback((newExpressions: Expression[]) => {
+  const [showGrid, setShowGrid] = useState(true);
+  const [showAxes, setShowAxes] = useState(true);
+  const [wireframe, setWireframe] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const gridStatus: IGridStatus = { showGrid, showAxes };
+
+  const viewport = useRef<IViewportData>({
+    minX: -10,
+    maxX: 10,
+    minY: -10,
+    maxY: 10,
+    minZ: -10,
+    width: 20,
+    height: 20,
+    zoom: 40,
+    initialSize: 20,
+  });
+
+  const handleExpressionsChange = useCallback((newExpressions: GeoElement[]) => {
     setExpressions(newExpressions);
   }, []);
 
   useEffect(() => {
-    const currentExpressionIds = new Set(expressions.map((e) => e.id));
+    const syncedExpressions = Array.from(elements.values()).map((el) => {
+      const existingExpression = expressions.find((e) => e.id === el.id);
 
-    const newElementsFromStore = Array.from(elements.values()).filter(
-      (el) => !currentExpressionIds.has(el.id),
-    );
-
-    if (newElementsFromStore.length > 0) {
-      const syncedExpressions = [
-        ...expressions,
-        ...newElementsFromStore.map((el) => ({
-          id: el.id,
-          name: el.label || '',
-          text: el.definition,
-          color: el.color,
-          visible: el.isVisible,
-          type: 'function' as const,
-        })),
-      ];
+      return {
+        ...el,
+        definition: formatDefinition(el.label, el.definition, false),
+      };
+    });
+    // Using JSON to check property
+    const isChanged = JSON.stringify(syncedExpressions) !== JSON.stringify(expressions);
+    if (isChanged) {
       setExpressions(syncedExpressions);
     }
   }, [elements]);
@@ -43,8 +59,20 @@ export default function WorkspacePage() {
       <Settingbar />
       <main className='flex min-h-0 flex-1 overflow-hidden'>
         <ToolSection expressions={expressions} onExpressionsChange={handleExpressionsChange} />
-        <div className='relative flex-1'>
-          <GraphCanvas expressions={expressions} />
+        <div className='relative flex-1 overflow-hidden'>
+          <GraphCanvas expressions={expressions} viewport={viewport} gridStatus={gridStatus} />
+          <CanvasControl setSettingsOpen={setSettingsOpen} viewport={viewport} />
+          <SettingPanel
+            open={settingsOpen}
+            onClose={() => setSettingsOpen(false)}
+            showGrid={showGrid}
+            onShowGridChange={setShowGrid}
+            showAxes={showAxes}
+            onShowAxesChange={setShowAxes}
+            wireframe={wireframe}
+            onWireframeChange={setWireframe}
+            mode={is3D}
+          />
         </div>
       </main>
     </div>

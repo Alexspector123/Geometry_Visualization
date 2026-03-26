@@ -1,29 +1,30 @@
 import { InteractiveGraph } from '@/components/common';
-import { CustomGrid, IViewportData } from '@/components/common/Grid';
+import { CustomGrid, IGridStatus, IViewportData } from '@/components/common/Grid';
+import { createDefaultExpression } from '@/core/math/Expression';
 import { GeometryRenderer } from '@/features/plotting/GeometryRenderer';
-import { Expression } from '@/interface/Expression';
+import { PreviewRenderer } from '@/features/plotting/PreviewRenderer';
+import { GeoElement } from '@/interface';
 import { Canvas } from '@react-three/fiber';
-import { useRef } from 'react';
 import { SceneController } from '../../features/plotting/ScreenController';
 
-export const GraphCanvas = (props: { expressions: Expression[] }) => {
-  const { expressions } = props;
-  const viewport = useRef<IViewportData>({
-    minX: -10,
-    maxX: 10,
-    minY: -10,
-    maxY: 10,
-    width: 20,
-    height: 20,
-    zoom: 40,
-    initialSize: 20,
-  });
+export const GraphCanvas = (props: {
+  expressions: GeoElement[];
+  viewport: React.RefObject<IViewportData>;
+  gridStatus: IGridStatus;
+}) => {
+  const { expressions, viewport, gridStatus } = props;
+  const exp: GeoElement = {
+    ...createDefaultExpression(0),
+    definition: 'sin(x)',
+  };
   return (
     <Canvas gl={{ localClippingEnabled: true }}>
       <color attach='background' args={['white']} />
       <SceneController />
-      <CustomGrid viewportRef={viewport} />
+      <CustomGrid viewportRef={viewport} gridStatus={gridStatus} />
       <GeometryRenderer expressions={expressions} viewportRef={viewport} />
+      {/*<ImplicitGraph expression={exp} viewportRef={viewport} />*/}
+      <PreviewRenderer viewportRef={viewport} />
       <InteractiveGraph viewportRef={viewport} />
     </Canvas>
   );

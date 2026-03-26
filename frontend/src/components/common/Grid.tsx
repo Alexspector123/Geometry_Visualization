@@ -11,13 +11,28 @@ export interface IViewportData {
   maxX?: number;
   minY: number;
   maxY?: number;
+  minZ: number;
+  maxZ?: number;
   width: number;
   height: number;
   zoom: number;
   initialSize: number;
+  command?: {
+    type: string;
+    value: number;
+  };
 }
 
-export const CustomGrid = ({ viewportRef }: { viewportRef: React.RefObject<IViewportData> }) => {
+export interface IGridStatus {
+  showGrid: boolean;
+  showAxes: boolean;
+}
+
+export const CustomGrid = (props: {
+  viewportRef: React.RefObject<IViewportData>;
+  gridStatus: IGridStatus;
+}) => {
+  const { viewportRef, gridStatus } = props;
   const is3D = useGeoStore((state) => state.is3D);
   const { gl } = useThree();
 
@@ -28,9 +43,9 @@ export const CustomGrid = ({ viewportRef }: { viewportRef: React.RefObject<IView
   return (
     <>
       {is3D ? (
-        <Grid3D key='grid-3d-context' viewportRef={viewportRef} />
+        <Grid3D key='grid-3d-context' viewportRef={viewportRef} gridStatus={gridStatus} />
       ) : (
-        <Grid2D key='grid-2d-context' viewportRef={viewportRef} />
+        <Grid2D key='grid-2d-context' viewportRef={viewportRef} gridStatus={gridStatus} />
       )}
     </>
   );
