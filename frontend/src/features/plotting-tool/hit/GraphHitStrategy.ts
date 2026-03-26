@@ -37,7 +37,6 @@ export class GraphHitStrategy implements HitStrategy {
     collect(root);
     if (leaves.length > 0) {
       this.tree.load(leaves);
-      console.log(`[GraphHit] Indexed ${leaves.length} leaves for ${equationId}`);
     }
   }
 
