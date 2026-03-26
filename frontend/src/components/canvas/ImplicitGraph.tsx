@@ -2,7 +2,7 @@
 import { buildExpression } from '@/core/math/Expression';
 import { ImplicitSolver } from '@/core/solvers/ImplicitSolver';
 import { Implicit3DSolver, MeshData } from '@/core/solvers/ImplicitSolver3D';
-import { Expression } from '@/interface/Expression';
+import { GeoElement } from '@/interface';
 import { useGeoStore } from '@/stores';
 import { Segment, Segments } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
@@ -19,13 +19,11 @@ function isValidBuffer(arr: Float32Array): boolean {
   return arr.length > 0;
 }
 
-export const ImplicitGraph = ({
-  expression,
-  viewportRef,
-}: {
-  expression: Expression;
+export const ImplicitGraph = (props: {
   viewportRef: React.RefObject<any>;
+  element: GeoElement;
 }) => {
+  const { viewportRef, element } = props;
   const { is3D } = useGeoStore();
 
   const [segments, setSegments] = useState<Segments2D>([]);
@@ -44,8 +42,10 @@ export const ImplicitGraph = ({
   useEffect(() => {
     return () => {
       if (geometryRef.current) {
+        console.log(123);
         geometryRef.current.dispose();
       }
+      console.log(456);
       setSegments([]);
       setMeshData(null);
     };
@@ -78,12 +78,12 @@ export const ImplicitGraph = ({
 
   // Clear input graph
   useEffect(() => {
-    if (!expression.text || expression.text.trim() === '') {
+    if (!element.definition || element.definition.trim() === '') {
       setSegments([]);
       setMeshData(null);
       lastKeyRef.current = '';
     }
-  }, [expression.text]);
+  }, [element.definition]);
 
   useFrame(({ clock }) => {
     if (meshGroupRef.current && viewportRef.current?.scale) {
@@ -93,16 +93,16 @@ export const ImplicitGraph = ({
     if (pendingRef.current) return;
 
     const bounds = viewportRef.current;
-    if (!bounds || !expression.text) return;
+    if (!bounds || !element.definition) return;
 
-    const key = `${is3D}_${expression.text}_${bounds.minX?.toFixed(3)}_${bounds.maxX?.toFixed(3)}_${bounds.step?.toFixed(4)}`;
+    const key = `${is3D}_${element.definition}_${bounds.minX?.toFixed(3)}_${bounds.maxX?.toFixed(3)}_${bounds.step?.toFixed(4)}`;
     if (key === lastKeyRef.current) return;
 
     lastUpdateRef.current = clock.elapsedTime;
     lastKeyRef.current = key;
     pendingRef.current = true;
 
-    const processedExpr = buildExpression(expression.text, is3D);
+    const processedExpr = buildExpression(element.definition, is3D);
 
     if (is3D) {
       const boundsSnapshot = { ...bounds };
@@ -122,7 +122,7 @@ export const ImplicitGraph = ({
       try {
         const result = new ImplicitSolver(processedExpr).solve(bounds, bounds.zoom);
         setSegments(result.lines);
-        updateQuadtree(expression.id, result.root);
+        updateQuadtree(element.id, result.root);
       } catch (e) {
         console.warn('[Implicit2D]', e);
       } finally {
@@ -131,14 +131,17 @@ export const ImplicitGraph = ({
     }
   });
 
-  if (!expression.visible || segments.length === 0) return null;
+  if (!element.isVisible) return null;
+  if (is3D && !meshData) return null;
+  if (!is3D && segments.length === 0) return null;
+
   if (is3D) {
     return (
       <group ref={meshGroupRef}>
         <mesh>
           <bufferGeometry ref={geometryRef} />
           <meshStandardMaterial
-            color='#00d8ff'
+            color={element.color}
             side={THREE.DoubleSide}
             roughness={0.3}
             metalness={0.1}
@@ -149,11 +152,10 @@ export const ImplicitGraph = ({
     );
   }
 
-  if (segments.length === 0) return null;
   return (
     <Segments limit={20000} lineWidth={3}>
       {segments.map(([start, end], i) => (
-        <Segment key={i} start={start} end={end} color='#00d8ff' />
+        <Segment key={i} start={start} end={end} color={element.color} />
       ))}
     </Segments>
   );

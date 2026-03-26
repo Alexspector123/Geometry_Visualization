@@ -1,6 +1,7 @@
 'use client';
 
-import { Expression } from '@/interface/Expression';
+import { Button } from '@/components/ui';
+import { GeoElement } from '@/interface';
 import { Calculator, Radius } from 'lucide-react';
 import { useState } from 'react';
 import { ExpressionBox } from './ExpressionBox';
@@ -14,8 +15,8 @@ interface Tab {
 }
 
 interface SidebarProps {
-  expressions: Expression[];
-  onExpressionsChange: (expressions: Expression[]) => void;
+  expressions: GeoElement[];
+  onExpressionsChange: (expressions: GeoElement[]) => void;
 }
 
 export default function ToolSection({ expressions, onExpressionsChange }: SidebarProps) {
@@ -29,8 +30,8 @@ export default function ToolSection({ expressions, onExpressionsChange }: Sideba
       content: <ExpressionBox expressions={expressions} onChange={onExpressionsChange} />,
     },
     {
-      id: 'basicTools',
-      label: 'Basic Tools',
+      id: 'tools',
+      label: 'Tools',
       icon: <Radius />,
       content: <Toolbar />,
     },
@@ -39,16 +40,16 @@ export default function ToolSection({ expressions, onExpressionsChange }: Sideba
   const activeContent = tabs.find((t) => t.id === activeTab)?.content;
 
   return (
-    <div className='bg-background flex w-87 flex-col border-r border-zinc-800 p-4'>
-      <aside className='bg-background flex shrink-0 items-center gap-3'>
+    <div className='bg-background flex h-full w-92 flex-col border-r border-zinc-800 p-3'>
+      <aside className='bg-background flex items-center gap-4'>
         {tabs.map((tab) => (
-          <button
+          <Button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`flex min-h-14 w-14 flex-col items-center justify-center gap-1 rounded-lg py-2 transition-all duration-200 ${
               activeTab === tab.id
-                ? 'scale-105 bg-white shadow-md'
-                : 'bg-white/60 hover:scale-105 hover:bg-white/90'
+                ? 'bg-background hover:bg-background/90 scale-105 shadow-md'
+                : 'bg-background hover:cursor-pointer hover:bg-white/90'
             }`}
           >
             <span
@@ -60,18 +61,18 @@ export default function ToolSection({ expressions, onExpressionsChange }: Sideba
             </span>
 
             <span
-              className={`text-[10px] leading-none font-medium transition-colors duration-200 ${
+              className={`text-[9px] leading-none font-medium transition-colors duration-200 ${
                 activeTab === tab.id ? 'text-slate-700' : 'text-slate-400'
               }`}
             >
               {tab.label}
             </span>
-          </button>
+          </Button>
         ))}
       </aside>
 
-      <main className='bg-background m-4 ml-0 flex-1 overflow-auto'>
-        <div className='min-h-full'>{activeContent}</div>
+      <main className='mt-4 min-h-0 flex-1 overflow-hidden'>
+        <div className='custom-scrollbar h-full overflow-y-auto pr-2'>{activeContent}</div>
       </main>
     </div>
   );
