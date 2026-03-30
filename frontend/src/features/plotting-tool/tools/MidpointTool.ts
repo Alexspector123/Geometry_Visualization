@@ -1,10 +1,10 @@
+import { THRESHOLD } from '@/constants/Threshold';
 import { BaseTool, InteractionContext } from '@/interface/Tool';
 import { hitManager } from '../hit/HitTestManager';
 
 export class MidpointTool extends BaseTool {
   id = 'midpoint';
   label = 'Midpoint';
-  private readonly THRESHOLD = 8;
   private selectedPoints: { id: string; label: string }[] = [];
 
   onPointerDown(ctx: InteractionContext) {
@@ -13,7 +13,7 @@ export class MidpointTool extends BaseTool {
 
     const hit = hitManager.hit({
       point: point,
-      threshold: this.THRESHOLD / (zoom || 40),
+      threshold: THRESHOLD / (zoom || 40),
       quadtrees: quadtrees,
       zoom: zoom || 40,
       elements: elements,

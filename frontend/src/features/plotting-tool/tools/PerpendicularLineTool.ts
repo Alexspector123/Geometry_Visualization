@@ -1,10 +1,12 @@
+import { THRESHOLD } from '@/constants/Threshold';
 import { BaseTool, InteractionContext } from '@/interface/Tool';
+import { useToolStore } from '@/stores';
+import { getSmartPoint, snapToGrid } from '@/util';
 import { hitManager } from '../hit/HitTestManager';
 
 export class PerpendicularLineTool extends BaseTool {
-  id = 'perpendicular';
-  label = 'Perpendicular';
-  private readonly THRESHOLD = 8;
+  id = 'perpendicularLine';
+  label = 'PerpendicularLine';
   private selectedPoint: { id: string; label: string } | null = null;
   private selectedLine: { id: string; label: string } | null = null;
 
@@ -14,7 +16,7 @@ export class PerpendicularLineTool extends BaseTool {
 
     const hit = hitManager.hit({
       point: point,
-      threshold: this.THRESHOLD / (zoom || 40),
+      threshold: THRESHOLD / (zoom || 40),
       quadtrees: quadtrees,
       zoom: zoom || 40,
       elements: elements,
@@ -27,21 +29,37 @@ export class PerpendicularLineTool extends BaseTool {
     } else {
       const newPointId = crypto.randomUUID();
       const newLabel = actions.getNextAvailableLabel('POINT');
-      const finalPos = hit?.data
-        ? { x: hit.data.x, y: hit.data.y, z: hit.data.z }
-        : { x: point.x, y: point.y, z: point.z };
+      let finalPos = { x: point.x, y: point.y };
 
-      const definition =
-        hit && (hit.type === 'GRAPH' || hit.type === 'LINE')
-          ? `PointOn(${hit.label})`
-          : `Point(${finalPos.x.toFixed(2)}, ${finalPos.y.toFixed(2)})`;
+      let definition = '';
+      let parents: string[] = [];
+
+      if (hit && (hit.type === 'GRAPH' || hit.type === 'LINE')) {
+        definition = `PointOn(${hit.label})`;
+        parents = [hit.id!];
+        if (hit.data) finalPos = { x: hit.data.x, y: hit.data.y };
+      } else {
+        const gx = snapToGrid(ctx.point.x, data.gridStep);
+        const gy = snapToGrid(ctx.point.y, data.gridStep);
+        const distToGrid = Math.hypot(ctx.point.x - gx, ctx.point.y - gy);
+
+        if (distToGrid < THRESHOLD / data.zoom) {
+          definition = `Point(${gx}, ${gy})`;
+          finalPos = { x: gx, y: gy };
+        } else {
+          const rx = snapToGrid(ctx.point.x, 0.01);
+          const ry = snapToGrid(ctx.point.y, 0.01);
+          finalPos = { x: rx, y: ry };
+          definition = `Point(${rx}, ${ry})`;
+        }
+      }
 
       actions.addElement({
         id: newPointId,
         label: newLabel,
         definition: definition,
         type: 'POINT',
-        color: '#ff0000',
+        color: '#696969',
         isVisible: true,
         params: { ...finalPos, z: 0 },
         parents: hit && (hit.type === 'GRAPH' || hit.type === 'LINE') ? [hit.id!] : [],
@@ -50,7 +68,25 @@ export class PerpendicularLineTool extends BaseTool {
       this.selectedPoint = { id: newPointId, label: newLabel };
     }
 
-    if (this.selectedPoint && this.selectedLine) {
+    const previewPoints: any[] = [];
+    if (this.selectedPoint) {
+      const previewPointt = elements.get(this.selectedPoint.id);
+      if (previewPointt) previewPoints.push(previewPointt.params);
+    }
+    if (this.selectedLine) {
+      const previewLine = elements.get(this.selectedLine.id);
+      if (previewLine) {
+        const { p1, p2, a, b, c } = previewLine.params;
+        if (p1 && p2) {
+          previewPoints.push(p1, p2);
+        } else {
+          previewPoints.push({ x: 0, y: -c / b }, { x: 1, y: (-c - a) / b });
+        }
+      }
+    }
+    useToolStore.getState().setPreview({ points: previewPoints });
+
+    if (this.selectedPoint?.id && this.selectedLine?.id) {
       const point = this.selectedPoint;
       const line = this.selectedLine;
       const newLineLabel = actions.getNextAvailableLabel('LINE');
@@ -67,14 +103,19 @@ export class PerpendicularLineTool extends BaseTool {
         params: undefined,
       });
 
-      this.selectedPoint = {
-        id: '',
-        label: '',
-      };
-      this.selectedLine = {
-        id: '',
-        label: '',
-      };
+      this.selectedPoint = null;
+      this.selectedLine = null;
+      useToolStore.getState().setPreview({ points: [] });
     }
+  }
+
+  onPointerMove(ctx: InteractionContext) {
+    const { pos, hit } = getSmartPoint(ctx, THRESHOLD);
+
+    useToolStore.getState().setPreview({
+      currentPoint: pos,
+    });
+
+    document.body.style.cursor = hit ? 'pointer' : 'default';
   }
 }

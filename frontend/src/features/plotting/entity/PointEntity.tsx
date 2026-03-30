@@ -25,8 +25,8 @@ export const PointEntity = memo(function PointEntity({ element, isSelected }: an
     <group ref={meshRef} position={[x, y, z]}>
       <Sphere args={[0.15, 16, 16]}>
         <meshStandardMaterial
-          color={isSelected ? '#facc15' : element.color || '#3b82f6'}
-          emissive={isSelected ? '#facc15' : 'black'}
+          color={isSelected ? '#facc15' : element.color || '#696969'}
+          emissive={isSelected ? '#facc15' : element.color || '#696969'}
           emissiveIntensity={0.5}
         />
       </Sphere>

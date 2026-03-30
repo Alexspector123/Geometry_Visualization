@@ -1,3 +1,4 @@
+import { THRESHOLD } from '@/constants/Threshold';
 import { Point } from '@/interface/Point';
 import { BaseTool, InteractionContext } from '@/interface/Tool';
 import { findLeafRaw, subdivisionSolve } from '@/util/geometry';
@@ -10,7 +11,7 @@ export class DeleteTool extends BaseTool {
     const { point, data, actions } = ctx;
     const { elements, quadtrees, zoom } = data;
 
-    const threshold = 8 / (zoom || 40);
+    const threshold = THRESHOLD / (zoom || 40);
 
     // Delete point as Ray Casting
     for (const el of elements.values()) {

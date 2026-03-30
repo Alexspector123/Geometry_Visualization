@@ -1,49 +1,33 @@
+import { THRESHOLD } from '@/constants/Threshold';
 import { BaseTool, InteractionContext } from '@/interface/Tool';
-import { identifyHitTarget } from '@/util/geometry';
+import { addPoint } from '../addPoint';
+import { hitManager } from '../hit/HitTestManager';
 
 export class PolygonTool extends BaseTool {
   id = 'polygon';
   label = 'Polygon';
-
   private points: { id: string; label: string }[] = [];
   private segments: { id: string; label: string }[] = [];
 
   onPointerDown(ctx: InteractionContext) {
-    const { actions } = ctx;
-    const hit = identifyHitTarget(ctx, 15);
+    const { actions, data, point } = ctx;
+    const { zoom, elements, quadtrees } = data;
 
-    if (this.points.length >= 3 && hit.type === 'POINT' && hit.id === this.points[0].id) {
+    const hit = hitManager.hit({
+      point: point,
+      threshold: THRESHOLD / (zoom || 40),
+      quadtrees: quadtrees,
+      zoom: zoom || 40,
+      elements: elements,
+    });
+    if (this.points.length >= 3 && hit?.type === 'POINT' && hit.id === this.points[0].id) {
       this.finishPolygon(actions);
       return;
     }
 
-    let currentPointId: string;
-    let currentPointLabel: string;
+    const addedPoint = addPoint(hit, ctx);
+    const { currentPointId, currentPointLabel } = addedPoint;
 
-    if (hit.type === 'POINT') {
-      currentPointId = hit.id!;
-      currentPointLabel = hit.label!;
-    } else {
-      currentPointId = crypto.randomUUID();
-      currentPointLabel = actions.getNextAvailableLabel('POINT');
-
-      const definition =
-        hit.type === 'GRAPH' || hit.type === 'LINE'
-          ? `PointOn(${hit.label})`
-          : `Point(${hit.x.toFixed(2)}, ${hit.y.toFixed(2)})`;
-
-      actions.addElement({
-        id: currentPointId,
-        label: currentPointLabel,
-        definition: definition,
-        type: 'POINT',
-        color: '#ff0000',
-        isVisible: true,
-        params: { x: hit.x, y: hit.y, z: 0 },
-        parents: hit.type === 'GRAPH' || hit.type === 'LINE' ? [hit.id!] : [],
-        children: [],
-      });
-    }
     if (this.points.length > 0 && currentPointId === this.points[this.points.length - 1].id) return;
 
     if (this.points.length > 0) {

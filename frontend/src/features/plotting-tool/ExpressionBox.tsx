@@ -1,24 +1,24 @@
 'use client';
 import { GRAPH_COLORS } from '@/constants/Color';
+
 import { createDefaultExpression } from '@/core/math/Expression';
-import { Expression } from '@/interface/Expression';
+import { GeoElement } from '@/interface';
 import { cn } from '@/lib/utils';
 import { useGeoStore } from '@/stores/geoStore';
-import { identifyElementType } from '@/util/classifier';
 import { debounce } from 'lodash';
-import { Eye, EyeOff, GripVertical, Plus, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 import { Button, Input, ScrollArea } from '../../components/ui';
 
 interface IExpressionPanel {
-  expressions: Expression[];
-  onChange: (expressions: Expression[]) => void;
+  expressions: GeoElement[];
+  onChange: (expressions: GeoElement[]) => void;
 }
 
 export const ExpressionBox = (props: IExpressionPanel) => {
   const { is3D } = useGeoStore();
   const { expressions, onChange } = props;
-  const { addElement, removeElement } = useGeoStore();
+  const { addElement, removeElement, elements, updateElement } = useGeoStore();
 
   const addExpression = useCallback(() => {
     const newExpression = createDefaultExpression(expressions.length);
@@ -26,48 +26,49 @@ export const ExpressionBox = (props: IExpressionPanel) => {
   }, [expressions, onChange]);
   const debouncedSyncToStore = useMemo(
     () =>
-      debounce((id: string, currentExpr: Expression, detectedType: any, addElementFn: any) => {
-        addElementFn({
-          id: id,
-          label: currentExpr.name || '',
-          definition: currentExpr.text,
-          type: detectedType,
-          color: currentExpr.color,
-          isVisible: currentExpr.visible,
-          parents: currentExpr.parents || [],
-          children: currentExpr.children || [],
-          params: undefined,
-        });
-      }, 1000),
+      debounce(
+        (
+          id: string,
+          currentExpr: GeoElement,
+          addElementFn: any,
+          onSynced: (id: string, text: string) => void,
+        ) => {
+          const result = addElementFn({
+            ...currentExpr,
+          });
+          if (result && result.fullDisplay && result.fullDisplay !== currentExpr.definition) {
+            onSynced(id, result.fullDisplay);
+          }
+        },
+        700,
+      ),
     [],
   );
-  const updateExpression = useCallback(
-    (id: string, updates: Partial<Expression>) => {
-      const newExpressions = expressions.map((e) => (e.id === id ? { ...e, ...updates } : e));
-      onChange(newExpressions);
 
-      const currentExpr = newExpressions.find((e) => e.id === id);
+  const updateExpression = useCallback(
+    (id: string, updates: Partial<GeoElement>) => {
+      const currentExpr = expressions.find((e) => e.id === id);
       if (!currentExpr) return;
 
-      if (updates.text !== undefined) {
-        const detectedType = identifyElementType(currentExpr.text);
-        debouncedSyncToStore(id, currentExpr, detectedType, addElement);
-      } else if (updates.visible !== undefined || updates.color !== undefined) {
-        const detectedType = identifyElementType(currentExpr.text);
-        addElement({
-          id: id,
-          label: currentExpr.name || '',
-          definition: currentExpr.text,
-          type: detectedType,
-          color: currentExpr.color,
-          isVisible: currentExpr.visible,
-          parents: currentExpr.parents || [],
-          children: currentExpr.children || [],
-          params: undefined,
+      const updatedExpr = { ...currentExpr, ...updates };
+      const newExpressions = expressions.map((e) => (e.id === id ? updatedExpr : e));
+      onChange(newExpressions);
+
+      if (!currentExpr) return;
+      if (updates.definition !== undefined) {
+        debouncedSyncToStore(id, updatedExpr, addElement, (id: string, normalizedText: string) => {
+          onChange(
+            expressions.map((e) => (e.id === id ? { ...e, definition: normalizedText } : e)),
+          );
+        });
+      } else {
+        updateElement(id, {
+          color: updatedExpr.color,
+          isVisible: updatedExpr.isVisible,
         });
       }
     },
-    [expressions, onChange, addElement, debouncedSyncToStore],
+    [expressions, elements, addElement, updateElement],
   );
   const removeExpression = useCallback(
     (id: string) => {
@@ -88,22 +89,16 @@ export const ExpressionBox = (props: IExpressionPanel) => {
 
   return (
     <div>
-      <div className='border-sidebar-border border-b px-4 py-3'>
-        <h2 className='text-sidebar-foreground text-sm font-semibold'>Expressions</h2>
-      </div>
       <ScrollArea className='flex-1'>
-        <div className='flex flex-col gap-2 p-2'>
+        <div className='flex flex-col gap-2'>
           {expressions.map((expression, index) => (
             <div
               key={expression.id}
               className={cn(
-                'group hover:border-sidebar-border hover:bg-sidebar-accent/50 flex w-full items-center justify-between rounded-lg border border-transparent p-2 transition-colors',
-                !expression.visible && 'opacity-50',
+                'group hover:border-sidebar-border hover:bg-sidebar-accent/50 flex w-full items-center justify-between rounded-lg border border-transparent py-2 transition-colors',
+                !expression.isVisible && 'opacity-50',
               )}
             >
-              <div className='flex shrink-0 items-center'>
-                <GripVertical className='text-muted-foreground size-3 cursor-grab opacity-0 transition-all group-hover:opacity-100' />
-              </div>
               <div className='flex min-w-0 flex-1 items-center gap-2'>
                 <Button
                   onClick={() => cycleColor(expression.id, expression.color)}
@@ -118,9 +113,9 @@ export const ExpressionBox = (props: IExpressionPanel) => {
                   </span>
                   <Input
                     type='text'
-                    value={expression.text}
+                    value={expression.definition}
                     onChange={(e) => {
-                      updateExpression(expression.id, { text: e.target.value });
+                      updateExpression(expression.id, { definition: e.target.value });
                     }}
                     placeholder=''
                     className='rounded-md border-none bg-transparent p-2 px-1 font-mono text-sm shadow-none focus:border-2 focus:border-black'
@@ -128,8 +123,12 @@ export const ExpressionBox = (props: IExpressionPanel) => {
                 </div>
               </div>
               <div className='flex items-center gap-1 opacity-0 transition-all group-hover:opacity-100'>
-                <Button>
-                  {expression.visible ? (
+                <Button
+                  onClick={() =>
+                    updateExpression(expression.id, { isVisible: !expression.isVisible })
+                  }
+                >
+                  {expression.isVisible ? (
                     <Eye className='size-3.5' />
                   ) : (
                     <EyeOff className='size-3.5' />

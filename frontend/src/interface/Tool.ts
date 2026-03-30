@@ -12,6 +12,7 @@ export interface InteractionContext {
     getNextAvailableLabel(type: ElementType): string;
     addElement(arg0: GeoElement): unknown;
     updateElement: (id: string, newParams: any) => void;
+    moveElement: (id: string, delta: { x: number; y: number; z: number }) => void;
     removeElement: (id: string) => void;
     selectObject: (id: string | null) => void;
   };

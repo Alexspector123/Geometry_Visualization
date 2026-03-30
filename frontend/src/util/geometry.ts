@@ -1,5 +1,8 @@
 import { Interval } from '@/core/math/Interval';
+import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
+import { InteractionContext } from '@/interface';
 import * as THREE from 'three';
+import { snapToGrid } from './snap';
 
 export interface RawQuadNode {
   x: number;
@@ -62,5 +65,35 @@ export const subdivisionSolve = (
   return {
     x: current.x + current.size / 2,
     y: current.y + current.size / 2,
+  };
+};
+
+// Apply cho tat ca || Tao 1 util cho createPoint
+export const getSmartPoint = (ctx: InteractionContext, threshold: number) => {
+  const { point, data } = ctx;
+
+  const hit = hitManager.hit({
+    point: point,
+    threshold: threshold / data.zoom,
+    quadtrees: data.quadtrees,
+    zoom: data.zoom,
+    elements: data.elements,
+  });
+
+  if (hit?.data) {
+    return { pos: { x: hit.data.x, y: hit.data.y, z: 0 }, hit };
+  }
+
+  const gx = snapToGrid(point.x, data.gridStep);
+  const gy = snapToGrid(point.y, data.gridStep);
+  const distToGrid = Math.hypot(point.x - gx, point.y - gy);
+
+  if (distToGrid < threshold / data.zoom) {
+    return { pos: { x: gx, y: gy, z: 0 }, hit: null };
+  }
+
+  return {
+    pos: { x: Math.round(point.x * 100) / 100, y: Math.round(point.y * 100) / 100, z: 0 },
+    hit: null,
   };
 };

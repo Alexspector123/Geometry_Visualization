@@ -1,6 +1,8 @@
+import { CircleTool } from './CircleTool';
 import { DeleteTool } from './DeleteTool';
 import { LineTool } from './LineTool';
 import { MidpointTool } from './MidpointTool';
+import { MoveTool } from './MoveTool';
 import { ParallelLineTool } from './ParallelLineTool';
 import { PerpendicularLineTool } from './PerpendicularLineTool';
 import { PointTool } from './PointTool';
@@ -22,6 +24,8 @@ export const TOOL_REGISTRY = {
   polygon: new PolygonTool(),
   parallelLine: new ParallelLineTool(),
   perpendicularLine: new PerpendicularLineTool(),
+  circle: new CircleTool(),
+  move: new MoveTool(),
 } as const;
 
 export type ToolType = keyof typeof TOOL_REGISTRY;

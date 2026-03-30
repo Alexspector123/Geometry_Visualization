@@ -17,7 +17,6 @@ export const InteractiveGraph = ({
   const { is3D, quadtrees, gridStep, elements, ...geoActions } = useGeoStore();
   const { selectedId, ...toolActions } = useToolStore();
   const { activeTool } = toolActions;
-
   const { zoom } = viewportRef?.current;
 
   const getContext = (e: ThreeEvent<MouseEvent>): InteractionContext => ({
@@ -36,7 +35,7 @@ export const InteractiveGraph = ({
         visible={false}
         onPointerDown={(e) => {
           e.stopPropagation();
-          toolActions.setIsDragging(true);
+          if (activeTool === 'move') toolActions.setIsDragging(true);
           currentTool?.onPointerDown(getContext(e));
         }}
         onPointerMove={(e) => {
@@ -44,7 +43,7 @@ export const InteractiveGraph = ({
         }}
         onPointerUp={(e) => {
           e.stopPropagation();
-          toolActions.setIsDragging(false);
+          if (activeTool === 'move') toolActions.setIsDragging(false);
           currentTool?.onPointerUp?.(getContext(e));
         }}
       >

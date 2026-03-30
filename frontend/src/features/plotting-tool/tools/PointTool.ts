@@ -1,3 +1,4 @@
+import { THRESHOLD } from '@/constants/Threshold';
 import { BaseTool, InteractionContext } from '@/interface/Tool';
 import { snapToGrid } from '@/util';
 import { hitManager } from '../hit/HitTestManager';
@@ -5,7 +6,6 @@ import { hitManager } from '../hit/HitTestManager';
 export class PointTool extends BaseTool {
   id = 'point';
   label = 'Point';
-  private readonly THRESHOLD = 8;
 
   onPointerDown(ctx: InteractionContext) {
     const { actions, data, point } = ctx;
@@ -13,7 +13,7 @@ export class PointTool extends BaseTool {
 
     const hit = hitManager.hit({
       point: point,
-      threshold: this.THRESHOLD / (zoom || 40),
+      threshold: THRESHOLD / (zoom || 40),
       quadtrees: quadtrees,
       zoom: zoom || 40,
       elements: elements,
@@ -35,7 +35,7 @@ export class PointTool extends BaseTool {
       const gy = snapToGrid(ctx.point.y, data.gridStep);
       const distToGrid = Math.hypot(ctx.point.x - gx, ctx.point.y - gy);
 
-      if (distToGrid < this.THRESHOLD / data.zoom) {
+      if (distToGrid < THRESHOLD / data.zoom) {
         definition = `Point(${gx}, ${gy})`;
         finalPos = { x: gx, y: gy };
       } else {
@@ -54,7 +54,7 @@ export class PointTool extends BaseTool {
       params: { ...finalPos, z: 0 },
       parents: parents,
       children: [],
-      color: '#ff0000',
+      color: '#696969',
       isVisible: true,
     });
   }
@@ -62,7 +62,7 @@ export class PointTool extends BaseTool {
   onPointerMove(ctx: InteractionContext) {
     const hit = hitManager.hit({
       point: ctx.point,
-      threshold: this.THRESHOLD / ctx.data.zoom,
+      threshold: THRESHOLD / ctx.data.zoom,
       zoom: ctx.data.zoom,
       quadtrees: ctx.data.quadtrees,
       elements: ctx.data.elements,

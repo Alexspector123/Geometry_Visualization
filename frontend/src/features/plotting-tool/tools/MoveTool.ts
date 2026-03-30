@@ -1,3 +1,4 @@
+import { THRESHOLD } from '@/constants/Threshold';
 import { BaseTool, InteractionContext } from '@/interface';
 import { hitManager } from '../hit/HitTestManager';
 
@@ -6,13 +7,12 @@ export class MoveTool extends BaseTool {
   label = 'Move';
   private draggingId: string | null = null;
   private lastMousePos: { x: number; y: number; z: number } | null = null;
-  private readonly THRESHOLD = 8;
 
   onPointerDown(ctx: InteractionContext) {
     const { point, data, event } = ctx;
     const hit = hitManager.hit({
       point,
-      threshold: this.THRESHOLD / data.zoom,
+      threshold: THRESHOLD / data.zoom,
       quadtrees: data.quadtrees,
       zoom: data.zoom,
       elements: data.elements,
@@ -30,7 +30,7 @@ export class MoveTool extends BaseTool {
     if (!this.draggingId || !this.lastMousePos) {
       const hover = hitManager.hit({
         point: ctx.point,
-        threshold: this.THRESHOLD / ctx.data.zoom,
+        threshold: THRESHOLD / ctx.data.zoom,
         quadtrees: ctx.data.quadtrees,
         zoom: ctx.data.zoom,
         elements: ctx.data.elements,

@@ -46,7 +46,7 @@ export class GraphHitStrategy implements HitStrategy {
   }
 
   hit(ctx: HitContext): HitResult | null {
-    const { point, threshold, quadtrees } = ctx;
+    const { point, threshold, quadtrees, elements } = ctx;
     const searchArea = {
       minX: point.x - threshold,
       minY: point.y - threshold,
@@ -56,16 +56,18 @@ export class GraphHitStrategy implements HitStrategy {
     const candidates = this.tree.search(searchArea);
     for (const cand of candidates) {
       const root = quadtrees[cand.id];
+      if (!root || !(root as any).compiledF) continue;
       const precise = subdivisionSolve((root as any).compiledF, cand.leaf, 15);
       const dist = Math.hypot(point.x - precise.x, point.y - precise.y);
 
       if (dist < threshold) {
+        const element = elements.get(cand.id);
         return {
           type: 'GRAPH',
           id: cand.id,
           priority: this.priority,
           data: precise,
-          label: cand.label,
+          label: element?.label || '',
         };
       }
     }
