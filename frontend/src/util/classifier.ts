@@ -1,19 +1,28 @@
-export type ElementType = 'POINT' | 'LINE' | 'GRAPH' | 'CIRCLE' | 'OTHER';
+import { MathNode, isArrayNode, isFunctionNode, isSymbolNode } from 'mathjs';
+import { customMath } from './math';
 
-export const identifyElementType = (rawInput: string): ElementType => {
-  if (!rawInput || rawInput.trim() === '') return 'GRAPH';
-  const clean = rawInput.replace(/\s+/g, '');
+export type ElementType = 'POINT' | 'LINE' | 'GRAPH' | 'CIRCLE' | 'OTHER' | 'VARIABLE' | 'ARRAY';
 
-  if (/^([A-Za-z0-9]+[=])?(Point|Midpoint|Intersect)\(.*\)$/i.test(clean)) return 'POINT';
+export const identifyElementType = (content: string): ElementType => {
+  try {
+    const node = customMath.parse(content);
 
-  if (/^([A-Za-z0-9]+[=])?(Line|Segment|Ray|Vector|Parallel|Perpendicular)\(.*\)$/i.test(clean))
-    return 'LINE';
+    if (isFunctionNode(node)) {
+      const funcName = (node as any).name;
+      if (['Point', 'Midpoint', 'Intersect'].includes(funcName)) return 'POINT';
+      if (['Line', 'Segment', 'Ray', 'Vector', 'Parallel', 'Perpendicular'].includes(funcName))
+        return 'LINE';
+      if (['Circle'].includes(funcName)) return 'CIRCLE';
+    }
 
-  if (/^([A-Za-z0-9]+[=])?Circle\(.*\)$/i.test(clean)) return 'CIRCLE';
+    const symbols = node.filter((n: MathNode) => isSymbolNode(n));
+    const hasFreeVariables = symbols.some((s: any) => s.name === 'x' || s.name === 'y');
+    if (hasFreeVariables) return 'GRAPH';
 
-  if (/[xy]/.test(clean) || clean.includes('=')) return 'GRAPH';
+    if (isArrayNode(node)) return 'ARRAY';
 
-  if (clean === 'x') return 'GRAPH';
-
-  return 'OTHER';
+    return 'VARIABLE';
+  } catch (e) {
+    return 'OTHER';
+  }
 };

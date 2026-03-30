@@ -7,4 +7,5 @@ export const GRAPH_COLORS = [
   '#0891B2', // cyan
   '#EA580C', // orange
   '#2563EB', // blue
+  '#696969', // dim gray
 ];

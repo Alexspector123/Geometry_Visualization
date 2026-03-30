@@ -1,14 +1,17 @@
-import { GRAPH_COLORS } from '@/constants/Color';
-import { Expression } from '@/interface/Expression';
+import { GRAPH_COLORS } from '@/constants';
+import { GeoElement } from '@/interface';
 
-export function createDefaultExpression(index: number): Expression {
+export function createDefaultExpression(index: number): GeoElement {
   return {
     id: crypto.randomUUID(),
-    name: '',
-    text: '',
+    label: '',
+    definition: '',
     color: GRAPH_COLORS[index % GRAPH_COLORS.length],
-    visible: true,
-    type: 'function',
+    isVisible: true,
+    type: 'GRAPH',
+    params: null,
+    parents: [],
+    children: [],
   };
 }
 
@@ -18,6 +21,9 @@ export function buildExpression(raw: string, is3D: boolean): string {
   if (expr.includes('=')) {
     const [lhs, rhs] = expr.split('=');
     return `(${lhs}) - (${rhs})`;
+  }
+  if (is3D) {
+    return `(z) - (${expr})`;
   }
   if (!is3D && !expr.includes('y') && expr.includes('x')) {
     return `(y) - (${expr})`;

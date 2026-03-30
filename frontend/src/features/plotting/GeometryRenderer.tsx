@@ -3,6 +3,7 @@ import { IViewportData } from '@/components/common/Grid';
 import { GeoElement } from '@/interface';
 import { useGeoStore } from '@/stores/geoStore';
 import { useToolStore } from '@/stores/toolStore';
+import { Fragment } from 'react';
 import { CircleEntity } from './entity/CircleEntity';
 import { LineEntity } from './entity/LineEntity';
 import { PointEntity } from './entity/PointEntity';
@@ -38,7 +39,13 @@ export const GeometryRenderer = ({
             );
 
           case 'GRAPH':
-            return <ImplicitGraph key={expr.id} element={geoEl} viewportRef={viewportRef} />;
+            return (
+              <Fragment key={expr.id}>
+                <ambientLight intensity={0.5} />
+                <directionalLight position={[10, 10, 10]} intensity={1.5} />
+                <ImplicitGraph element={geoEl} viewportRef={viewportRef} />
+              </Fragment>
+            );
 
           case 'CIRCLE':
             return <CircleEntity key={elKey} element={geoEl} isSelected={selectedId === expr.id} />;

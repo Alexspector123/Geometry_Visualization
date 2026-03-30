@@ -138,15 +138,9 @@ export const ImplicitGraph = (props: {
   if (is3D) {
     return (
       <group ref={meshGroupRef}>
-        <mesh>
+        <mesh castShadow receiveShadow>
           <bufferGeometry ref={geometryRef} />
-          <meshStandardMaterial
-            color={element.color}
-            side={THREE.DoubleSide}
-            roughness={0.3}
-            metalness={0.1}
-            clippingPlanes={viewportRef.current?.clippingPlanes ?? undefined}
-          />
+          <meshLambertMaterial color={element.color} side={THREE.DoubleSide} flatShading={true} />
         </mesh>
       </group>
     );
