@@ -1,7 +1,6 @@
 'use client';
-import { buildExpression } from '@/core/math/Expression';
-import { ImplicitSolver } from '@/core/solvers/ImplicitSolver';
-import { Implicit3DSolver, MeshData } from '@/core/solvers/ImplicitSolver3D';
+import { MeshData } from '@/core/solvers/ImplicitSolver3D';
+import { useGraphWorker } from '@/hooks/useGraphWorker';
 import { GeoElement } from '@/interface';
 import { useGeoStore } from '@/stores';
 import { Segment, Segments } from '@react-three/drei';
@@ -33,19 +32,18 @@ export const ImplicitGraph = (props: {
   const meshGroupRef = useRef<THREE.Group>(null);
 
   const lastUpdateRef = useRef(0);
-  const pendingRef = useRef(false);
   const lastKeyRef = useRef('');
 
   const { updateQuadtree } = useGeoStore();
+
+  const { calculate, isPending } = useGraphWorker();
 
   // Clean before switching dimension
   useEffect(() => {
     return () => {
       if (geometryRef.current) {
-        console.log(123);
         geometryRef.current.dispose();
       }
-      console.log(456);
       setSegments([]);
       setMeshData(null);
     };
@@ -90,7 +88,7 @@ export const ImplicitGraph = (props: {
       meshGroupRef.current.scale.setScalar(viewportRef.current.scale);
     }
     if (clock.elapsedTime - lastUpdateRef.current < 0.15) return;
-    if (pendingRef.current) return;
+    if (isPending) return;
 
     const bounds = viewportRef.current;
     if (!bounds || !element.definition) return;
@@ -100,35 +98,28 @@ export const ImplicitGraph = (props: {
 
     lastUpdateRef.current = clock.elapsedTime;
     lastKeyRef.current = key;
-    pendingRef.current = true;
 
-    const processedExpr = buildExpression(element.definition, is3D);
-
-    if (is3D) {
-      const boundsSnapshot = { ...bounds };
-      // setTimeout(0) yields to the render loop before the heavy solve starts
-      setTimeout(() => {
-        try {
-          const data = new Implicit3DSolver(processedExpr).solve(boundsSnapshot);
-          setMeshData(data);
-        } catch (e) {
-          console.warn('[Implicit3D]', e);
-          setMeshData(null);
-        } finally {
-          pendingRef.current = false;
+    calculate(
+      {
+        type: is3D ? '3D' : '2D',
+        definition: element.definition,
+        is3D,
+        bounds: { ...bounds },
+        zoom: bounds.zoom,
+      },
+      (response) => {
+        if (response.type === '3D') {
+          setMeshData(response.data);
+        } else {
+          const vectorLines = response.data.lines.map(([s, e]: any) => [
+            new THREE.Vector3(...s),
+            new THREE.Vector3(...e),
+          ]);
+          setSegments(vectorLines);
+          updateQuadtree(element.id, response.data.root);
         }
-      }, 0);
-    } else {
-      try {
-        const result = new ImplicitSolver(processedExpr).solve(bounds, bounds.zoom);
-        setSegments(result.lines);
-        updateQuadtree(element.id, result.root);
-      } catch (e) {
-        console.warn('[Implicit2D]', e);
-      } finally {
-        pendingRef.current = false;
-      }
-    }
+      },
+    );
   });
 
   if (!element.isVisible) return null;
