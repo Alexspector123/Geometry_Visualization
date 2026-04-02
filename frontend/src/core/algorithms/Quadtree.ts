@@ -36,26 +36,4 @@ export class QuadNode {
     ];
     return this.children;
   }
-
-  findLeaf(targetX: number, targetY: number): QuadNode | null {
-    if (
-      targetX < this.x ||
-      targetX > this.x + this.size ||
-      targetY < this.y ||
-      targetY > this.y + this.size
-    ) {
-      return null;
-    }
-
-    if (this.children.length === 0) {
-      return this;
-    }
-
-    for (const child of this.children) {
-      const found = child.findLeaf(targetX, targetY);
-      if (found) return found;
-    }
-
-    return null;
-  }
 }

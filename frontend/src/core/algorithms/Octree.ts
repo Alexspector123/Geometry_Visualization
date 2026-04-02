@@ -10,7 +10,6 @@ export class OctreeNode {
     public z: number,
     public size: number,
     public depth: number,
-    public parent: OctreeNode | null = null,
   ) {}
 
   subdivide(): OctreeNode[] {
@@ -24,7 +23,7 @@ export class OctreeNode {
       const ny = this.y + (i & 2 ? s : 0);
       const nz = this.z + (i & 4 ? s : 0);
 
-      this.children.push(new OctreeNode(nx, ny, nz, s, d, this));
+      this.children.push(new OctreeNode(nx, ny, nz, s, d));
     }
     return this.children;
   }

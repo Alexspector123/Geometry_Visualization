@@ -1,21 +1,13 @@
 import { Button } from '@/components/ui';
-import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ICanva, ProjectMode } from '@/interface/Canva';
-import { cn } from '@/lib/utils';
+import { ICanva } from '@/interface/Canva';
 import { Copy, ExternalLink, MoreVertical, Pencil, Share2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-
-const modeBadgeStyles: Record<ProjectMode, string> = {
-  '2d': 'bg-primary/10 text-primary border-primary/20',
-  '3d': 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
-  geometry: 'bg-amber-500/10 text-amber-700 border-amber-500/20',
-};
 
 export function ProjectCard(props: { project: ICanva }) {
   const { project } = props;
@@ -101,12 +93,6 @@ export function ProjectCard(props: { project: ICanva }) {
           </DropdownMenu>
         </div>
         <div className='flex items-center gap-2'>
-          <Badge
-            variant='outline'
-            className={cn('text-[10px] tracking-wider uppercase', modeBadgeStyles[project.mode])}
-          >
-            {project.mode}
-          </Badge>
           <span className='text-muted-foreground text-xs'>{project.updatedAt}</span>
         </div>
         {project.expressions.length > 0 && (

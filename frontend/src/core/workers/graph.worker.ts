@@ -23,12 +23,13 @@ self.onmessage = (event: MessageEvent) => {
 
       (self as unknown as Worker).postMessage({ type: '3D', data: meshData }, [
         meshData.positions.buffer,
-        meshData.normals.buffer,
+        meshData.normalVectors.buffer,
         meshData.indices.buffer,
       ]);
     } else {
       const solver = new ImplicitSolver(processedExpr);
       const result = solver.solve(bounds, zoom);
+      console.log(result);
 
       const plainLines = result.lines.map(([start, end]: any) => [
         [start.x, start.y, start.z],
@@ -36,7 +37,6 @@ self.onmessage = (event: MessageEvent) => {
       ]);
 
       const cleanedRoot = cleanQuadtree(result.root);
-
       self.postMessage({
         type: '2D',
         data: { lines: plainLines, root: cleanedRoot },

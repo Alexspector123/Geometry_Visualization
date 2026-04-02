@@ -7,12 +7,13 @@ import { IGridStatus, IViewportData } from '@/components/common';
 import { Settingbar } from '@/components/common/Settingbar';
 import ToolSection from '@/features/plotting-tool/tool-section';
 import { GeoElement } from '@/interface';
-import { useGeoStore } from '@/stores';
+import { useCanvasStore, useGeoStore } from '@/stores';
 import { formatDefinition } from '@/util/labelHandler';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export default function WorkspacePage() {
-  const { elements, is3D } = useGeoStore();
+  const { elements } = useGeoStore();
+  const { is3D } = useCanvasStore();
   const [expressions, setExpressions] = useState<GeoElement[]>([]);
 
   const [showGrid, setShowGrid] = useState(true);
@@ -40,8 +41,6 @@ export default function WorkspacePage() {
 
   useEffect(() => {
     const syncedExpressions = Array.from(elements.values()).map((el) => {
-      const existingExpression = expressions.find((e) => e.id === el.id);
-
       return {
         ...el,
         definition: formatDefinition(el.label, el.definition, false),

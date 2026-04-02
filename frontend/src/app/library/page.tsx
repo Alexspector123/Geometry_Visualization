@@ -21,7 +21,6 @@ const mockProjects: ICanva[] = [
   {
     id: '1',
     title: 'Trigonometric Functions',
-    mode: '2d',
     updatedAt: '2 hours ago',
     views: 42,
     sharingStatus: 'public',
@@ -31,7 +30,6 @@ const mockProjects: ICanva[] = [
   {
     id: '2',
     title: '3D Surface Plot',
-    mode: '3d',
     updatedAt: '1 day ago',
     views: 18,
     sharingStatus: 'public',
@@ -41,7 +39,6 @@ const mockProjects: ICanva[] = [
   {
     id: '3',
     title: 'Quadratic Exploration',
-    mode: '2d',
     updatedAt: '3 days ago',
     views: 65,
     sharingStatus: 'public',
@@ -51,7 +48,6 @@ const mockProjects: ICanva[] = [
   {
     id: '4',
     title: 'Circle Constructions',
-    mode: 'geometry',
     updatedAt: '5 days ago',
     views: 23,
     sharingStatus: 'private',
@@ -61,7 +57,6 @@ const mockProjects: ICanva[] = [
   {
     id: '5',
     title: 'Parametric Curves',
-    mode: '2d',
     updatedAt: '1 week ago',
     views: 31,
     sharingStatus: 'private',
@@ -71,7 +66,6 @@ const mockProjects: ICanva[] = [
   {
     id: '6',
     title: 'Vector Fields',
-    mode: '3d',
     updatedAt: '2 weeks ago',
     views: 12,
     sharingStatus: 'private',
@@ -87,10 +81,6 @@ export default function LibraryPage() {
 
   const filteredProjects = useMemo(() => {
     let projects = mockProjects;
-
-    if (filter !== 'all') {
-      projects = projects.filter((p) => p.mode === filter);
-    }
 
     // Use debounce in here for searching
     if (searchQuery) {

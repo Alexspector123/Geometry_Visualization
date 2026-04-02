@@ -22,7 +22,7 @@ export class ImplicitSolver {
       if (!node.shouldSubdivide(this.compiledF)) return;
 
       if (node.depth > 10 || node.size * zoom < 2) {
-        this.handleMarchingSquare(node.x, node.y, node.size, lines, node);
+        this.handleMarchingSquare(node.x, node.y, node.size, lines);
         return;
       }
 
@@ -36,7 +36,7 @@ export class ImplicitSolver {
     return { lines, root: { ...root, compiledF: this.compiledF } };
   }
 
-  private handleMarchingSquare(x: number, y: number, s: number, lines: any[], node: QuadNode) {
+  private handleMarchingSquare(x: number, y: number, s: number, lines: any[]) {
     const evalAt = (px: number, py: number) => {
       const val = this.compiledF.evaluate({ x: px, y: py });
       return typeof val === 'number' ? val : (val.min + val.max) / 2;

@@ -20,6 +20,5 @@ export const CircleEntity = memo(function CircleEntity({ element, isSelected }: 
     const points2d = curve.getPoints(64);
     return points2d.map((p) => new THREE.Vector3(p.x, p.y, 0));
   }, [center.x, center.y, radius]);
-
   return <DreiLine points={points} color={isSelected ? '#facc15' : element.color} lineWidth={3} />;
 });

@@ -1,12 +1,12 @@
 'use client';
 
 import { cn } from '@/lib';
-import { useGeoStore } from '@/stores';
+import { useCanvasStore } from '@/stores';
 import { Activity, FolderOpen, SquareArrowOutUpRight } from 'lucide-react';
 import Link from 'next/link';
 
 export function Settingbar() {
-  const { is3D, toggleD } = useGeoStore();
+  const { is3D, toggleD } = useCanvasStore();
   return (
     <header className='border-border/60 bg-background/80 sticky top-0 z-50 w-full border-b-2 backdrop-blur-xl'>
       <div className='mx-auto flex min-h-10 max-w-screen-2xl items-center justify-between px-4 lg:px-6'>

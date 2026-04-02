@@ -4,6 +4,7 @@
 
 import { TOOL_REGISTRY, ToolType } from '@/features/plotting-tool/tools/ToolManager';
 import { InteractionContext } from '@/interface/Tool';
+import { useCanvasStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
 import { useToolStore } from '@/stores/toolStore';
 import { ThreeEvent } from '@react-three/fiber';
@@ -14,7 +15,8 @@ export const InteractiveGraph = ({
 }: {
   viewportRef: React.RefObject<IViewportData>;
 }) => {
-  const { is3D, quadtrees, gridStep, elements, ...geoActions } = useGeoStore();
+  const { elements, ...geoActions } = useGeoStore();
+  const { is3D, quadtrees, gridStep } = useCanvasStore();
   const { selectedId, ...toolActions } = useToolStore();
   const { activeTool } = toolActions;
   const { zoom } = viewportRef?.current;

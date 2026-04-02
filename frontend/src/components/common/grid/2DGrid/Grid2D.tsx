@@ -1,10 +1,9 @@
-import { useGeoStore } from '@/stores';
-import { Grid, Text } from '@react-three/drei';
+import { useCanvasStore } from '@/stores';
+import { Grid } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef, useState } from 'react';
-import { IGridStatus, IViewportData } from '../Grid';
-
-const roundNum = (num: number) => Math.round(num * 1000000) / 1000000;
+import { IGridStatus, IViewportData } from '../../Grid';
+import { getAxisNumbers } from './axisNumber';
 
 export const Grid2D = (props: {
   viewportRef: React.RefObject<IViewportData>;
@@ -13,7 +12,7 @@ export const Grid2D = (props: {
   const { viewportRef, gridStatus } = props;
   const { camera, size } = useThree();
 
-  const setGridStep = useGeoStore((state) => state.setGridStep);
+  const setGridStep = useCanvasStore((state) => state.setGridStep);
 
   const [gridConfig, setGridConfig] = useState({
     minX: -10,
@@ -89,48 +88,14 @@ export const Grid2D = (props: {
       secondaryStep: step / 5,
     });
 
-    const currentStoreStep = useGeoStore.getState().gridStep;
+    const currentStoreStep = useCanvasStore.getState().gridStep;
     if (step / 5 !== currentStoreStep) {
       setGridStep(step / 5);
     }
   });
 
   const axisNumbers = useMemo(() => {
-    const items = [];
-    const { minX, maxX, minY, maxY, primaryStep } = gridConfig;
-    const startX = Math.floor(minX / primaryStep) * primaryStep;
-    const startY = Math.floor(minY / primaryStep) * primaryStep;
-
-    for (let x = startX; x <= maxX; x += primaryStep) {
-      if (Math.abs(x) < primaryStep / 100) continue;
-      items.push(
-        <Text
-          key={`x-${x}`}
-          position={[x, -15 / camera.zoom, 0]}
-          color='black'
-          fontSize={12 / camera.zoom}
-          anchorY='top'
-        >
-          {roundNum(x)}
-        </Text>,
-      );
-    }
-    for (let y = startY; y <= maxY; y += primaryStep) {
-      if (Math.abs(y) < primaryStep / 100) continue;
-      items.push(
-        <Text
-          key={`y-${y}`}
-          position={[-15 / camera.zoom, y, 0]}
-          color='black'
-          fontSize={12 / camera.zoom}
-          anchorX='right'
-          anchorY='middle'
-        >
-          {roundNum(y)}
-        </Text>,
-      );
-    }
-    return items;
+    return getAxisNumbers(gridConfig, camera.zoom);
   }, [gridConfig, camera.zoom]);
 
   return (

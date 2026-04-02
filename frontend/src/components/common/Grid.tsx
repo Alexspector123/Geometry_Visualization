@@ -1,10 +1,10 @@
 'use client';
 
-import { useGeoStore } from '@/stores';
+import { useCanvasStore } from '@/stores';
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
-import { Grid2D } from './grid/Grid2D';
-import { Grid3D } from './grid/Grid3D';
+import { Grid2D } from './grid/2DGrid/Grid2D';
+import { Grid3D } from './grid/3DGrid/Grid3D';
 
 export interface IViewportData {
   minX: number;
@@ -33,7 +33,7 @@ export const CustomGrid = (props: {
   gridStatus: IGridStatus;
 }) => {
   const { viewportRef, gridStatus } = props;
-  const is3D = useGeoStore((state) => state.is3D);
+  const is3D = useCanvasStore((state) => state.is3D);
   const { gl } = useThree();
 
   useEffect(() => {
