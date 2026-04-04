@@ -1,11 +1,10 @@
-import { Point } from './Point';
+import { IPoint } from './Point';
 
-export interface Line {
+export interface ICircle {
   id: string;
-  p1: Point;
-  p2: Point;
+  p1: IPoint;
+  p2: IPoint;
   a: number;
   b: number;
-  c: number;
-  isInfinite: boolean;
+  r: number;
 }

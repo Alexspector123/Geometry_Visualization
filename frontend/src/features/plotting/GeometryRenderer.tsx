@@ -1,6 +1,6 @@
 import { ImplicitGraph } from '@/components/canvas/ImplicitGraph';
-import { IViewportData } from '@/components/common/Grid';
-import { GeoElement } from '@/interface';
+import { IViewportData } from '@/components/common/grid/Grid';
+import { IGeoElement } from '@/interface';
 import { useGeoStore } from '@/stores/geoStore';
 import { useToolStore } from '@/stores/toolStore';
 import { Fragment } from 'react';
@@ -8,13 +8,11 @@ import { CircleEntity } from './entity/CircleEntity';
 import { LineEntity } from './entity/LineEntity';
 import { PointEntity } from './entity/PointEntity';
 
-export const GeometryRenderer = ({
-  expressions,
-  viewportRef,
-}: {
-  expressions: GeoElement[];
+export const GeometryRenderer = (props: {
+  expressions: IGeoElement[];
   viewportRef: React.RefObject<IViewportData>;
 }) => {
+  const { expressions, viewportRef } = props;
   const { elements } = useGeoStore();
   const { selectedId } = useToolStore();
 

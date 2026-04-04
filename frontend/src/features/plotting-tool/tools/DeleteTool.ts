@@ -1,5 +1,5 @@
 import { THRESHOLD } from '@/constants/Threshold';
-import { Point } from '@/interface/Point';
+import { IPoint } from '@/interface/Point';
 import { BaseTool, InteractionContext } from '@/interface/Tool';
 import { findLeafRaw, subdivisionSolve } from '@/util/geometry';
 
@@ -16,7 +16,7 @@ export class DeleteTool extends BaseTool {
     // Delete point as Ray Casting
     for (const el of elements.values()) {
       if (el.type === 'POINT') {
-        const p = el.params as Point;
+        const p = el.params as IPoint;
         const dist = Math.hypot(point.x - p.x, point.y - p.y);
 
         if (dist < threshold) {
@@ -43,6 +43,7 @@ export class DeleteTool extends BaseTool {
       }
     }
 
+    // Delete the line type
     for (const el of elements.values()) {
       if (el.type === 'LINE' && el.params.a !== undefined) {
         const { a, b, c } = el.params;

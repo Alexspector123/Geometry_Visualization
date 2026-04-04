@@ -1,6 +1,6 @@
-import { HitContext, HitResult, HitStrategy } from '@/interface/HitTest';
+import { IHitContext, IHitResult, IHitStrategy } from '@/interface/HitTest';
 
-export class LineHitStrategy implements HitStrategy {
+export class LineHitStrategy implements IHitStrategy {
   priority = 10;
   readonly supportedTypes = ['LINE', 'SEGMENT', 'RAY', 'VECTOR'];
   private lines = new Map<string, any>();
@@ -13,7 +13,7 @@ export class LineHitStrategy implements HitStrategy {
     this.lines.delete(id);
   }
 
-  hit(ctx: HitContext): HitResult | null {
+  hit(ctx: IHitContext): IHitResult | null {
     const { point, threshold } = ctx;
 
     for (const [id, el] of this.lines.entries()) {

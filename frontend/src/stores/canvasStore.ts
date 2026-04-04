@@ -1,21 +1,21 @@
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
-import { RawOctreeNode, RawQuadNode } from '@/util';
+import { IRawOctreeNode, IRawQuadNode } from '@/util';
 import { create } from 'zustand';
 
-interface CanvasState {
+interface ICanvasState {
   gridStep: number;
   is3D: boolean;
-  quadtrees: Record<string, RawQuadNode>;
-  octrees: Record<string, RawOctreeNode>;
+  quadtrees: Record<string, IRawQuadNode>;
+  octrees: Record<string, IRawOctreeNode>;
   toggleD: () => void;
   setGridStep: (step: number) => void;
-  updateQuadtree: (id: string, tree: RawQuadNode) => void;
+  updateQuadtree: (id: string, tree: IRawQuadNode) => void;
   removeQuadtree: (id: string) => void;
-  updateOctree: (id: string, tree: RawOctreeNode) => void;
+  updateOctree: (id: string, tree: IRawOctreeNode) => void;
   removeOctree: (id: string) => void;
 }
 
-export const useCanvasStore = create<CanvasState>()((set, get) => ({
+export const useCanvasStore = create<ICanvasState>()((set, get) => ({
   gridStep: 1,
   is3D: false,
   quadtrees: {},

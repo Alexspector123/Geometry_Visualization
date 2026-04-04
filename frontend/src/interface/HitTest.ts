@@ -1,8 +1,8 @@
-import { RawQuadNode } from '@/util/geometry';
+import { IRawQuadNode } from '@/util/geometry';
 import * as THREE from 'three';
-import { GeoElement } from './GeoElement';
+import { IGeoElement } from './GeoElement';
 
-export interface HitResult {
+export interface IHitResult {
   type: string;
   id: string;
   priority: number;
@@ -10,18 +10,18 @@ export interface HitResult {
   label: string;
 }
 
-export interface HitContext {
+export interface IHitContext {
   point: THREE.Vector3;
   threshold: number;
   zoom: number;
-  elements: Map<string, GeoElement>;
-  quadtrees: Record<string, RawQuadNode>;
+  elements: Map<string, IGeoElement>;
+  quadtrees: Record<string, IRawQuadNode>;
 }
 
-export interface HitStrategy {
+export interface IHitStrategy {
   readonly priority: number;
   readonly supportedTypes: string[];
-  hit(ctx: HitContext): HitResult | null;
+  hit(ctx: IHitContext): IHitResult | null;
   updateIndex(id: string, data: any): void;
   removeFromIndex(id: string): void;
 }

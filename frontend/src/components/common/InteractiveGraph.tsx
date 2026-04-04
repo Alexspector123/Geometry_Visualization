@@ -8,7 +8,7 @@ import { useCanvasStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
 import { useToolStore } from '@/stores/toolStore';
 import { ThreeEvent } from '@react-three/fiber';
-import { IViewportData } from './Grid';
+import { IViewportData } from './grid/Grid';
 
 export const InteractiveGraph = ({
   viewportRef,

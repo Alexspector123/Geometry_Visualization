@@ -24,7 +24,7 @@ export type GeometryTool =
   | 'reflect'
   | 'translate';
 
-interface ToolState {
+interface IToolState {
   activeTool: GeometryTool;
   selectedId: string | null;
   isDragging: boolean;
@@ -33,13 +33,13 @@ interface ToolState {
     currentPoint: { x: number; y: number; z: number } | null;
   };
 
-  setActiveTool: (tool: ToolState['activeTool']) => void;
+  setActiveTool: (tool: IToolState['activeTool']) => void;
   selectObject: (id: string | null) => void;
-  setPreview: (data: Partial<ToolState['previewDraw']>) => void;
+  setPreview: (data: Partial<IToolState['previewDraw']>) => void;
   setIsDragging: (val: boolean) => void;
 }
 
-export const useToolStore = create<ToolState>()((set) => ({
+export const useToolStore = create<IToolState>()((set) => ({
   activeTool: 'select',
   selectedId: null,
   isDragging: false,

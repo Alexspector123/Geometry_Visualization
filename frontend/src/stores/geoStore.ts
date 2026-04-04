@@ -1,25 +1,25 @@
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
 import { projectPointToElement } from '@/features/plotting-tool/snapToObject/projectPoint';
-import { GeoElement } from '@/interface/GeoElement';
+import { IGeoElement } from '@/interface/GeoElement';
 import { ElementType } from '@/util';
 import { evaluateGeoExpression } from '@/util/evaluateGeoExpression';
 import { getNextAvailableLabel } from '@/util/labelGenerator';
 import { formatDefinition, renameLabel } from '@/util/labelHandler';
 import { create } from 'zustand';
 
-interface GeoState {
-  elements: Map<string, GeoElement>;
+interface IGeoState {
+  elements: Map<string, IGeoElement>;
   getLabelById: (id: string) => string | undefined;
   getNextAvailableLabel: (type: ElementType) => string;
-  addElement: (el: GeoElement) => void;
+  addElement: (el: IGeoElement) => void;
   updateElement: (id: string, newParams: any) => void;
   moveElement: (id: string, delta: { x: number; y: number; z: number }) => void;
   removeElement: (id: string) => void;
   syncElement: (id: string) => void;
 }
 
-export const useGeoStore = create<GeoState>()((set, get) => ({
-  elements: new Map<string, GeoElement>(),
+export const useGeoStore = create<IGeoState>()((set, get) => ({
+  elements: new Map<string, IGeoElement>(),
   // --------------------------------------------------------------
   getLabelById: (id: string) => {
     const { elements } = get();
@@ -34,7 +34,7 @@ export const useGeoStore = create<GeoState>()((set, get) => ({
     return getNextAvailableLabel(type, existingElements);
   },
   // --------------------------------------------------------------
-  addElement: (el: GeoElement) => {
+  addElement: (el: IGeoElement) => {
     let uiResult: any = null;
     set((state) => {
       const newElements = new Map(state.elements);
@@ -64,7 +64,7 @@ export const useGeoStore = create<GeoState>()((set, get) => ({
         });
       }
 
-      const finalEl: GeoElement = {
+      const finalEl: IGeoElement = {
         ...el,
         label: result.label,
         definition: result.definition,
@@ -72,7 +72,7 @@ export const useGeoStore = create<GeoState>()((set, get) => ({
         subType: result?.subType || el.subType,
         params: result?.params || el.params,
         parents: result?.parentIds || [],
-      } as GeoElement;
+      };
 
       hitManager.unlink(finalEl.id, el.type);
 
@@ -90,11 +90,11 @@ export const useGeoStore = create<GeoState>()((set, get) => ({
     });
     return uiResult;
   },
-  updateElement: (id: string, updates: Partial<GeoElement>) => {
+  updateElement: (id: string, updates: Partial<IGeoElement>) => {
     const { elements } = get();
 
     const newElements = new Map(elements);
-    const internalUpdate = (targetId: string, targetUpdates: Partial<GeoElement>) => {
+    const internalUpdate = (targetId: string, targetUpdates: Partial<IGeoElement>) => {
       const el = newElements.get(targetId);
       if (!el) return;
 
@@ -126,7 +126,7 @@ export const useGeoStore = create<GeoState>()((set, get) => ({
       });
     };
     if (updates.definition && !updates.params) {
-      get().addElement({ ...elements.get(id), ...updates } as GeoElement);
+      get().addElement({ ...elements.get(id), ...updates } as IGeoElement);
     } else {
       internalUpdate(id, updates);
       set({ elements: newElements });
@@ -178,7 +178,6 @@ export const useGeoStore = create<GeoState>()((set, get) => ({
       const newElements = new Map(state.elements);
       const toDelete = new Set([id]);
 
-      // Get Children ID
       const collectChildren = (targetId: string) => {
         const el = newElements.get(targetId);
         if (el) hitManager.unlink(targetId, el.type);

@@ -18,7 +18,6 @@ export class OctreeNode {
     const d = this.depth + 1;
 
     for (let i = 0; i < 8; i++) {
-      // i=0: (0,0,0), i=1: (1,0,0), i=2: (0,1,0), ..., i=7: (1,1,1)
       const nx = this.x + (i & 1 ? s : 0);
       const ny = this.y + (i & 2 ? s : 0);
       const nz = this.z + (i & 4 ? s : 0);

@@ -1,19 +1,19 @@
 'use client';
 import { GRAPH_COLORS } from '@/constants/Color';
 
+import { ExpressionInput } from '@/components/common/input/ExpressionInput';
 import { createDefaultExpression } from '@/core/math/Expression';
-import { GeoElement } from '@/interface';
-import { cn } from '@/lib/utils';
+import { IGeoElement } from '@/interface';
 import { useCanvasStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
 import { debounce } from 'lodash';
-import { Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
-import { Button, Input, ScrollArea } from '../../components/ui';
+import { Button, ScrollArea } from '../../components/ui';
 
 interface IExpressionPanel {
-  expressions: GeoElement[];
-  onChange: (expressions: GeoElement[]) => void;
+  expressions: IGeoElement[];
+  onChange: (expressions: IGeoElement[]) => void;
 }
 
 export const ExpressionBox = (props: IExpressionPanel) => {
@@ -30,7 +30,7 @@ export const ExpressionBox = (props: IExpressionPanel) => {
       debounce(
         (
           id: string,
-          currentExpr: GeoElement,
+          currentExpr: IGeoElement,
           addElementFn: any,
           onSynced: (id: string, text: string) => void,
         ) => {
@@ -41,13 +41,13 @@ export const ExpressionBox = (props: IExpressionPanel) => {
             onSynced(id, result.fullDisplay);
           }
         },
-        700,
+        500,
       ),
     [],
   );
 
   const updateExpression = useCallback(
-    (id: string, updates: Partial<GeoElement>) => {
+    (id: string, updates: Partial<IGeoElement>) => {
       const currentExpr = expressions.find((e) => e.id === id);
       if (!currentExpr) return;
 
@@ -93,53 +93,13 @@ export const ExpressionBox = (props: IExpressionPanel) => {
       <ScrollArea className='flex-1'>
         <div className='flex flex-col gap-2'>
           {expressions.map((expression, index) => (
-            <div
+            <ExpressionInput
               key={expression.id}
-              className={cn(
-                'group hover:border-sidebar-border hover:bg-sidebar-accent/50 flex w-full items-center justify-between rounded-lg border border-transparent py-2 transition-colors',
-                !expression.isVisible && 'opacity-50',
-              )}
-            >
-              <div className='flex min-w-0 flex-1 items-center gap-2'>
-                <Button
-                  onClick={() => cycleColor(expression.id, expression.color)}
-                  className='size-5 rounded-full transition'
-                  style={{
-                    backgroundColor: expression.color,
-                  }}
-                />
-                <div className='flex min-w-0 items-center gap-1'>
-                  <span className='text-muted-foreground font-mono text-xs'>
-                    {is3D ? `${index + 1}.` : `${index + 1}.`}
-                  </span>
-                  <Input
-                    type='text'
-                    value={expression.definition}
-                    onChange={(e) => {
-                      updateExpression(expression.id, { definition: e.target.value });
-                    }}
-                    placeholder=''
-                    className='rounded-md border-none bg-transparent p-2 px-1 font-mono text-sm shadow-none focus:border-2 focus:border-black'
-                  />
-                </div>
-              </div>
-              <div className='flex items-center gap-1 opacity-0 transition-all group-hover:opacity-100'>
-                <Button
-                  onClick={() =>
-                    updateExpression(expression.id, { isVisible: !expression.isVisible })
-                  }
-                >
-                  {expression.isVisible ? (
-                    <Eye className='size-3.5' />
-                  ) : (
-                    <EyeOff className='size-3.5' />
-                  )}
-                </Button>
-                <Button onClick={() => removeExpression(expression.id)}>
-                  <Trash2 className='size-3.5' />
-                </Button>
-              </div>
-            </div>
+              expression={expression}
+              index={index}
+              updateExpression={updateExpression}
+              removeExpression={removeExpression}
+            />
           ))}
         </div>
       </ScrollArea>

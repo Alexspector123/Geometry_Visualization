@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Settings, X } from 'lucide-react';
 
-interface SettingPanelProps {
+interface ISettingPanelProps {
   open: boolean;
   onClose: () => void;
   showGrid: boolean;
@@ -17,17 +17,18 @@ interface SettingPanelProps {
   mode: boolean;
 }
 
-export function SettingPanel({
-  open,
-  onClose,
-  showGrid,
-  onShowGridChange,
-  showAxes,
-  onShowAxesChange,
-  wireframe,
-  onWireframeChange,
-  mode,
-}: SettingPanelProps) {
+export function SettingPanel(props: ISettingPanelProps) {
+  const {
+    open,
+    onClose,
+    showGrid,
+    onShowGridChange,
+    showAxes,
+    onShowAxesChange,
+    wireframe,
+    onWireframeChange,
+    mode,
+  } = props;
   if (!open) return null;
 
   return (

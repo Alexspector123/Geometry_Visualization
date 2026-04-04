@@ -1,14 +1,14 @@
-import { HitContext, HitResult, HitStrategy } from '@/interface/HitTest';
-import { Point } from '@/interface/Point';
+import { IHitContext, IHitResult, IHitStrategy } from '@/interface/HitTest';
+import { IPoint } from '@/interface/Point';
 import { SpatialHash } from '@/util/spatialHash';
 
-export class PointHitStrategy implements HitStrategy {
+export class PointHitStrategy implements IHitStrategy {
   priority = 1;
   readonly supportedTypes = ['POINT'];
-  private grid = new SpatialHash<Point & { id: string; label: string }>(0.5);
+  private grid = new SpatialHash<IPoint & { id: string; label: string }>(0.5);
 
   updateIndex(id: string, element: any) {
-    const p = element.params as Point;
+    const p = element.params as IPoint;
     const label = element.label;
     if (!p) return;
     this.grid.remove(id);
@@ -19,7 +19,7 @@ export class PointHitStrategy implements HitStrategy {
     this.grid.remove(id);
   }
 
-  hit(ctx: HitContext): HitResult | null {
+  hit(ctx: IHitContext): IHitResult | null {
     const { point, threshold } = ctx;
     const candidates = this.grid.query(point.x, point.y, threshold);
 

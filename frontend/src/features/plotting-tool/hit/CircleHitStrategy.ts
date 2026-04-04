@@ -1,6 +1,6 @@
-import { HitContext, HitResult, HitStrategy } from '@/interface/HitTest';
+import { IHitContext, IHitResult, IHitStrategy } from '@/interface/HitTest';
 
-export class CircleHitStrategy implements HitStrategy {
+export class CircleHitStrategy implements IHitStrategy {
   priority = 10;
   readonly supportedTypes = ['CIRCLE'];
   private circles = new Map<string, any>();
@@ -13,7 +13,7 @@ export class CircleHitStrategy implements HitStrategy {
     this.circles.delete(id);
   }
 
-  hit(ctx: HitContext): HitResult | null {
+  hit(ctx: IHitContext): IHitResult | null {
     const { point, threshold } = ctx;
 
     for (const [id, el] of this.circles.entries()) {

@@ -1,4 +1,4 @@
-export interface Point {
+export interface IPoint {
   id: string;
   x: number;
   y: number;

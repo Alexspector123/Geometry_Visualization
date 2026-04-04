@@ -1,11 +1,11 @@
-import { Point } from './Point';
+import { IPoint } from './Point';
 
-export interface Line {
+export interface ILine {
   id: string;
-  p1: Point;
-  p2: Point;
-  start?: Point;
-  end?: Point;
+  p1: IPoint;
+  p2: IPoint;
+  start?: IPoint;
+  end?: IPoint;
   a: number;
   b: number;
   c: number;

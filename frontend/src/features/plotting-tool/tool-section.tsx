@@ -1,28 +1,29 @@
 'use client';
 
 import { Button } from '@/components/ui';
-import { GeoElement } from '@/interface';
+import { IGeoElement } from '@/interface';
 import { Calculator, Radius } from 'lucide-react';
 import { useState } from 'react';
 import { ExpressionBox } from './ExpressionBox';
 import { Toolbar } from './Toolbar';
 
-interface Tab {
+interface ITab {
   id: string;
   label: string;
   icon: React.ReactNode;
   content: React.ReactNode;
 }
 
-interface SidebarProps {
-  expressions: GeoElement[];
-  onExpressionsChange: (expressions: GeoElement[]) => void;
+interface ISidebarProps {
+  expressions: IGeoElement[];
+  onExpressionsChange: (expressions: IGeoElement[]) => void;
 }
 
-export default function ToolSection({ expressions, onExpressionsChange }: SidebarProps) {
+export default function ToolSection(props: ISidebarProps) {
+  const { expressions, onExpressionsChange } = props;
   const [activeTab, setActiveTab] = useState('expressionInput');
 
-  const tabs: Tab[] = [
+  const tabs: ITab[] = [
     {
       id: 'expressionInput',
       label: 'Expression',

@@ -1,7 +1,7 @@
 import { ElementType } from '@/util';
 import { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { GeoElement } from './GeoElement';
+import { IGeoElement } from './GeoElement';
 
 export interface InteractionContext {
   point: THREE.Vector3;
@@ -10,7 +10,7 @@ export interface InteractionContext {
   event: ThreeEvent<MouseEvent>;
   actions: {
     getNextAvailableLabel(type: ElementType): string;
-    addElement(arg0: GeoElement): unknown;
+    addElement(arg0: IGeoElement): unknown;
     updateElement: (id: string, newParams: any) => void;
     moveElement: (id: string, delta: { x: number; y: number; z: number }) => void;
     removeElement: (id: string) => void;
@@ -21,7 +21,7 @@ export interface InteractionContext {
     octrees?: Record<string, any>;
     gridStep: number;
     zoom: number;
-    elements: Map<string, GeoElement>;
+    elements: Map<string, IGeoElement>;
   };
 }
 

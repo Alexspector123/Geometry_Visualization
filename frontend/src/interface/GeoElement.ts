@@ -1,10 +1,11 @@
-import { Line } from './Line';
-import { Point } from './Point';
+import { ICircle } from './Circle';
+import { ILine } from './Line';
+import { IPoint } from './Point';
 
-type type = 'POINT' | 'LINE' | 'GRAPH' | 'CIRCLE' | 'OTHER';
+type type = 'POINT' | 'LINE' | 'GRAPH' | 'CIRCLE' | 'OTHER' | 'VARIABLE' | 'ARRAY';
 export type subType = 'RAY' | 'VECTOR' | 'PARALLEL';
 
-export interface GeoElement {
+export interface IGeoElement {
   id: string;
   label: string;
   definition: string;
@@ -12,7 +13,7 @@ export interface GeoElement {
   subType?: subType;
   color: string;
   isVisible: boolean;
-  params: Point | Line | any;
+  params: IPoint | ILine | ICircle | any;
   parents: string[];
   children: string[];
 }

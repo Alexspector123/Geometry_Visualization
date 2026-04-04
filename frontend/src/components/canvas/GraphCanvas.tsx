@@ -1,13 +1,13 @@
 import { InteractiveGraph } from '@/components/common';
-import { CustomGrid, IGridStatus, IViewportData } from '@/components/common/Grid';
+import { CustomGrid, IGridStatus, IViewportData } from '@/components/common/grid/Grid';
 import { GeometryRenderer } from '@/features/plotting/GeometryRenderer';
 import { PreviewRenderer } from '@/features/plotting/PreviewRenderer';
-import { GeoElement } from '@/interface';
+import { IGeoElement } from '@/interface';
 import { Canvas } from '@react-three/fiber';
 import { SceneController } from '../../features/plotting/ScreenController';
 
 export const GraphCanvas = (props: {
-  expressions: GeoElement[];
+  expressions: IGeoElement[];
   viewport: React.RefObject<IViewportData>;
   gridStatus: IGridStatus;
 }) => {

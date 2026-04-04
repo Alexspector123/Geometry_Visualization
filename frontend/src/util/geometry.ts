@@ -4,16 +4,26 @@ import { InteractionContext } from '@/interface';
 import * as THREE from 'three';
 import { snapToGrid } from './snap';
 
-export interface RawQuadNode {
+export interface IRawQuadNode {
   x: number;
   y: number;
   size: number;
-  children?: RawQuadNode[];
+  children?: IRawQuadNode[];
   compiledF?: any;
   segments?: [THREE.Vector3, THREE.Vector3][];
 }
 
-export const findLeafRaw = (node: RawQuadNode, tx: number, ty: number): RawQuadNode | null => {
+export interface IRawOctreeNode {
+  x: number;
+  y: number;
+  z: number;
+  size: number;
+  children?: IRawOctreeNode[];
+  compiledF?: any;
+  segments?: [THREE.Vector3, THREE.Vector3][];
+}
+
+export const findLeafRaw = (node: IRawQuadNode, tx: number, ty: number): IRawQuadNode | null => {
   if (tx < node.x || tx > node.x + node.size || ty < node.y || ty > node.y + node.size) {
     return null;
   }
@@ -68,7 +78,6 @@ export const subdivisionSolve = (
   };
 };
 
-// Apply cho tat ca || Tao 1 util cho createPoint
 export const getSmartPoint = (ctx: InteractionContext, threshold: number) => {
   const { point, data } = ctx;
 

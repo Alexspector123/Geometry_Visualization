@@ -1,8 +1,8 @@
-import { HitContext, HitResult, HitStrategy } from '@/interface/HitTest';
+import { IHitContext, IHitResult, IHitStrategy } from '@/interface/HitTest';
 import { subdivisionSolve } from '@/util/geometry';
 import RBush from 'rbush';
 
-export class GraphHitStrategy implements HitStrategy {
+export class GraphHitStrategy implements IHitStrategy {
   priority = 5;
   readonly supportedTypes = ['GRAPH'];
   private tree = new RBush<any>();
@@ -45,7 +45,7 @@ export class GraphHitStrategy implements HitStrategy {
     all.filter((item) => item.id === id).forEach((item) => this.tree.remove(item));
   }
 
-  hit(ctx: HitContext): HitResult | null {
+  hit(ctx: IHitContext): IHitResult | null {
     const { point, threshold, quadtrees, elements } = ctx;
     const searchArea = {
       minX: point.x - threshold,

@@ -6,7 +6,7 @@ import { SettingPanel } from '@/components/canvas/setting-panel';
 import { IGridStatus, IViewportData } from '@/components/common';
 import { Settingbar } from '@/components/common/Settingbar';
 import ToolSection from '@/features/plotting-tool/tool-section';
-import { GeoElement } from '@/interface';
+import { IGeoElement } from '@/interface';
 import { useCanvasStore, useGeoStore } from '@/stores';
 import { formatDefinition } from '@/util/labelHandler';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export default function WorkspacePage() {
   const { elements } = useGeoStore();
   const { is3D } = useCanvasStore();
-  const [expressions, setExpressions] = useState<GeoElement[]>([]);
+  const [expressions, setExpressions] = useState<IGeoElement[]>([]);
 
   const [showGrid, setShowGrid] = useState(true);
   const [showAxes, setShowAxes] = useState(true);
@@ -35,7 +35,7 @@ export default function WorkspacePage() {
     initialSize: 20,
   });
 
-  const handleExpressionsChange = useCallback((newExpressions: GeoElement[]) => {
+  const handleExpressionsChange = useCallback((newExpressions: IGeoElement[]) => {
     setExpressions(newExpressions);
   }, []);
 

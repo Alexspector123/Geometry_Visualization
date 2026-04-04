@@ -1,13 +1,13 @@
-import { HitContext, HitResult, HitStrategy } from '@/interface/HitTest';
+import { IHitContext, IHitResult, IHitStrategy } from '@/interface/HitTest';
 import { GraphHitStrategy } from './GraphHitStrategy';
 import { LineHitStrategy } from './LineHitStrategy';
 import { PointHitStrategy } from './PointHitStrategy';
 
 export class HitTestManager {
-  private strategies: HitStrategy[] = [];
-  private typeMap: Map<string, HitStrategy> = new Map();
+  private strategies: IHitStrategy[] = [];
+  private typeMap: Map<string, IHitStrategy> = new Map();
 
-  constructor(strategies: HitStrategy[]) {
+  constructor(strategies: IHitStrategy[]) {
     this.strategies = [...strategies].sort((a, b) => a.priority - b.priority);
     for (const s of this.strategies) {
       s.supportedTypes.forEach((type) => this.typeMap.set(type, s));
@@ -16,7 +16,10 @@ export class HitTestManager {
   sync(id: string, element: any) {
     if (!element?.type) return;
     const strategy = this.typeMap.get(element.type);
-    if (strategy) {
+    if (!strategy) return;
+    if (element.isVisible === false) {
+      strategy.removeFromIndex(id);
+    } else {
       strategy.updateIndex(id, element);
     }
   }
@@ -28,7 +31,7 @@ export class HitTestManager {
     }
   }
 
-  hit(ctx: HitContext): HitResult | null {
+  hit(ctx: IHitContext): IHitResult | null {
     for (const strategy of this.strategies) {
       const result = strategy.hit(ctx);
       if (result) return result;
