@@ -19,12 +19,17 @@ export default function AnimatedGrid() {
     window.addEventListener('resize', resize); // Handle window resize to adjust canvas size
 
     let frame = 0;
+    let animationFrameId: number;
     const draw = () => {
       const w = canvas.offsetWidth;
       const h = canvas.offsetHeight;
+      if (w === 0 || h === 0) {
+        animationFrameId = requestAnimationFrame(draw);
+        return;
+      }
       ctx.clearRect(0, 0, w, h);
 
-      const gridSize = w / 40;
+      const gridSize = Math.max(w / 40, 1);
       const time = frame * 0.008;
 
       // Draw grid lines
@@ -94,13 +99,13 @@ export default function AnimatedGrid() {
       ctx.stroke();
 
       frame++;
-      requestAnimationFrame(draw);
+      animationFrameId = requestAnimationFrame(draw);
     };
-    const animFrame = requestAnimationFrame(draw);
+    animationFrameId = requestAnimationFrame(draw);
 
     return () => {
       window.removeEventListener('resize', resize);
-      cancelAnimationFrame(animFrame);
+      cancelAnimationFrame(animationFrameId);
     };
   }, []);
 
