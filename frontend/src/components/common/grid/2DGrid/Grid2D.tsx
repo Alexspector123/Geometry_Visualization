@@ -2,7 +2,7 @@ import { useCanvasStore } from '@/stores';
 import { Grid } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef, useState } from 'react';
-import { IGridStatus, IViewportData } from '../../Grid';
+import { IGridStatus, IViewportData } from '../Grid';
 import { getAxisNumbers } from './axisNumber';
 
 export const Grid2D = (props: {
@@ -21,6 +21,7 @@ export const Grid2D = (props: {
     maxY: 10,
     primaryStep: 1,
     secondaryStep: 1,
+    edges: { left: -10, right: 10, bottom: -10, top: 10 },
   });
 
   const lastUpdateRef = useRef(0);
@@ -33,6 +34,15 @@ export const Grid2D = (props: {
       } else if (type === 'HOME') {
         camera.position.set(0, 0, 5);
         camera.zoom = 40;
+        setGridConfig({
+          minX: -10,
+          maxX: 10,
+          minY: -10,
+          maxY: 10,
+          primaryStep: 1,
+          secondaryStep: 1,
+          edges: { left: -10, right: 10, bottom: -10, top: 10 },
+        });
       }
       camera.updateProjectionMatrix();
       delete viewportRef.current.command;
@@ -46,6 +56,13 @@ export const Grid2D = (props: {
     const viewHeight = size.height / zoom;
     const cX = camera.position.x;
     const cY = camera.position.y;
+
+    const currentEdges = {
+      left: cX - viewWidth / 2,
+      right: cX + viewWidth / 2,
+      bottom: cY - viewHeight / 2,
+      top: cY + viewHeight / 2,
+    };
 
     // Calculate Step for Grid (NICE SCALE ALGORITHM)
     const targetPixelSpacing = 150;
@@ -61,10 +78,10 @@ export const Grid2D = (props: {
 
     // Viewport Ref update (CRUCIAL FOR QUADTREE MATCHING)
     const buffer = step * 0.5;
-    const minX = cX - viewWidth / 2 - buffer;
-    const maxX = cX + viewWidth / 2 + buffer;
-    const minY = cY - viewHeight / 2 - buffer;
-    const maxY = cY + viewHeight / 2 + buffer;
+    const minX = currentEdges.left - buffer;
+    const maxX = currentEdges.right + buffer;
+    const minY = currentEdges.bottom - buffer;
+    const maxY = currentEdges.top + buffer;
 
     viewportRef.current = {
       minX,
@@ -86,6 +103,7 @@ export const Grid2D = (props: {
       maxY,
       primaryStep: step,
       secondaryStep: step / 5,
+      edges: currentEdges,
     });
 
     const currentStoreStep = useCanvasStore.getState().gridStep;
@@ -95,7 +113,7 @@ export const Grid2D = (props: {
   });
 
   const axisNumbers = useMemo(() => {
-    return getAxisNumbers(gridConfig, camera.zoom);
+    return getAxisNumbers(gridConfig, camera.zoom, gridConfig.edges);
   }, [gridConfig, camera.zoom]);
 
   return (

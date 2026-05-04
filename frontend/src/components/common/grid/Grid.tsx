@@ -1,0 +1,52 @@
+'use client';
+
+import { useCanvasStore } from '@/stores';
+import { useThree } from '@react-three/fiber';
+import { useEffect } from 'react';
+import { Grid2D } from './2DGrid/Grid2D';
+import { Grid3D } from './3DGrid/Grid3D';
+
+export interface IViewportData {
+  minX: number;
+  maxX?: number;
+  minY: number;
+  maxY?: number;
+  minZ: number;
+  maxZ?: number;
+  width: number;
+  height: number;
+  zoom: number;
+  initialSize: number;
+  command?: {
+    type: string;
+    value: number;
+  };
+}
+
+export interface IGridStatus {
+  showGrid: boolean;
+  showAxes: boolean;
+}
+
+export const CustomGrid = (props: {
+  viewportRef: React.RefObject<IViewportData>;
+  gridStatus: IGridStatus;
+}) => {
+  const { viewportRef, gridStatus } = props;
+  const is3D = useCanvasStore((state) => state.is3D);
+  const { gl } = useThree();
+
+  useEffect(() => {
+    gl.localClippingEnabled = is3D;
+  }, [is3D, gl]);
+
+  return (
+    <>
+      {is3D ? (
+        <Grid3D key='grid-3d-context' viewportRef={viewportRef} gridStatus={gridStatus} />
+      ) : (
+        <Grid2D key='grid-2d-context' viewportRef={viewportRef} gridStatus={gridStatus} />
+      )}
+    </>
+  );
+};
