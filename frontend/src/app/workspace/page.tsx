@@ -1,10 +1,10 @@
 'use client';
 
-import { CanvasControl } from '@/components/canvas/CanvasControl';
-import { GraphCanvas } from '@/components/canvas/GraphCanvas';
-import { SettingPanel } from '@/components/canvas/setting-panel';
 import { IGridStatus, IViewportData } from '@/components/common';
 import { Settingbar } from '@/components/common/Settingbar';
+import { SettingPanel } from '@/components/ui/canvas/setting-panel';
+import { CanvasControl } from '@/features/canvas-page/CanvasControl';
+import { GraphCanvas } from '@/features/canvas-page/GraphCanvas';
 import ToolSection from '@/features/plotting-tool/tool-section';
 import { IGeoElement } from '@/interface';
 import { useCanvasStore, useGeoStore } from '@/stores';
@@ -23,6 +23,7 @@ export default function WorkspacePage() {
 
   const gridStatus: IGridStatus = { showGrid, showAxes };
 
+  // Initial viewport
   const viewport = useRef<IViewportData>({
     minX: -10,
     maxX: 10,
