@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { useCanvasStore } from '@/stores';
 import { Settings, X } from 'lucide-react';
 
 interface ISettingPanelProps {
@@ -29,6 +30,7 @@ export function SettingPanel(props: ISettingPanelProps) {
     onWireframeChange,
     mode,
   } = props;
+  const requestView = useCanvasStore((state) => state.requestView);
   if (!open) return null;
 
   return (
@@ -70,6 +72,31 @@ export function SettingPanel(props: ISettingPanelProps) {
           </div>
         )}
       </div>
+      {mode && (
+        <div className='mt-4 flex flex-col gap-2'>
+          <p className='text-sm font-medium'>Snap View</p>
+          <div className='flex gap-2'>
+            <button
+              className='bg-secondary hover:bg-primary rounded px-3 py-1 hover:text-white'
+              onClick={() => requestView('xy')}
+            >
+              XY
+            </button>
+            <button
+              className='bg-secondary hover:bg-primary rounded px-3 py-1 hover:text-white'
+              onClick={() => requestView('xz')}
+            >
+              XZ
+            </button>
+            <button
+              className='bg-secondary hover:bg-primary rounded px-3 py-1 hover:text-white'
+              onClick={() => requestView('yz')}
+            >
+              YZ
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
