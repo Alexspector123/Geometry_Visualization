@@ -28,12 +28,10 @@ export const Grid3D = ({
   const { gl } = useThree();
   const setGridStep = useCanvasStore((state) => state.setGridStep);
 
-  // Refs & State
   const [zoomScale, setZoomScale] = useState(1);
   const stepKeyRef = useRef<string>('');
   const contentGroupRef = useRef<THREE.Group>(null);
 
-  // State quản lý bước lưới
   const [gridStepLocal, setGridStepLocal] = useState({ primary: 1, secondary: 0.2 });
 
   const axisMeshRefs = useMemo(

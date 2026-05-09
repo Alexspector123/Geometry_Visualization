@@ -4,14 +4,12 @@ export const useGraphWorker = () => {
   const workerRef = useRef<Worker | null>(null);
   const [isPending, setIsPending] = useState(false);
 
-  useEffect(() => {
-    workerRef.current = new Worker(new URL('../core/workers/graph.worker.ts', import.meta.url));
-    return () => workerRef.current?.terminate();
-  }, []);
-
   const calculate = useCallback((payload: any, onDone: (data: any) => void) => {
-    if (!workerRef.current) return;
+    if (workerRef.current) {
+      workerRef.current.terminate();
+    }
 
+    workerRef.current = new Worker(new URL('../core/workers/graph.worker.ts', import.meta.url));
     setIsPending(true);
 
     workerRef.current.onmessage = (e) => {
@@ -25,5 +23,10 @@ export const useGraphWorker = () => {
 
     workerRef.current.postMessage(payload);
   }, []);
+
+  useEffect(() => {
+    return () => workerRef.current?.terminate();
+  }, []);
+
   return { calculate, isPending };
 };

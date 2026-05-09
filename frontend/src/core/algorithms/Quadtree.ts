@@ -1,4 +1,4 @@
-import { Interval } from '@/core/math/Interval';
+import { Interval, IntervalStatus } from '@/core/math/Interval';
 
 export class QuadNode {
   public children: QuadNode[] = [];
@@ -16,6 +16,9 @@ export class QuadNode {
 
     try {
       const res = compiledF.evaluate({ x: xInterval, y: yInterval });
+      if (res instanceof Interval && res.status === IntervalStatus.UNDEFINED) {
+        return false;
+      }
       const min = res instanceof Interval ? res.min : res;
       const max = res instanceof Interval ? res.max : res;
 

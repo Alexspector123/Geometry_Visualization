@@ -70,6 +70,8 @@ export const SceneController = () => {
         enabled={!isDragging}
         ref={orbitRef}
         enableRotate={is3D}
+        enableZoom={!is3D}
+        enablePan={!is3D}
         maxPolarAngle={is3D ? Math.PI : Math.PI / 2}
         minPolarAngle={is3D ? 0 : Math.PI / 2}
         mouseButtons={{

@@ -1,6 +1,6 @@
 // Implicit3DSolver.ts
 import { OctreeNode } from '@/core/algorithms';
-import { Interval } from '@/core/math';
+import { Interval, IntervalStatus } from '@/core/math';
 import { IMeshData } from '../../algorithms/Meshing';
 import { ImplicitEvaluator } from './ImplicitEvaluator';
 import { QEFSolver } from './QEFSolver';
@@ -75,11 +75,10 @@ export class Implicit3DSolver {
   }
 
   private isIntervalEmpty(val: Interval | number): boolean {
-    if (val && typeof (val as Interval).min === 'number') {
-      const interval = val as Interval;
-      return interval.min > 0 || interval.max < 0;
+    if (val && val instanceof Interval) {
+      return val.status === IntervalStatus.UNDEFINED || val.min > 0 || val.max < 0;
     }
-    return typeof val === 'number' && val !== 0;
+    return typeof val === 'number' && (isNaN(val) || val !== 0);
   }
 
   private getCubeCorners(
@@ -103,6 +102,13 @@ export class Implicit3DSolver {
   }
 
   private calculateNodeVertex(node: OctreeNode): Vector3 | null {
+    const evaluation = this.evaluator.evaluateInterval(
+      { x: node.x, y: node.y, z: node.z },
+      node.size,
+    );
+    if (evaluation instanceof Interval && evaluation.status === IntervalStatus.DISCONTINUOUS) {
+      return null;
+    }
     const { coords, values } = this.getCubeCorners(node.x, node.y, node.z, node.size);
     const intersections: IntersectionData[] = [];
 

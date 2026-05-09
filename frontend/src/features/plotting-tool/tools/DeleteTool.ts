@@ -1,7 +1,7 @@
 import { THRESHOLD } from '@/constants/Threshold';
 import { IPoint } from '@/interface/Point';
 import { BaseTool, InteractionContext } from '@/interface/Tool';
-import { findLeafRaw, subdivisionSolve } from '@/util/geometry';
+import { findLeafQuad, subdivisionSolve } from '@/util/geometry';
 
 export class DeleteTool extends BaseTool {
   id = 'delete';
@@ -29,7 +29,7 @@ export class DeleteTool extends BaseTool {
 
     // Delete Graph (Quadtree)
     for (const [id, root] of Object.entries(quadtrees)) {
-      const leaf = findLeafRaw(root as any, point.x, point.y);
+      const leaf = findLeafQuad(root as any, point.x, point.y);
 
       if (leaf) {
         const precise = subdivisionSolve(root.compiledF, leaf, 12);

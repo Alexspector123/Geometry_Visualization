@@ -27,7 +27,7 @@ export class PointTool extends BaseTool {
     let finalPos = { x: ctx.point.x, y: ctx.point.y };
 
     if (hit && hit.label && (hit.type === 'GRAPH' || hit.type === 'LINE')) {
-      definition = `PointOn(${hit.label})`;
+      definition = `Point(${hit.label})`;
       parents = [hit.id!];
       if (hit.data) finalPos = { x: hit.data.x, y: hit.data.y };
     } else {

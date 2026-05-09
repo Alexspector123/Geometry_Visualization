@@ -33,10 +33,9 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
     }
   }, [element.definition]);
 
-  // Main Orchestration Loop
   useFrame(({ clock }) => {
     if (isPending || !element.definition || !viewportRef.current) return;
-    if (clock.elapsedTime - lastUpdateRef.current < 0.15) return; // Throttle worker calls
+    if (clock.elapsedTime - lastUpdateRef.current < 0.15) return;
 
     const bounds = viewportRef.current;
     const finalBounds = is3D ? calculate3DBounds(bounds) : calculate2DBounds(bounds);

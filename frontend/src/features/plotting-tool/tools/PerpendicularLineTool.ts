@@ -35,7 +35,7 @@ export class PerpendicularLineTool extends BaseTool {
       let parents: string[] = [];
 
       if (hit && (hit.type === 'GRAPH' || hit.type === 'LINE')) {
-        definition = `PointOn(${hit.label})`;
+        definition = `Point(${hit.label})`;
         parents = [hit.id!];
         if (hit.data) finalPos = { x: hit.data.x, y: hit.data.y };
       } else {

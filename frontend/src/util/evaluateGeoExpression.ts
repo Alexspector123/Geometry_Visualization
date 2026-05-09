@@ -1,9 +1,11 @@
-import { GeoElement, subType } from '@/interface/GeoElement';
-import { ElementType } from '@/util/labelGenerator';
+import { projectPointToElement } from '@/features/plotting-tool/snapToObject/projectPoint';
+import { IGeoElement, subType } from '@/interface/GeoElement';
+import { ElementType } from '@/util';
 import { identifyElementType } from './classifier';
+import { parseDefinition } from './labelHandler';
 import { customMath } from './math';
 
-export interface EvaluationResult {
+export interface IEvaluationResult {
   type: ElementType;
   subType?: subType;
   params: any;
@@ -11,23 +13,28 @@ export interface EvaluationResult {
 }
 
 export const evaluateGeoExpression = (
-  definition: string,
-  elementsMap: Map<string, GeoElement>,
-): EvaluationResult | any => {
+  rawInput: string,
+  elementsMap: Map<string, IGeoElement>,
+  getNextAvailableLabel: (type: ElementType) => string,
+  preferredPos?: { x: number; y: number; z: number },
+): IEvaluationResult | any => {
   try {
-    const type = identifyElementType(definition);
-    const content = definition.includes('=')
-      ? definition.split('=')[1].trim()
-      : definition.includes(':')
-        ? definition.split(':')[1].trim()
-        : definition;
+    const parsed = parseDefinition(rawInput);
+    let { label, content, isImplicit } = parsed;
+
+    const type = identifyElementType(content);
+    const finalLabel = label || getNextAvailableLabel(type);
 
     // AST Parsing
-    const node = customMath.parse(content);
+    const node = validateAndParseAST(content);
+    if (!node) return null;
 
     // Avoid Graph
     if (type === 'GRAPH') {
       return {
+        label: finalLabel,
+        definition: content,
+        isImplicit: isImplicit,
         type: 'GRAPH',
         params: node,
         parentIds: [],
@@ -43,6 +50,12 @@ export const evaluateGeoExpression = (
     });
 
     const walk = (n: any): any => {
+      if (n.isParenthesisNode) {
+        return walk(n.content);
+      }
+      if (n.isArrayNode) {
+        return n.items.map((item: any) => walk(item));
+      }
       if (n.isSymbolNode) {
         const id = labelToIdMap.get(n.name);
         if (id) {
@@ -58,10 +71,25 @@ export const evaluateGeoExpression = (
 
         switch (funcName) {
           case 'Point':
-            return { type: 'POINT', x: args[0], y: args[1], z: 0 };
+            if (args.length == 2 && typeof args[0] === 'number')
+              return { x: args[0], y: args[1], z: 0 };
+            else if (args.length == 1 && typeof args[0] === 'object') {
+              const parentParams = args[0];
+              const parentLabel = n.args[0].name;
+
+              const pos = preferredPos
+                ? projectPointToElement({ ...preferredPos, z: 0 }, parentParams)
+                : calculateInitialPosition(parentParams);
+
+              return {
+                x: pos.x,
+                y: pos.y,
+                z: 0,
+                attachedTo: parentLabel,
+              };
+            }
           case 'Midpoint':
             return {
-              type: 'POINT',
               x: (args[0].x + args[1].x) / 2,
               y: (args[0].y + args[1].y) / 2,
               z: 0,
@@ -79,7 +107,7 @@ export const evaluateGeoExpression = (
               }
               const x = (obj1.b * obj2.c - obj2.b * obj1.c) / det;
               const y = (obj2.a * obj1.c - obj1.a * obj2.c) / det;
-              return { type: 'POINT', x, y, z: 0 };
+              return { x, y, z: 0 };
             }
             throw new Error('Only support for 2 lines.');
           }
@@ -94,7 +122,7 @@ export const evaluateGeoExpression = (
             if (!line || !point || line.a === undefined)
               throw new Error('Invalid Parameter Parallel.');
             const newC = -(line.a * point.x + line.b * point.y);
-            return { type: 'LINE', a: line.a, b: line.b, c: newC, isInfinite: true };
+            return { a: line.a, b: line.b, c: newC, isInfinite: true };
           }
           case 'Perpendicular': {
             const line = args[0];
@@ -105,20 +133,37 @@ export const evaluateGeoExpression = (
             const newA = -line.b;
             const newB = line.a;
             const newC = -(newA * point.x + newB * point.y);
-            return { type: 'LINE', a: newA, b: newB, c: newC, isInfinite: true };
+            return { a: newA, b: newB, c: newC, isInfinite: true };
+          }
+          case 'Circle': {
+            const center = args[0];
+            const point = args[1];
+            if (!center || !point) throw new Error('Invalid Circle parameters.');
+            const radius = Math.hypot(point.x - center.x, point.y - center.y);
+
+            return {
+              center: { x: center.x, y: center.y, z: 0 },
+              radius: radius,
+            };
           }
           default:
             return null;
         }
       }
 
-      return n.evaluate();
+      try {
+        return n.evaluate();
+      } catch (error) {
+        return n;
+      }
     };
 
     const params = walk(node);
 
     return {
-      type: identifyElementType(definition),
+      label: finalLabel,
+      definition: content,
+      type: type,
       subType: getSubType(content),
       params: params,
       parentIds: Array.from(new Set(parentIds)),
@@ -129,7 +174,6 @@ export const evaluateGeoExpression = (
   }
 };
 
-// Helper tính toán Line params
 const computeLineParams = (p1: any, p2: any, cmd: string) => {
   if (!p1 || !p2) return null;
   const a = p1.y - p2.y;
@@ -151,4 +195,34 @@ const getSubType = (content: string): any => {
   if (content.startsWith('Ray')) return 'RAY';
   if (content.startsWith('Parallel')) return 'PARALLEL';
   return undefined;
+};
+
+export const calculateInitialPosition = (parentParams: any) => {
+  const { type, center, radius, p1, a, b, c } = parentParams;
+
+  switch (type) {
+    case 'CIRCLE':
+      return { x: center.x + radius, y: center.y, z: 0 };
+
+    case 'LINE':
+      if (p1) return { x: p1.x, y: p1.y, z: 0 };
+
+      if (Math.abs(b) > 0.0001) {
+        return { x: 0, y: -c / b, z: 0 };
+      }
+      return { x: -c / a, y: 0, z: 0 };
+
+    default:
+      return { x: 0, y: 0, z: 0 };
+  }
+};
+
+export const validateAndParseAST = (content: string) => {
+  try {
+    const node = customMath.parse(content);
+    return node;
+  } catch (e: any) {
+    console.error(`Error in parsing expression ${e.message}`);
+    return null;
+  }
 };

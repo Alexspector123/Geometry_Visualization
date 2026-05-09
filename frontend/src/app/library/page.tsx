@@ -11,94 +11,71 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ProjectCard } from '@/features/library/ProjectCard';
 import { ICanva } from '@/interface/Canva';
+import { useAuth, useUser } from '@clerk/nextjs';
 import { Calendar, Filter, Mail, Search, SortAsc, User } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 type SortOption = 'recent' | 'alphabetical' | 'views';
 type FilterOption = 'all' | '2d' | '3d' | 'geometry';
 
-const mockProjects: ICanva[] = [
-  {
-    id: '1',
-    title: 'Trigonometric Functions',
-    updatedAt: '2 hours ago',
-    views: 42,
-    isPublic: true,
-    expressions: ['sin(x)', 'cos(x)', 'tan(x)'],
-    thumbnail: { type: 'gradient', from: '#4F46E5', to: '#818CF8' },
-  },
-  {
-    id: '2',
-    title: '3D Surface Plot',
-    updatedAt: '1 day ago',
-    views: 18,
-    isPublic: true,
-    expressions: ['z = sin(x) * cos(y)'],
-    thumbnail: { type: 'gradient', from: '#059669', to: '#34D399' },
-  },
-  {
-    id: '3',
-    title: 'Quadratic Exploration',
-    updatedAt: '3 days ago',
-    views: 65,
-    isPublic: true,
-    expressions: ['x^2', 'x^2 + 2x + 1', '-x^2 + 4'],
-    thumbnail: { type: 'gradient', from: '#D97706', to: '#FBBF24' },
-  },
-  {
-    id: '4',
-    title: 'Circle Constructions',
-    updatedAt: '5 days ago',
-    views: 23,
-    isPublic: true,
-    expressions: [],
-    thumbnail: { type: 'gradient', from: '#E11D48', to: '#FB7185' },
-  },
-  {
-    id: '5',
-    title: 'Parametric Curves',
-    updatedAt: '1 week ago',
-    views: 31,
-    isPublic: true,
-    expressions: ['sin(2t)', 'cos(3t)'],
-    thumbnail: { type: 'gradient', from: '#7C3AED', to: '#A78BFA' },
-  },
-  {
-    id: '6',
-    title: 'Vector Fields',
-    updatedAt: '2 weeks ago',
-    views: 12,
-    isPublic: true,
-    expressions: ['z = x^2 + y^2'],
-    thumbnail: { type: 'gradient', from: '#0891B2', to: '#67E8F9' },
-  },
-];
-
 export default function LibraryPage() {
+  const { user, isLoaded: isUserLoaded } = useUser();
+  const { getToken } = useAuth();
+
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<FilterOption>('all');
   const [sort, setSort] = useState<SortOption>('recent');
 
-  const filteredProjects = useMemo(() => {
-    let projects = mockProjects;
+  const [canvas, setCanvas] = useState<ICanva[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCanvas = async () => {
+      try {
+        const token = await getToken();
+        if (!token) return;
+
+        const res = await fetch('http://localhost:8080/api/canvas', {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          setCanvas(data);
+        }
+      } catch (error) {
+        console.error('Eror in fetching data for library:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchCanvas();
+  }, [getToken]);
+
+  const filteredCanvas = useMemo(() => {
+    let result = canvas;
 
     // Use debounce in here for searching
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
-      projects = projects.filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.expressions.some((e) => e.toLowerCase().includes(q)),
+      result = result.filter(
+        (canva) =>
+          canva.title.toLowerCase().includes(q) ||
+          canva.expressions.some((e) => e.toLowerCase().includes(q)),
       );
     }
 
     if (sort === 'alphabetical') {
-      projects = [...projects].sort((a, b) => a.title.localeCompare(b.title));
+      result = [...result].sort((a, b) => a.title.localeCompare(b.title));
     } else if (sort === 'views') {
-      projects = [...projects].sort((a, b) => b.views - a.views);
+      result = [...result].sort((a, b) => b.views - a.views);
     }
 
-    return projects;
+    return result;
   }, [searchQuery, filter, sort]);
 
   return (
@@ -137,7 +114,7 @@ export default function LibraryPage() {
             <h2 className='text-foreground text-lg font-semibold'>
               Saved Drawings
               <span className='text-muted-foreground ml-2 text-sm font-normal'>
-                ({filteredProjects.length})
+                ({filteredCanvas.length})
               </span>
             </h2>
             <div className='flex items-center gap-2'>
@@ -183,10 +160,10 @@ export default function LibraryPage() {
               </DropdownMenu>
             </div>
           </div>
-          {filteredProjects.length > 0 ? (
+          {filteredCanvas.length > 0 ? (
             <div className='grid gap-5 sm:grid-cols-2 lg:grid-cols-3'>
-              {filteredProjects.map((project) => (
-                <ProjectCard key={project.id} project={project} />
+              {filteredCanvas.map((canvas) => (
+                <ProjectCard key={canvas.id} project={canvas} />
               ))}
             </div>
           ) : (

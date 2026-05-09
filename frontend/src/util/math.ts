@@ -50,6 +50,8 @@ customMath.import(
     },
     sin: (a: any) => (a instanceof Interval ? Interval.sin(a) : Math.sin(a)),
     cos: (a: any) => (a instanceof Interval ? Interval.cos(a) : Math.cos(a)),
+    tan: (a: any) => (a instanceof Interval ? Interval.tan(a) : Math.tan(a)),
+    sqrt: (a: any) => (a instanceof Interval ? Interval.sqrt(a) : Math.sqrt(a)),
     abs: (a: any) =>
       a instanceof Interval
         ? new Interval(

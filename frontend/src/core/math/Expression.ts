@@ -1,7 +1,7 @@
 import { GRAPH_COLORS } from '@/constants';
-import { GeoElement } from '@/interface';
+import { IGeoElement } from '@/interface';
 
-export function createDefaultExpression(index: number): GeoElement {
+export function createDefaultExpression(index: number): IGeoElement {
   return {
     id: crypto.randomUUID(),
     label: '',
@@ -20,9 +20,18 @@ export function buildExpression(raw: string, is3D: boolean): string {
 
   if (expr.includes('=')) {
     const [lhs, rhs] = expr.split('=');
+    const targetVar = is3D ? 'z' : 'y';
+
+    const leftTarget = lhs.includes(targetVar);
+    const rightTarget = rhs.includes(targetVar);
+
+    if (leftTarget && !rightTarget) {
+      return `(${rhs}) - (${lhs})`;
+    }
+
     return `(${lhs}) - (${rhs})`;
   }
-  if (is3D) {
+  if (is3D && !expr.includes('z')) {
     return `(z) - (${expr})`;
   }
   if (!is3D && !expr.includes('y') && expr.includes('x')) {

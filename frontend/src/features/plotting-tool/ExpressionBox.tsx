@@ -1,10 +1,8 @@
 'use client';
-import { GRAPH_COLORS } from '@/constants/Color';
 
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
 import { createDefaultExpression } from '@/core/math/Expression';
 import { IGeoElement } from '@/interface';
-import { useCanvasStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
 import { debounce } from 'lodash';
 import { Plus } from 'lucide-react';
@@ -17,7 +15,6 @@ interface IExpressionPanel {
 }
 
 export const ExpressionBox = (props: IExpressionPanel) => {
-  const { is3D } = useCanvasStore();
   const { expressions, onChange } = props;
   const { addElement, removeElement, elements, updateElement } = useGeoStore();
 
@@ -25,6 +22,7 @@ export const ExpressionBox = (props: IExpressionPanel) => {
     const newExpression = createDefaultExpression(expressions.length);
     onChange([...expressions, newExpression]);
   }, [expressions, onChange]);
+
   const debouncedSyncToStore = useMemo(
     () =>
       debounce(
@@ -77,15 +75,6 @@ export const ExpressionBox = (props: IExpressionPanel) => {
       removeElement(id);
     },
     [expressions, onChange, removeElement],
-  );
-
-  const cycleColor = useCallback(
-    (id: string, currentColor: string) => {
-      const currentIndex = GRAPH_COLORS.indexOf(currentColor);
-      const nextIndex = (currentIndex + 1) % GRAPH_COLORS.length;
-      updateExpression(id, { color: GRAPH_COLORS[nextIndex] });
-    },
-    [updateExpression],
   );
 
   return (

@@ -1,7 +1,6 @@
 import { buildExpression } from '../math';
 import { Implicit3DSolver, ImplicitSolver } from '../solvers';
 
-// remove functions to avoid postMessage cloning issues
 const cleanQuadtree = (node: any): any => {
   return {
     x: node.x,
@@ -20,26 +19,32 @@ self.onmessage = (event: MessageEvent) => {
     if (is3D) {
       const solver = new Implicit3DSolver(processedExpr);
       const meshData = solver.solve(bounds);
-
       (self as unknown as Worker).postMessage({ type: '3D', data: meshData }, [
-        meshData.positions.buffer,
-        meshData.normalVectors.buffer,
+        meshData.verticePositions.buffer,
+        meshData.normals.buffer,
         meshData.indices.buffer,
       ]);
     } else {
       const solver = new ImplicitSolver(processedExpr);
       const result = solver.solve(bounds, zoom);
-      console.log(result);
 
-      const plainLines = result.lines.map(([start, end]: any) => [
-        [start.x, start.y, start.z],
-        [end.x, end.y, end.z],
-      ]);
+      const positions = new Float32Array(result.lines.length * 6);
+
+      for (let i = 0; i < result.lines.length; i++) {
+        const [start, end] = result.lines[i];
+        const offset = i * 6;
+        positions[offset + 0] = start.x;
+        positions[offset + 1] = start.y;
+        positions[offset + 2] = start.z || 0;
+        positions[offset + 3] = end.x;
+        positions[offset + 4] = end.y;
+        positions[offset + 5] = end.z || 0;
+      }
 
       const cleanedRoot = cleanQuadtree(result.root);
       self.postMessage({
         type: '2D',
-        data: { lines: plainLines, root: cleanedRoot },
+        data: { positions, root: cleanedRoot },
       });
     }
   } catch (error) {

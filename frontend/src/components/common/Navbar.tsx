@@ -1,10 +1,11 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/nextjs';
+import { Show, SignInButton, SignUpButton, useAuth, UserButton, useUser } from '@clerk/nextjs';
 import { Activity } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
 import { Button } from '../ui';
 import ThemeButton from './ThemeButton';
 
@@ -16,6 +17,37 @@ const navItems = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const { isSignedIn } = useAuth();
+  const { user } = useUser();
+  const { getToken } = useAuth();
+
+  useEffect(() => {
+    const syncUser = async () => {
+      try {
+        const token = await getToken();
+
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/me`, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (response.ok) {
+          console.log('✅ Sync user to DB successfully!');
+        } else {
+          console.error('❌ Sync user failed with status:', response.status);
+        }
+      } catch (err) {
+        console.error('❌ Error during syncUser:', err);
+      }
+    };
+
+    if (isSignedIn && user) {
+      syncUser();
+    }
+  }, [isSignedIn, user, getToken]);
 
   return (
     <header className='border-border/60 bg-background/80 sticky top-0 z-50 w-full border-b-2 backdrop-blur-xl'>

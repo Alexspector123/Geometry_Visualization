@@ -15,7 +15,6 @@ interface IGeoState {
   updateElement: (id: string, newParams: any) => void;
   moveElement: (id: string, delta: { x: number; y: number; z: number }) => void;
   removeElement: (id: string) => void;
-  syncElement: (id: string) => void;
 }
 
 export const useGeoStore = create<IGeoState>()((set, get) => ({
@@ -207,25 +206,5 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
 
       return { elements: newElements };
     });
-  },
-  syncElement: (id: string) => {
-    const { elements } = get();
-    const el = elements.get(id);
-    if (!el) return;
-
-    // Re-calculate params based on current Expression and Pool
-    const result = evaluateGeoExpression(el.definition, elements, get().getNextAvailableLabel);
-    if (result) {
-      const updatedElement = {
-        ...el,
-        params: result.params,
-        parents: result.parentIds,
-        type: result.type,
-        subType: result.subType,
-      };
-      elements.set(id, updatedElement);
-    }
-    el.children.forEach((childId) => get().syncElement(childId));
-    set({ elements: new Map(elements) });
   },
 }));

@@ -1,9 +1,9 @@
 import { THRESHOLD } from '@/constants/Threshold';
 import { InteractionContext } from '@/interface';
-import { HitResult } from '@/interface/HitTest';
+import { IHitResult } from '@/interface/HitTest';
 import { snapToGrid } from '@/util';
 
-export const addPoint = (hit: HitResult | null, ctx: InteractionContext) => {
+export const addPoint = (hit: IHitResult | null, ctx: InteractionContext) => {
   const { actions, data, point } = ctx;
   const { elements } = data;
 
@@ -25,7 +25,7 @@ export const addPoint = (hit: HitResult | null, ctx: InteractionContext) => {
     let finalPos = { x: point.x, y: point.y };
 
     if (hit && (hit.type === 'GRAPH' || hit.type === 'LINE')) {
-      definition = `PointOn(${hit.label})`;
+      definition = `Point(${hit.label})`;
       parents = [hit.id!];
       if (hit.data) finalPos = { x: hit.data.x, y: hit.data.y };
     } else {

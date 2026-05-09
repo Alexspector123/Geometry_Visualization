@@ -23,7 +23,7 @@ export interface IRawOctreeNode {
   segments?: [THREE.Vector3, THREE.Vector3][];
 }
 
-export const findLeafRaw = (node: IRawQuadNode, tx: number, ty: number): IRawQuadNode | null => {
+export const findLeafQuad = (node: IRawQuadNode, tx: number, ty: number): IRawQuadNode | null => {
   if (tx < node.x || tx > node.x + node.size || ty < node.y || ty > node.y + node.size) {
     return null;
   }
@@ -31,7 +31,33 @@ export const findLeafRaw = (node: IRawQuadNode, tx: number, ty: number): IRawQua
     return node;
   }
   for (const child of node.children) {
-    const found = findLeafRaw(child, tx, ty);
+    const found = findLeafQuad(child, tx, ty);
+    if (found) return found;
+  }
+  return null;
+};
+
+export const findLeafOctree = (
+  node: IRawOctreeNode,
+  tx: number,
+  ty: number,
+  tz: number,
+): IRawOctreeNode | null => {
+  if (
+    tx < node.x ||
+    tx > node.x + node.size ||
+    ty < node.y ||
+    ty > node.y + node.size ||
+    tz < node.z ||
+    tz > node.z + node.size
+  ) {
+    return null;
+  }
+  if (!node.children || node.children.length === 0) {
+    return node;
+  }
+  for (const child of node.children) {
+    const found = findLeafOctree(child, tx, ty, tz);
     if (found) return found;
   }
   return null;
