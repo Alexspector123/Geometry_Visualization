@@ -1,6 +1,6 @@
+import { IViewportData } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Home, Minus, Plus, Settings } from 'lucide-react';
-import { IViewportData } from '../common';
 
 export function CanvasControl({
   setSettingsOpen,

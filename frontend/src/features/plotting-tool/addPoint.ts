@@ -1,9 +1,9 @@
 import { THRESHOLD } from '@/constants/Threshold';
 import { InteractionContext } from '@/interface';
-import { HitResult } from '@/interface/HitTest';
+import { IHitResult } from '@/interface/HitTest';
 import { snapToGrid } from '@/util';
 
-export const addPoint = (hit: HitResult | null, ctx: InteractionContext) => {
+export const addPoint = (hit: IHitResult | null, ctx: InteractionContext) => {
   const { actions, data, point } = ctx;
   const { elements } = data;
 

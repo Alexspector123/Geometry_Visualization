@@ -1,7 +1,8 @@
-import { buildExpression } from '../math';
-import { Implicit3DSolver, ImplicitSolver } from '../solvers';
+import { buildExpression } from '@/core/math';
+import { Implicit3DSolver } from '@/core/solvers/3DSolver';
+import { ImplicitSolver } from '@/core/solvers/ImplicitSolver';
 
-// remove functions to avoid postMessage cloning issues
+// remove functions to avoid postMessage cloning issues (Should We need this?)
 const cleanQuadtree = (node: any): any => {
   return {
     x: node.x,
@@ -22,8 +23,8 @@ self.onmessage = (event: MessageEvent) => {
       const meshData = solver.solve(bounds);
 
       (self as unknown as Worker).postMessage({ type: '3D', data: meshData }, [
-        meshData.positions.buffer,
-        meshData.normalVectors.buffer,
+        meshData.verticePositions.buffer,
+        meshData.normals.buffer,
         meshData.indices.buffer,
       ]);
     } else {
