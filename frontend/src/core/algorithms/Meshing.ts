@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 
+export interface IMeshData {
+  verticePositions: Float32Array;
+  normals: Float32Array;
+  indices: Uint32Array;
+}
+
 export class Meshing {
   // Calculate the isocontour lines for a given function f(x,y) = 0 using Marching Squares.
   private static lerp2D(

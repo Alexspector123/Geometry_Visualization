@@ -1,7 +1,7 @@
 import { GRAPH_COLORS } from '@/constants';
-import { GeoElement } from '@/interface';
+import { IGeoElement } from '@/interface';
 
-export function createDefaultExpression(index: number): GeoElement {
+export function createDefaultExpression(index: number): IGeoElement {
   return {
     id: crypto.randomUUID(),
     label: '',
