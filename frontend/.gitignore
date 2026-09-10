@@ -39,8 +39,3 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# Rust / Wasm build artifacts
-frontend/wasms/engine/target/
-
-# frontend/public/wasm/engine/ # CI build
