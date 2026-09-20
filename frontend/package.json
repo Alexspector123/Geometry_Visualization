@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:wasm": "cd wasms/engine && cargo build --target wasm32-unknown-unknown --release && wasm-bindgen --out-dir ../../public/wasm/engine --target web ./target/wasm32-unknown-unknown/release/engine.wasm",
     "start": "next start",
     "lint": "next eslint",
     "lint:fix": "next lint --fix --ext .js,.jsx,.ts,.tsx",
