@@ -141,3 +141,5 @@ vite.config.ts.timestamp-*
 # Rust / Wasm build artifacts
 frontend/wasms/engine/target/
 # frontend/public/wasm/engine/ # CI build
+
+.cargo_temp/
