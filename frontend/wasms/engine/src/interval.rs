@@ -46,10 +46,7 @@ impl std::ops::Mul for Interval {
         let p2 = self.min * rhs.max;
         let p3 = self.max * rhs.min;
         let p4 = self.max * rhs.max;
-        Interval::new(
-            p1.min(p2).min(p3).min(p4),
-            p1.max(p2).max(p3).max(p4),
-        )
+        Interval::new(p1.min(p2).min(p3).min(p4), p1.max(p2).max(p3).max(p4))
     }
 }
 
@@ -73,7 +70,7 @@ impl Interval {
             return Interval::new(-1.0, 1.0);
         }
         // Simplified boundary check for PoC. In production, check derivatives for exact min/max bounds.
-        Interval::new(-1.0, 1.0) 
+        Interval::new(-1.0, 1.0)
     }
 
     pub fn cos(self) -> Self {
@@ -92,7 +89,7 @@ impl Interval {
             Interval::new(0.0, (-self.min).max(self.max))
         }
     }
-    
+
     pub fn pow(self, power: f64) -> Self {
         // Simplified for integer powers. Extend for fractional if needed.
         let p1 = self.min.powf(power);
