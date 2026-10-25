@@ -69,7 +69,6 @@ impl Interval {
         if self.max - self.min >= std::f64::consts::PI * 2.0 {
             return Interval::new(-1.0, 1.0);
         }
-        // Simplified boundary check for PoC. In production, check derivatives for exact min/max bounds.
         Interval::new(-1.0, 1.0)
     }
 
@@ -91,7 +90,7 @@ impl Interval {
     }
 
     pub fn pow(self, power: f64) -> Self {
-        // Simplified for integer powers. Extend for fractional if needed.
+        // Simplified for integer powers. Extend for fractional if needed
         let p1 = self.min.powf(power);
         let p2 = self.max.powf(power);
         if power % 2.0 == 0.0 && self.min < 0.0 && self.max > 0.0 {

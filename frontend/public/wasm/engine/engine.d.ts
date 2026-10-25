@@ -10,6 +10,28 @@ export class WasmEvaluator {
     constructor(expression: string);
 }
 
+/**
+ * One instance per 3D job. JS reads the last chunk's buffers through the `*_ptr` getters and must
+ * copy them out (`.slice()`) before calling back into Wasm: the next call reuses the buffers, and
+ * `memory.buffer` itself cannot be transferred with postMessage.
+ */
+export class WasmMesher {
+    free(): void;
+    [Symbol.dispose](): void;
+    index_count(): number;
+    indices_ptr(): number;
+    constructor(expression: string);
+    normals_ptr(): number;
+    positions_ptr(): number;
+    set_grid(min_x: number, min_y: number, min_z: number, size: number, depth: number): void;
+    /**
+     * Meshes cells [x0, x0 + span)^3 and returns the index count (0 = no surface).
+     */
+    solve_chunk(x0: number, y0: number, z0: number, span: number, max_vertices: number): number;
+    truncated(): boolean;
+    vertex_count(): number;
+}
+
 export function check_system_ready(): boolean;
 
 export function main_js(): void;
@@ -19,12 +41,22 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_wasmevaluator_free: (a: number, b: number) => void;
+    readonly __wbg_wasmmesher_free: (a: number, b: number) => void;
     readonly check_system_ready: () => number;
     readonly main_js: () => void;
     readonly wasmevaluator_eval_interval: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly wasmevaluator_eval_point: (a: number, b: number, c: number, d: number) => number;
     readonly wasmevaluator_get_interval_result: (a: number) => number;
     readonly wasmevaluator_new: (a: number, b: number) => [number, number, number];
+    readonly wasmmesher_index_count: (a: number) => number;
+    readonly wasmmesher_indices_ptr: (a: number) => number;
+    readonly wasmmesher_new: (a: number, b: number) => [number, number, number];
+    readonly wasmmesher_normals_ptr: (a: number) => number;
+    readonly wasmmesher_positions_ptr: (a: number) => number;
+    readonly wasmmesher_set_grid: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+    readonly wasmmesher_solve_chunk: (a: number, b: number, c: number, d: number, e: number, f: number) => number;
+    readonly wasmmesher_truncated: (a: number) => number;
+    readonly wasmmesher_vertex_count: (a: number) => number;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;

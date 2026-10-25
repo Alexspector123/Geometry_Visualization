@@ -1,5 +1,6 @@
-use crate::ast::Op;
-use crate::interval::Interval;
+use crate::core::ast::Op;
+use crate::core::interval::Interval;
+use crate::error::ParseError;
 
 const STACK_CAPACITY: usize = 64;
 
@@ -8,8 +9,25 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn new(bytecode: Vec<Op>) -> Self {
-        Self { bytecode }
+    pub fn new(bytecode: Vec<Op>) -> Result<Self, ParseError> {
+        let mut depth: usize = 0;
+        for op in &bytecode {
+            let pops = match op {
+                Op::Const(_) | Op::VarX | Op::VarY | Op::VarZ => 0,
+                Op::Add | Op::Sub | Op::Mul | Op::Div | Op::Pow => 2,
+                Op::Sin | Op::Cos | Op::Abs | Op::Neg => 1,
+            };
+            if depth < pops {
+                return Err(ParseError::StackUnderflow);
+            }
+            depth = depth - pops + 1;
+            if depth > STACK_CAPACITY {
+                return Err(ParseError::StackOverflow {
+                    max: STACK_CAPACITY,
+                });
+            }
+        }
+        Ok(Self { bytecode })
     }
 
     #[inline(always)]
@@ -138,5 +156,34 @@ impl Engine {
         } else {
             Interval::new(0.0, 0.0)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::parser::parse_expression;
+
+    fn engine(expr: &str) -> Result<Engine, ParseError> {
+        Engine::new(parse_expression(expr).unwrap())
+    }
+
+    #[test]
+    fn missing_operand_is_rejected() {
+        assert_eq!(engine("x +").err(), Some(ParseError::StackUnderflow));
+        assert_eq!(engine("-x").err(), Some(ParseError::StackUnderflow));
+    }
+
+    #[test]
+    fn stack_overflow_is_rejected() {
+        let n = STACK_CAPACITY;
+        let expr = format!("{}x{}", "x+(".repeat(n), ")".repeat(n));
+        assert_eq!(
+            engine(&expr).err(),
+            Some(ParseError::StackOverflow {
+                max: STACK_CAPACITY
+            })
+        );
+        assert!(engine("x^2 + y^2 + z^2 - 16").is_ok());
     }
 }

@@ -1,8 +1,9 @@
-use crate::ast::Op;
+use crate::core::ast::Op;
+use crate::error::ParseError;
 use std::iter::Peekable;
 use std::str::Chars;
 
-pub fn parse_expression(expr: &str) -> Result<Vec<Op>, String> {
+pub fn parse_expression(expr: &str) -> Result<Vec<Op>, ParseError> {
     let mut output = Vec::new();
     let mut operators = Vec::new();
     let mut chars = expr.chars().peekable();
@@ -35,7 +36,7 @@ pub fn parse_expression(expr: &str) -> Result<Vec<Op>, String> {
                     if top == '(' || precedence(top) < precedence(op) {
                         break;
                     }
-                    if precedence(top) == precedence(op) && is_right_associative(op) {
+                    if precedence(top) == precedence(op) && (op == '^') {
                         break;
                     }
                     output.push(char_to_op(operators.pop().unwrap()));
@@ -69,7 +70,7 @@ pub fn parse_expression(expr: &str) -> Result<Vec<Op>, String> {
     }
     while let Some(op) = operators.pop() {
         if op == '(' {
-            return Err("Mismatched parentheses: unclosed '('".to_string());
+            return Err(ParseError::UnclosedParen);
         }
         output.push(char_to_op(op));
     }
@@ -84,10 +85,6 @@ fn precedence(op: char) -> u8 {
         's' | 'c' | 'a' => 4, // sin, cos, abs
         _ => 0,
     }
-}
-
-fn is_right_associative(op: char) -> bool {
-    op == '^'
 }
 
 fn char_to_op(c: char) -> Op {
@@ -135,4 +132,14 @@ fn consume_identifier(chars: &mut Peekable<Chars>) -> String {
         }
     }
     id.to_lowercase()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unclosed_paren_is_rejected() {
+        assert_eq!(parse_expression("(x + 1"), Err(ParseError::UnclosedParen));
+    }
 }

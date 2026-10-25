@@ -57,6 +57,104 @@ export class WasmEvaluator {
 if (Symbol.dispose) WasmEvaluator.prototype[Symbol.dispose] = WasmEvaluator.prototype.free;
 
 /**
+ * One instance per 3D job. JS reads the last chunk's buffers through the `*_ptr` getters and must
+ * copy them out (`.slice()`) before calling back into Wasm: the next call reuses the buffers, and
+ * `memory.buffer` itself cannot be transferred with postMessage.
+ */
+export class WasmMesher {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        WasmMesherFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_wasmmesher_free(ptr, 0);
+    }
+    /**
+     * @returns {number}
+     */
+    index_count() {
+        const ret = wasm.wasmmesher_index_count(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    indices_ptr() {
+        const ret = wasm.wasmmesher_indices_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @param {string} expression
+     */
+    constructor(expression) {
+        const ptr0 = passStringToWasm0(expression, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.wasmmesher_new(ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        this.__wbg_ptr = ret[0];
+        WasmMesherFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * @returns {number}
+     */
+    normals_ptr() {
+        const ret = wasm.wasmmesher_normals_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    positions_ptr() {
+        const ret = wasm.wasmmesher_positions_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @param {number} min_x
+     * @param {number} min_y
+     * @param {number} min_z
+     * @param {number} size
+     * @param {number} depth
+     */
+    set_grid(min_x, min_y, min_z, size, depth) {
+        wasm.wasmmesher_set_grid(this.__wbg_ptr, min_x, min_y, min_z, size, depth);
+    }
+    /**
+     * Meshes cells [x0, x0 + span)^3 and returns the index count (0 = no surface).
+     * @param {number} x0
+     * @param {number} y0
+     * @param {number} z0
+     * @param {number} span
+     * @param {number} max_vertices
+     * @returns {number}
+     */
+    solve_chunk(x0, y0, z0, span, max_vertices) {
+        const ret = wasm.wasmmesher_solve_chunk(this.__wbg_ptr, x0, y0, z0, span, max_vertices);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {boolean}
+     */
+    truncated() {
+        const ret = wasm.wasmmesher_truncated(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * @returns {number}
+     */
+    vertex_count() {
+        const ret = wasm.wasmmesher_vertex_count(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+}
+if (Symbol.dispose) WasmMesher.prototype[Symbol.dispose] = WasmMesher.prototype.free;
+
+/**
  * @returns {boolean}
  */
 export function check_system_ready() {
@@ -119,6 +217,9 @@ function __wbg_get_imports() {
 const WasmEvaluatorFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_wasmevaluator_free(ptr, 1));
+const WasmMesherFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_wasmmesher_free(ptr, 1));
 
 let cachedDataViewMemory0 = null;
 function getDataViewMemory0() {
