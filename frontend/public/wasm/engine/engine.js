@@ -56,11 +56,6 @@ export class WasmEvaluator {
 }
 if (Symbol.dispose) WasmEvaluator.prototype[Symbol.dispose] = WasmEvaluator.prototype.free;
 
-/**
- * One instance per 3D job. JS reads the last chunk's buffers through the `*_ptr` getters and must
- * copy them out (`.slice()`) before calling back into Wasm: the next call reuses the buffers, and
- * `memory.buffer` itself cannot be transferred with postMessage.
- */
 export class WasmMesher {
     __destroy_into_raw() {
         const ptr = this.__wbg_ptr;
@@ -115,6 +110,7 @@ export class WasmMesher {
         return ret >>> 0;
     }
     /**
+     * Throws if `depth` exceeds `MAX_DEPTH`.
      * @param {number} min_x
      * @param {number} min_y
      * @param {number} min_z
@@ -122,7 +118,10 @@ export class WasmMesher {
      * @param {number} depth
      */
     set_grid(min_x, min_y, min_z, size, depth) {
-        wasm.wasmmesher_set_grid(this.__wbg_ptr, min_x, min_y, min_z, size, depth);
+        const ret = wasm.wasmmesher_set_grid(this.__wbg_ptr, min_x, min_y, min_z, size, depth);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Meshes cells [x0, x0 + span)^3 and returns the index count (0 = no surface).

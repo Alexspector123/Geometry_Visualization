@@ -1,8 +1,20 @@
 use crate::core::ast::Op;
+use crate::core::dual::Dual3;
 use crate::core::interval::Interval;
 use crate::error::ParseError;
 
 const STACK_CAPACITY: usize = 64;
+
+#[inline(always)]
+pub fn sign(v: f64) -> f64 {
+    if v > 0.0 {
+        1.0
+    } else if v < 0.0 {
+        -1.0
+    } else {
+        v
+    }
+}
 
 pub struct Engine {
     pub bytecode: Vec<Op>,
@@ -155,6 +167,143 @@ impl Engine {
             stack[sp - 1]
         } else {
             Interval::new(0.0, 0.0)
+        }
+    }
+
+    // Chain rule
+    #[inline(always)]
+    pub fn eval_dual(&self, x: Dual3, y: Dual3, z: Dual3) -> Dual3 {
+        let mut stack = [Dual3::ZERO; STACK_CAPACITY];
+        let mut sp: usize = 0;
+
+        for op in &self.bytecode {
+            match *op {
+                Op::Const(v) => {
+                    stack[sp] = Dual3::constant(v);
+                    sp += 1;
+                }
+                Op::VarX => {
+                    stack[sp] = x;
+                    sp += 1;
+                }
+                Op::VarY => {
+                    stack[sp] = y;
+                    sp += 1;
+                }
+                Op::VarZ => {
+                    stack[sp] = z;
+                    sp += 1;
+                }
+                Op::Add => {
+                    sp -= 1;
+                    let a = &stack[sp - 1];
+                    let b = &stack[sp];
+                    stack[sp - 1] = Dual3 {
+                        v: a.v + b.v,
+                        dx: a.dx + b.dx,
+                        dy: a.dy + b.dy,
+                        dz: a.dz + b.dz,
+                    };
+                }
+                Op::Sub => {
+                    sp -= 1;
+                    let a = &stack[sp - 1];
+                    let b = &stack[sp];
+                    stack[sp - 1] = Dual3 {
+                        v: a.v - b.v,
+                        dx: a.dx - b.dx,
+                        dy: a.dy - b.dy,
+                        dz: a.dz - b.dz,
+                    };
+                }
+                Op::Mul => {
+                    sp -= 1;
+                    let a = &stack[sp - 1];
+                    let b = &stack[sp];
+                    stack[sp - 1] = Dual3 {
+                        v: a.v * b.v,
+                        dx: a.dx * b.v + a.v * b.dx,
+                        dy: a.dy * b.v + a.v * b.dy,
+                        dz: a.dz * b.v + a.v * b.dz,
+                    };
+                }
+                Op::Div => {
+                    sp -= 1;
+                    let a = &stack[sp - 1];
+                    let b = &stack[sp];
+                    stack[sp - 1] = Dual3 {
+                        v: a.v / b.v,
+                        dx: (a.dx * b.v - a.v * b.dx) / (b.v * b.v),
+                        dy: (a.dy * b.v - a.v * b.dy) / (b.v * b.v),
+                        dz: (a.dz * b.v - a.v * b.dz) / (b.v * b.v),
+                    };
+                }
+                Op::Pow => {
+                    sp -= 1;
+                    let a = &stack[sp - 1];
+                    let b = &stack[sp];
+                    let v_new = a.v.powf(b.v);
+                    let d_exponent = if a.v > 0.0 { v_new * a.v.ln() } else { 0.0 };
+                    // At a.v == 0 the true derivative is 1 for b == 1, 0 for b > 1, and infinite for 0 < b < 1 (sqrt at the origin)
+                    let d_base = if a.v != 0.0 {
+                        b.v * a.v.powf(b.v - 1.0)
+                    } else if b.v == 1.0 {
+                        1.0
+                    } else {
+                        0.0
+                    };
+                    stack[sp - 1] = Dual3 {
+                        v: v_new,
+                        dx: d_exponent * b.dx + d_base * a.dx,
+                        dy: d_exponent * b.dy + d_base * a.dy,
+                        dz: d_exponent * b.dz + d_base * a.dz,
+                    };
+                }
+                Op::Sin => {
+                    let a = &stack[sp - 1];
+                    let cos_v = a.v.cos();
+                    stack[sp - 1] = Dual3 {
+                        v: a.v.sin(),
+                        dx: cos_v * a.dx,
+                        dy: cos_v * a.dy,
+                        dz: cos_v * a.dz,
+                    };
+                }
+                Op::Cos => {
+                    let a = &stack[sp - 1];
+                    let sin_v = a.v.sin();
+                    stack[sp - 1] = Dual3 {
+                        v: a.v.cos(),
+                        dx: -sin_v * a.dx,
+                        dy: -sin_v * a.dy,
+                        dz: -sin_v * a.dz,
+                    };
+                }
+                Op::Abs => {
+                    let a = &stack[sp - 1];
+                    let sign_v = sign(a.v);
+                    stack[sp - 1] = Dual3 {
+                        v: a.v.abs(),
+                        dx: sign_v * a.dx,
+                        dy: sign_v * a.dy,
+                        dz: sign_v * a.dz,
+                    };
+                }
+                Op::Neg => {
+                    let a = &stack[sp - 1];
+                    stack[sp - 1] = Dual3 {
+                        v: -a.v,
+                        dx: -a.dx,
+                        dy: -a.dy,
+                        dz: -a.dz,
+                    };
+                }
+            }
+        }
+        if sp > 0 {
+            stack[sp - 1]
+        } else {
+            Dual3::ZERO
         }
     }
 }

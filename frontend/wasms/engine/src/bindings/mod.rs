@@ -1,5 +1,6 @@
 mod error;
 pub mod evaluator;
+pub mod mesher;
 
 use wasm_bindgen::prelude::*;
 

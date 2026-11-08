@@ -10,11 +10,6 @@ export class WasmEvaluator {
     constructor(expression: string);
 }
 
-/**
- * One instance per 3D job. JS reads the last chunk's buffers through the `*_ptr` getters and must
- * copy them out (`.slice()`) before calling back into Wasm: the next call reuses the buffers, and
- * `memory.buffer` itself cannot be transferred with postMessage.
- */
 export class WasmMesher {
     free(): void;
     [Symbol.dispose](): void;
@@ -23,6 +18,9 @@ export class WasmMesher {
     constructor(expression: string);
     normals_ptr(): number;
     positions_ptr(): number;
+    /**
+     * Throws if `depth` exceeds `MAX_DEPTH`.
+     */
     set_grid(min_x: number, min_y: number, min_z: number, size: number, depth: number): void;
     /**
      * Meshes cells [x0, x0 + span)^3 and returns the index count (0 = no surface).
@@ -53,7 +51,7 @@ export interface InitOutput {
     readonly wasmmesher_new: (a: number, b: number) => [number, number, number];
     readonly wasmmesher_normals_ptr: (a: number) => number;
     readonly wasmmesher_positions_ptr: (a: number) => number;
-    readonly wasmmesher_set_grid: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+    readonly wasmmesher_set_grid: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly wasmmesher_solve_chunk: (a: number, b: number, c: number, d: number, e: number, f: number) => number;
     readonly wasmmesher_truncated: (a: number) => number;
     readonly wasmmesher_vertex_count: (a: number) => number;
