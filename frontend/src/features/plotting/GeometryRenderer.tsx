@@ -1,0 +1,59 @@
+import { IViewportData } from '@/components/common/grid/Grid';
+import { IGeoElement } from '@/interface';
+import { useGeoStore } from '@/stores/geoStore';
+import { useToolStore } from '@/stores/toolStore';
+import { validateAndParseAST } from '@/util';
+import { Fragment } from 'react';
+import { ImplicitGraph } from '../canvas-page/graph-render/ImplicitGraph';
+import { CircleEntity } from './entity/CircleEntity';
+import { LineEntity } from './entity/LineEntity';
+import { PointEntity } from './entity/PointEntity';
+
+export const GeometryRenderer = (props: {
+  expressions: IGeoElement[];
+  viewportRef: React.RefObject<IViewportData>;
+}) => {
+  const { expressions, viewportRef } = props;
+  const { elements } = useGeoStore();
+  const { selectedId } = useToolStore();
+
+  return (
+    <group>
+      {expressions.map((expr) => {
+        const checkExpression = validateAndParseAST(expr.definition);
+        if (!checkExpression) return null;
+        const geoEl = elements.get(expr.id);
+        if (!geoEl || !expr.isVisible) return null;
+        const elKey = `${expr.id}-${geoEl.definition}`;
+        switch (geoEl.type) {
+          case 'POINT':
+            return <PointEntity key={elKey} element={geoEl} isSelected={selectedId === expr.id} />;
+
+          case 'LINE':
+            return (
+              <LineEntity
+                key={elKey}
+                element={geoEl}
+                viewport={viewportRef.current}
+                isSelected={selectedId === expr.id}
+              />
+            );
+
+          case 'GRAPH':
+            return (
+              <Fragment key={expr.id}>
+                <ambientLight intensity={0.5} />
+                <directionalLight position={[10, 10, 10]} intensity={1.5} />
+                <ImplicitGraph element={geoEl} viewportRef={viewportRef} />
+              </Fragment>
+            );
+
+          case 'CIRCLE':
+            return <CircleEntity key={elKey} element={geoEl} isSelected={selectedId === expr.id} />;
+          default:
+            return null;
+        }
+      })}
+    </group>
+  );
+};

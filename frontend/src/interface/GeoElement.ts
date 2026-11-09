@@ -1,0 +1,19 @@
+import { ICircle } from './Circle';
+import { ILine } from './Line';
+import { IPoint } from './Point';
+
+type type = 'POINT' | 'LINE' | 'GRAPH' | 'CIRCLE' | 'OTHER' | 'VARIABLE' | 'ARRAY';
+export type subType = 'RAY' | 'VECTOR' | 'PARALLEL';
+
+export interface IGeoElement {
+  id: string;
+  label: string;
+  definition: string;
+  type: type;
+  subType?: subType;
+  color: string;
+  isVisible: boolean;
+  params: IPoint | ILine | ICircle | any;
+  parents: string[];
+  children: string[];
+}

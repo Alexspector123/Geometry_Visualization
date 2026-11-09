@@ -18,7 +18,7 @@ export function HeroSection() {
           <span>Free and open-source math platform</span>
         </div>
         <h1 className='text-foreground max-w-3xl text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl'>
-          Visualize Mathematics <span className='text-primary'>in 2D & 3D</span>
+          Visualization of <span className='text-primary'>2D/3D</span> Objects
         </h1>
         <p className='text-muted-foreground mt-6 max-w-2xl text-lg leading-relaxed text-pretty lg:text-xl'>
           An interactive graphing calculator with dynamic 2D and 3D visualization, geometry
