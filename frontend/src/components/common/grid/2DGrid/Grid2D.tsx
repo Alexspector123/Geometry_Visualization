@@ -1,0 +1,151 @@
+import { useCanvasStore } from '@/stores';
+import { Grid } from '@react-three/drei';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useMemo, useRef, useState } from 'react';
+import { IGridStatus, IViewportData } from '../Grid';
+import { getAxisNumbers } from './axisNumber';
+
+export const Grid2D = (props: {
+  viewportRef: React.RefObject<IViewportData>;
+  gridStatus: IGridStatus;
+}) => {
+  const { viewportRef, gridStatus } = props;
+  const { camera, size } = useThree();
+
+  const setGridStep = useCanvasStore((state) => state.setGridStep);
+
+  const [gridConfig, setGridConfig] = useState({
+    minX: -10,
+    maxX: 10,
+    minY: -10,
+    maxY: 10,
+    primaryStep: 1,
+    secondaryStep: 1,
+    edges: { left: -10, right: 10, bottom: -10, top: 10 },
+  });
+
+  const lastUpdateRef = useRef(0);
+
+  useFrame(({ clock }) => {
+    if (viewportRef.current.command) {
+      const { type, value } = viewportRef.current.command;
+      if (type === 'ZOOM') {
+        camera.zoom = value;
+      } else if (type === 'HOME') {
+        camera.position.set(0, 0, 5);
+        camera.zoom = 40;
+        setGridConfig({
+          minX: -10,
+          maxX: 10,
+          minY: -10,
+          maxY: 10,
+          primaryStep: 1,
+          secondaryStep: 1,
+          edges: { left: -10, right: 10, bottom: -10, top: 10 },
+        });
+      }
+      camera.updateProjectionMatrix();
+      delete viewportRef.current.command;
+    }
+
+    if (clock.elapsedTime - lastUpdateRef.current < 0.05) return; // Checking grid to avoid heavy CPU load
+    lastUpdateRef.current = clock.elapsedTime;
+
+    const zoom = camera.zoom;
+    const viewWidth = size.width / zoom;
+    const viewHeight = size.height / zoom;
+    const cX = camera.position.x;
+    const cY = camera.position.y;
+
+    const currentEdges = {
+      left: cX - viewWidth / 2,
+      right: cX + viewWidth / 2,
+      bottom: cY - viewHeight / 2,
+      top: cY + viewHeight / 2,
+    };
+
+    // Calculate Step for Grid (NICE SCALE ALGORITHM)
+    const targetPixelSpacing = 150;
+    const targetWorldSpacing = targetPixelSpacing / zoom;
+    const power = Math.pow(10, Math.floor(Math.log10(targetWorldSpacing)));
+    const normalized = targetWorldSpacing / power;
+    let step = power;
+
+    if (normalized > 5) step = 10 * power;
+    else if (normalized > 2) step = 5 * power;
+    else if (normalized > 1) step = 2 * power;
+    else step = power;
+
+    // Viewport Ref update (CRUCIAL FOR QUADTREE MATCHING)
+    const buffer = step * 0.5;
+    const minX = currentEdges.left - buffer;
+    const maxX = currentEdges.right + buffer;
+    const minY = currentEdges.bottom - buffer;
+    const maxY = currentEdges.top + buffer;
+
+    viewportRef.current = {
+      minX,
+      maxX,
+      minY,
+      maxY,
+      minZ: 0,
+      width: maxX - minX,
+      height: maxY - minY,
+      zoom,
+      initialSize: Math.max(maxX - minX, maxY - minY),
+    };
+
+    // Update State for Grid rendering
+    setGridConfig({
+      minX,
+      maxX,
+      minY,
+      maxY,
+      primaryStep: step,
+      secondaryStep: step / 5,
+      edges: currentEdges,
+    });
+
+    const currentStoreStep = useCanvasStore.getState().gridStep;
+    if (step / 5 !== currentStoreStep) {
+      setGridStep(step / 5);
+    }
+  });
+
+  const axisNumbers = useMemo(() => {
+    return getAxisNumbers(gridConfig, camera.zoom, gridConfig.edges);
+  }, [gridConfig, camera.zoom]);
+
+  return (
+    <group>
+      {gridStatus.showGrid && (
+        <Grid
+          args={[100, 100]}
+          position={[0, 0, -0.01]}
+          sectionSize={gridConfig.primaryStep}
+          sectionThickness={1.5}
+          sectionColor='#9ca3af'
+          cellSize={gridConfig.secondaryStep}
+          cellThickness={1.3}
+          cellColor='#e5e7eb'
+          fadeDistance={(size.width / camera.zoom) * 1.5}
+          rotation={[Math.PI / 2, 0, 0]}
+          infiniteGrid
+        />
+      )}
+      {gridStatus.showAxes && (
+        <>
+          <mesh position={[camera.position.x, 0, -0.005]}>
+            <planeGeometry args={[gridConfig.maxX - gridConfig.minX, 2 / camera.zoom]} />
+            <meshBasicMaterial color='black' transparent opacity={0.5} />
+          </mesh>
+          <mesh position={[0, camera.position.y, -0.005]}>
+            <planeGeometry args={[2 / camera.zoom, gridConfig.maxY - gridConfig.minY]} />
+            <meshBasicMaterial color='black' transparent opacity={0.5} />
+          </mesh>
+          {axisNumbers}
+        </>
+      )}
+    </group>
+  );
+};

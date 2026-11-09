@@ -1,0 +1,28 @@
+import { MathNode, isArrayNode, isFunctionNode, isSymbolNode } from 'mathjs';
+import { customMath } from './math';
+
+export type ElementType = 'POINT' | 'LINE' | 'GRAPH' | 'CIRCLE' | 'OTHER' | 'VARIABLE' | 'ARRAY';
+
+export const identifyElementType = (content: string): ElementType => {
+  try {
+    const node = customMath.parse(content);
+
+    if (isFunctionNode(node)) {
+      const funcName = (node as any).name;
+      if (['Point', 'Midpoint', 'Intersect'].includes(funcName)) return 'POINT';
+      if (['Line', 'Segment', 'Ray', 'Vector', 'Parallel', 'Perpendicular'].includes(funcName))
+        return 'LINE';
+      if (['Circle'].includes(funcName)) return 'CIRCLE';
+    }
+
+    const symbols = node.filter((n: MathNode) => isSymbolNode(n));
+    const hasFreeVariables = symbols.some((s: any) => s.name === 'x' || s.name === 'y');
+    if (hasFreeVariables) return 'GRAPH';
+
+    if (isArrayNode(node)) return 'ARRAY';
+
+    return 'VARIABLE';
+  } catch (e) {
+    return 'OTHER';
+  }
+};

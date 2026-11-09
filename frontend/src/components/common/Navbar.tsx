@@ -1,10 +1,11 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/nextjs';
 import { Activity } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Button } from '../ui';
 import ThemeButton from './ThemeButton';
 
 const navItems = [
@@ -27,9 +28,8 @@ export function Navbar() {
             <span className='text-foreground text-lg font-semibold tracking-tight'>Geost</span>
           </Link>
           <nav className='hidden items-center gap-1 md:flex' aria-label='Main navigation'>
-            {/* Sua lai thanh Link sau */}
             {navItems.map((item, index) => (
-              <a
+              <Link
                 key={index}
                 href={item.href}
                 className={cn(
@@ -40,18 +40,27 @@ export function Navbar() {
                 )}
               >
                 {item.name}
-              </a>
+              </Link>
             ))}
           </nav>
         </div>
         <div className='flex items-center gap-2'>
           <ThemeButton />
-          <Button variant='ghost' size='sm' className='text-muted-foreground cursor-pointer'>
-            Login
-          </Button>
-          <Button size='sm' className='cursor-pointer p-4'>
-            Sign up
-          </Button>
+          <Show when='signed-out'>
+            <SignInButton>
+              <Button variant='ghost' size='sm' className='text-muted-foreground cursor-pointer'>
+                Login
+              </Button>
+            </SignInButton>
+            <SignUpButton>
+              <Button size='sm' className='cursor-pointer p-4'>
+                Sign up
+              </Button>
+            </SignUpButton>
+          </Show>
+          <Show when='signed-in'>
+            <UserButton />
+          </Show>
         </div>
       </div>
     </header>
