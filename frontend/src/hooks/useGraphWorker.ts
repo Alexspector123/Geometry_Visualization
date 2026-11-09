@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export const useGraphWorker = () => {
   const workerRef = useRef<Worker | null>(null);
+  const jobIdRef = useRef(0);
   const [isPending, setIsPending] = useState(false);
 
   useEffect(() => {
@@ -9,21 +10,28 @@ export const useGraphWorker = () => {
     return () => workerRef.current?.terminate();
   }, []);
 
-  const calculate = useCallback((payload: any, onDone: (data: any) => void) => {
+  const calculate = useCallback((payload: any, onMessage: (message: any) => void) => {
     if (!workerRef.current) return;
 
+    const jobId = ++jobIdRef.current;
     setIsPending(true);
 
     workerRef.current.onmessage = (e) => {
-      setIsPending(false);
-      if (e.data.type === 'ERROR') {
-        console.error(e.data.error);
+      const message = e.data;
+      if (message.jobId !== jobIdRef.current) return; // left over from a superseded job
+
+      if (message.type === 'ERROR') {
+        setIsPending(false);
+        console.error(message.error);
         return;
       }
-      onDone(e.data);
+      if (message.type === '2D' || message.type === '3D_DONE') setIsPending(false);
+
+      onMessage(message);
     };
 
-    workerRef.current.postMessage(payload);
+    workerRef.current.postMessage({ ...payload, jobId });
   }, []);
+
   return { calculate, isPending };
 };

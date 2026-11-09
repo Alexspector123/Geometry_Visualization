@@ -43,6 +43,25 @@ async function solve3D(jobId: number, expression: string, bounds: any) {
   }
 }
 
+async function solve2D(jobId: number, expression: string, bounds: any, zoom: number) {
+  const solver = new Implicit2DSolver(expression);
+  const result = solver.solve(bounds, zoom);
+
+  const positions = new Float32Array(result.lines.length * 6);
+  let offset = 0;
+  // Fill the positions array with line segment endpoints
+  for (const [start, end] of result.lines) {
+    positions[offset++] = start.x;
+    positions[offset++] = start.y;
+    positions[offset++] = start.z;
+    positions[offset++] = end.x;
+    positions[offset++] = end.y;
+    positions[offset++] = end.z;
+  }
+
+  post({ type: '2D', jobId, data: { positions, root: result.root } }, [positions.buffer]);
+}
+
 self.onmessage = async (event: MessageEvent) => {
   const { jobId, definition: expression, is3D, bounds, zoom } = event.data;
   activeJobId = jobId;
@@ -54,29 +73,9 @@ self.onmessage = async (event: MessageEvent) => {
     if (is3D) {
       await solve3D(jobId, expression, bounds);
     } else {
-      const solver = new Implicit2DSolver(expression);
-      const result = solver.solve(bounds, zoom);
-
-      const plainLines = result.lines.map(([start, end]: any) => [
-        [start.x, start.y, start.z],
-        [end.x, end.y, end.z],
-      ]);
-
-      const cleanedRoot = cleanQuadtree(result.root);
-      post({ type: '2D', jobId, data: { lines: plainLines, root: cleanedRoot } });
+      await solve2D(jobId, expression, bounds, zoom);
     }
   } catch (error) {
     post({ type: 'ERROR', jobId, error });
   }
-};
-
-// remove functions to avoid postMessage cloning issues (Should We need this?)
-const cleanQuadtree = (node: any): any => {
-  return {
-    x: node.x,
-    y: node.y,
-    size: node.size,
-    depth: node.depth,
-    children: node.children?.map((child: any) => cleanQuadtree(child)) || [],
-  };
 };

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Meshing } from '../algorithms/Meshing';
 import { QuadNode } from '../algorithms/Quadtree';
 
-export class ImplicitSolver {
+export class Implicit2DSolver {
   private compiledF: any;
 
   constructor(expression: string) {
@@ -33,7 +33,7 @@ export class ImplicitSolver {
     };
 
     processNode(root);
-    return { lines, root: { ...root, compiledF: this.compiledF } };
+    return { lines, root };
   }
 
   private handleMarchingSquare(x: number, y: number, s: number, lines: any[]) {
