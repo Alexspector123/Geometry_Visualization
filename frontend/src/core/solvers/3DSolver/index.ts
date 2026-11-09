@@ -1,2 +1,2 @@
-export * from './ImplicitSolver3D';
+export * from './Implicit3DSolver';
 export * from './types';

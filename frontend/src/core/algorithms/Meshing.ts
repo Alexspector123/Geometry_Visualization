@@ -6,6 +6,10 @@ export interface IMeshData {
   indices: Uint32Array;
 }
 
+export interface IMeshChunk extends IMeshData {
+  chunkIndex: number;
+}
+
 export class Meshing {
   // Calculate the isocontour lines for a given function f(x,y) = 0 using Marching Squares.
   private static lerp2D(
