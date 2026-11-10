@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { IGridStatus } from '../Grid';
+import { useScenePalette } from '../scene-palette';
 import { AxisCylinders } from './AxisCylinder';
 import { BoundingBox } from './BoundingBox';
 import {
@@ -26,6 +27,7 @@ export const Grid3D = ({
   gridStatus: IGridStatus;
 }) => {
   const { gl } = useThree();
+  const palette = useScenePalette();
   const setGridStep = useCanvasStore((state) => state.setGridStep);
 
   // Refs & State
@@ -126,9 +128,9 @@ export const Grid3D = ({
           s={zoomScale}
         />
 
-        <LabelPool refs={xRefs} color='#AAAAAA' rotation={[0, 0, 0]} />
-        <LabelPool refs={yRefs} color='#AAAAAA' rotation={[0, 0, 0]} />
-        <LabelPool refs={zRefs} color='#AAAAAA' rotation={[Math.PI / 2, 0, 0]} />
+        <LabelPool refs={xRefs} color={palette.axisLabel3D} rotation={[0, 0, 0]} />
+        <LabelPool refs={yRefs} color={palette.axisLabel3D} rotation={[0, 0, 0]} />
+        <LabelPool refs={zRefs} color={palette.axisLabel3D} rotation={[Math.PI / 2, 0, 0]} />
       </group>
     </group>
   );

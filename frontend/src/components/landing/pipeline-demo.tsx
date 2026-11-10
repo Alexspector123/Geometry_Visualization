@@ -1,13 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-
-const ZINC_800 = 'rgba(39, 39, 42, 1)';
-const ZINC_700 = 'rgba(63, 63, 70, 1)';
-const ZINC_500 = 'rgba(113, 113, 122, 1)';
-const INDIGO = 'rgba(129, 140, 248, 1)';
-const INDIGO_SOFT = 'rgba(99, 102, 241, 0.18)';
-const CYAN = 'rgba(34, 211, 238, 1)';
+import { useCanvasPalette } from './canvas-palette';
 
 const STAGE_LABELS = [
   'f(x, y) = 0  sampling',
@@ -35,6 +29,7 @@ export default function PipelineDemo({ step }: { step: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stepRef = useRef(step);
   stepRef.current = step;
+  const paletteRef = useCanvasPalette();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -62,6 +57,7 @@ export default function PipelineDemo({ step }: { step: number }) {
         raf = requestAnimationFrame(draw);
         return;
       }
+      const palette = paletteRef.current;
       const t = reduceMotion ? 0 : frame * 0.016;
       const cx = w / 2;
       const cy = h / 2;
@@ -73,7 +69,7 @@ export default function PipelineDemo({ step }: { step: number }) {
 
       // Backdrop lattice, shared by every stage.
       ctx.lineWidth = 1;
-      ctx.strokeStyle = ZINC_800;
+      ctx.strokeStyle = palette.minor;
       const g = scale / 2;
       for (let x = cx % g; x <= w; x += g) {
         ctx.beginPath();
@@ -87,7 +83,7 @@ export default function PipelineDemo({ step }: { step: number }) {
         ctx.lineTo(w, Math.round(y) + 0.5);
         ctx.stroke();
       }
-      ctx.strokeStyle = ZINC_700;
+      ctx.strokeStyle = palette.axis;
       ctx.beginPath();
       ctx.moveTo(0, Math.round(cy) + 0.5);
       ctx.lineTo(w, Math.round(cy) + 0.5);
@@ -119,7 +115,7 @@ export default function PipelineDemo({ step }: { step: number }) {
             const b = project(((i + 1) / U) * Math.PI * 2, (j / V) * Math.PI * 2);
             const c = project((i / U) * Math.PI * 2, ((j + 1) / V) * Math.PI * 2);
             const near = (a.depth + 1) / 2;
-            ctx.strokeStyle = `rgba(129, 140, 248, ${0.12 + near * 0.5})`;
+            ctx.strokeStyle = `rgba(${palette.accentRgb}, ${0.12 + near * 0.5})`;
             ctx.lineWidth = 0.6 + near * 0.8;
             ctx.beginPath();
             ctx.moveTo(a.sx, a.sy);
@@ -129,7 +125,7 @@ export default function PipelineDemo({ step }: { step: number }) {
             ctx.stroke();
           }
         }
-        ctx.fillStyle = ZINC_500;
+        ctx.fillStyle = palette.label;
         ctx.font = '10px ui-monospace, SFMono-Regular, monospace';
         ctx.fillText(STAGE_LABELS[3], 12, h - 12);
         frame++;
@@ -145,15 +141,15 @@ export default function PipelineDemo({ step }: { step: number }) {
           const [lo, hi] = cellBound(x0, y0, size);
           const [sx, sy] = toPx(x0, y0 + size);
           if (!(lo <= 0 && hi >= 0)) {
-            ctx.strokeStyle = 'rgba(63, 63, 70, 0.6)';
+            ctx.strokeStyle = palette.prunedStroke;
             ctx.lineWidth = 1;
             ctx.strokeRect(sx, sy, size * scale, size * scale);
             return;
           }
           if (depth >= Math.floor(reveal)) {
-            ctx.fillStyle = INDIGO_SOFT;
+            ctx.fillStyle = palette.cellFill;
             ctx.fillRect(sx, sy, size * scale, size * scale);
-            ctx.strokeStyle = 'rgba(129, 140, 248, 0.55)';
+            ctx.strokeStyle = palette.cellStroke;
             ctx.lineWidth = 1;
             ctx.strokeRect(sx, sy, size * scale, size * scale);
             return;
@@ -194,7 +190,7 @@ export default function PipelineDemo({ step }: { step: number }) {
 
           const [ax1, ay1] = toPx(pts[0][0], pts[0][1]);
           const [bx1, by1] = toPx(pts[1][0], pts[1][1]);
-          ctx.strokeStyle = stage === 2 ? 'rgba(129, 140, 248, 0.45)' : INDIGO;
+          ctx.strokeStyle = stage === 2 ? palette.cellStroke : palette.contour;
           ctx.lineWidth = stage === 2 ? 1 : 1.8;
           ctx.beginPath();
           ctx.moveTo(ax1, ay1);
@@ -203,13 +199,13 @@ export default function PipelineDemo({ step }: { step: number }) {
 
           // Stage 3: one dual vertex per crossing cell.
           if (stage === 2 && (i + j) % 2 === 0) {
-            ctx.fillStyle = CYAN;
+            ctx.fillStyle = palette.vertex;
             ctx.fillRect((ax1 + bx1) / 2 - 1.5, (ay1 + by1) / 2 - 1.5, 3, 3);
           }
         }
       }
 
-      ctx.fillStyle = ZINC_500;
+      ctx.fillStyle = palette.label;
       ctx.font = '10px ui-monospace, SFMono-Regular, monospace';
       ctx.fillText(STAGE_LABELS[stage] ?? '', 12, h - 12);
 
@@ -222,7 +218,7 @@ export default function PipelineDemo({ step }: { step: number }) {
       window.removeEventListener('resize', resize);
       cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [paletteRef]);
 
   return <canvas ref={canvasRef} aria-hidden='true' className='h-full w-full' />;
 }

@@ -3,6 +3,7 @@ import { Grid } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef, useState } from 'react';
 import { IGridStatus, IViewportData } from '../Grid';
+import { useScenePalette } from '../scene-palette';
 import { getAxisNumbers } from './axisNumber';
 
 export const Grid2D = (props: {
@@ -11,6 +12,7 @@ export const Grid2D = (props: {
 }) => {
   const { viewportRef, gridStatus } = props;
   const { camera, size } = useThree();
+  const palette = useScenePalette();
 
   const setGridStep = useCanvasStore((state) => state.setGridStep);
 
@@ -113,8 +115,8 @@ export const Grid2D = (props: {
   });
 
   const axisNumbers = useMemo(() => {
-    return getAxisNumbers(gridConfig, camera.zoom, gridConfig.edges);
-  }, [gridConfig, camera.zoom]);
+    return getAxisNumbers(gridConfig, camera.zoom, gridConfig.edges, palette.axisLabel);
+  }, [gridConfig, camera.zoom, palette.axisLabel]);
 
   return (
     <group>
@@ -124,10 +126,10 @@ export const Grid2D = (props: {
           position={[0, 0, -0.01]}
           sectionSize={gridConfig.primaryStep}
           sectionThickness={1.5}
-          sectionColor='#9ca3af'
+          sectionColor={palette.gridSection}
           cellSize={gridConfig.secondaryStep}
           cellThickness={1.3}
-          cellColor='#e5e7eb'
+          cellColor={palette.gridCell}
           fadeDistance={(size.width / camera.zoom) * 1.5}
           rotation={[Math.PI / 2, 0, 0]}
           infiniteGrid
@@ -137,11 +139,11 @@ export const Grid2D = (props: {
         <>
           <mesh position={[camera.position.x, 0, -0.005]}>
             <planeGeometry args={[gridConfig.maxX - gridConfig.minX, 2 / camera.zoom]} />
-            <meshBasicMaterial color='black' transparent opacity={0.5} />
+            <meshBasicMaterial color={palette.axis} transparent opacity={palette.axisOpacity} />
           </mesh>
           <mesh position={[0, camera.position.y, -0.005]}>
             <planeGeometry args={[2 / camera.zoom, gridConfig.maxY - gridConfig.minY]} />
-            <meshBasicMaterial color='black' transparent opacity={0.5} />
+            <meshBasicMaterial color={palette.axis} transparent opacity={palette.axisOpacity} />
           </mesh>
           {axisNumbers}
         </>
