@@ -4,6 +4,7 @@ import { compileExpression } from '@/core/solvers/compiledCache';
 import { IGeoElement } from '@/interface';
 import { cn } from '@/lib';
 import { useCanvasStore } from '@/stores';
+import { normalizeToZeroForm, parseDefinition } from '@/util/labelHandler';
 import { Ban, Settings, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ExpressionSetting } from './ExpressionSetting';
@@ -21,10 +22,9 @@ export const ExpressionInput = (props: {
 
   const handleChange = (val: string) => {
     try {
-      const result = compileExpression(val);
-      if (result) {
-        setIsError(false);
-      } else setIsError(true);
+      const { content } = parseDefinition(val);
+      const probe = content ? normalizeToZeroForm(content) : '';
+      setIsError(!!probe && !compileExpression(probe));
       updateExpression(expression.id, { definition: val });
     } catch (e: any) {
       console.error(`Error in ${index + 1}: ${e.message}`);

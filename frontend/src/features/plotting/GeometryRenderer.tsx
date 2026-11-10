@@ -20,10 +20,9 @@ export const GeometryRenderer = (props: {
   return (
     <group>
       {expressions.map((expr) => {
-        const checkExpression = compileExpression(expr.definition);
-        if (!checkExpression) return null;
         const geoEl = elements.get(expr.id);
         if (!geoEl || !expr.isVisible) return null;
+        if (!compileExpression(geoEl.expression || geoEl.definition)) return null;
         const elKey = `${expr.id}-${geoEl.definition}`;
         switch (geoEl.type) {
           case 'POINT':

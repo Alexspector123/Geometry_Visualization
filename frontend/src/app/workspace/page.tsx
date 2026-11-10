@@ -44,7 +44,7 @@ export default function WorkspacePage() {
     const syncedExpressions = Array.from(elements.values()).map((el) => {
       return {
         ...el,
-        definition: formatDefinition(el.label, el.definition, false),
+        definition: formatDefinition(el.label, el.definition, el.isImplicit),
       };
     });
     // Using JSON to check property

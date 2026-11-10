@@ -9,6 +9,8 @@ export interface IGeoElement {
   id: string;
   label: string;
   definition: string;
+  isImplicit?: boolean;
+  expression?: string;
   type: type;
   subType?: subType;
   color: string;

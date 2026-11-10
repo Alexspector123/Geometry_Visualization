@@ -18,6 +18,13 @@ export const ImplicitGraph2D = (props: { linePositions: Float32Array; color: str
   const segmentsInfo = useRef<ISegment[]>([]);
 
   useEffect(() => {
+    return () => {
+      if (meshRef.current) meshRef.current.dispose();
+      segmentGeometry.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!linePositions || linePositions.length === 0) {
       if (meshRef.current) meshRef.current.count = 0;
       return;
@@ -45,11 +52,6 @@ export const ImplicitGraph2D = (props: { linePositions: Float32Array; color: str
 
     segmentsInfo.current = newSegments;
     if (meshRef.current) meshRef.current.count = newSegments.length;
-
-    return () => {
-      if (meshRef.current) meshRef.current.dispose();
-      segmentGeometry.dispose();
-    };
   }, [linePositions, segmentGeometry]);
 
   useFrame(({ camera, size }) => {

@@ -24,29 +24,32 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
   const lastUpdateRef = useRef(0);
   const lastKeyRef = useRef('');
 
+  // Relations (`x^2 + y^2 = 1`) only compile in their zero form
+  const expression = element.expression || element.definition;
+
   useEffect(() => {
-    registerCompiled(element.id, element.definition);
-  }, [element.id, element.definition]);
+    registerCompiled(element.id, expression);
+  }, [element.id, expression]);
 
   useEffect(() => () => unregisterCompiled(element.id), [element.id]);
 
   // Clear data on empty definition
   useEffect(() => {
-    if (!element.definition || element.definition.trim() === '') {
+    if (!expression || expression.trim() === '') {
       setLinePositions(null);
       stream.clear();
       lastKeyRef.current = '';
     }
-  }, [element.definition, stream]);
+  }, [expression, stream]);
 
   useFrame(({ clock }) => {
-    if (isPending || !element.definition || !viewportRef.current) return;
+    if (isPending || !expression || !viewportRef.current) return;
     if (clock.elapsedTime - lastUpdateRef.current < 0.15) return;
 
     const bounds = viewportRef.current;
     const finalBounds = is3D ? calculate3DBounds(bounds) : calculate2DBounds(bounds);
 
-    const key = `${is3D}_${element.definition}_${bounds.minX?.toFixed(3)}_${bounds.maxX?.toFixed(3)}_${bounds.step?.toFixed(4)}`;
+    const key = `${is3D}_${expression}_${bounds.minX?.toFixed(3)}_${bounds.maxX?.toFixed(3)}_${bounds.step?.toFixed(4)}`;
 
     if (key === lastKeyRef.current) return;
 
@@ -56,7 +59,7 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
     calculate(
       {
         type: is3D ? '3D' : '2D',
-        definition: element.definition,
+        definition: expression,
         is3D,
         bounds: finalBounds,
         zoom: bounds.zoom,

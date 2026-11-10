@@ -1,3 +1,4 @@
+import { getCompiled } from '@/core/solvers/compiledCache';
 import { IHitContext, IHitResult, IHitStrategy } from '@/interface/HitTest';
 import { subdivisionSolve } from '@/util/geometry';
 import RBush from 'rbush';
@@ -17,16 +18,11 @@ export class GraphHitStrategy implements IHitStrategy {
     const collect = (node: any) => {
       const isLeaf = !node.children || node.children.length === 0;
       if (isLeaf) {
-        const half = node.size / 2;
-        const x0 = node.x - half;
-        const x1 = node.x + half;
-        const y0 = node.y - half;
-        const y1 = node.y + half;
         leaves.push({
-          minX: Math.min(x0, x1),
-          minY: Math.min(y0, y1),
-          maxX: Math.max(x0, x1),
-          maxY: Math.max(y0, y1),
+          minX: node.x,
+          minY: node.x + node.size,
+          maxX: node.y,
+          maxY: node.y + node.size,
           id: equationId,
           leaf: node,
         });
@@ -55,9 +51,10 @@ export class GraphHitStrategy implements IHitStrategy {
     };
     const candidates = this.tree.search(searchArea);
     for (const cand of candidates) {
-      const root = quadtrees[cand.id];
-      if (!root || !(root as any).compiledF) continue;
-      const precise = subdivisionSolve((root as any).compiledF, cand.leaf, 15);
+      // The worker returns plain tree data, so the evaluator comes from the main-thread cache.
+      const compiledF = getCompiled(cand.id);
+      if (!quadtrees[cand.id] || !compiledF) continue;
+      const precise = subdivisionSolve(compiledF, cand.leaf, 15);
       const dist = Math.hypot(point.x - precise.x, point.y - precise.y);
 
       if (dist < threshold) {
