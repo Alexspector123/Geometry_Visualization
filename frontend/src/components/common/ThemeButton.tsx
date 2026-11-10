@@ -3,7 +3,6 @@
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
-import { Button } from '../ui/button';
 
 export default function ThemeButton() {
   const { resolvedTheme, setTheme } = useTheme();
@@ -13,20 +12,21 @@ export default function ThemeButton() {
     setMounted(true);
   }, []);
 
-  if (!mounted) return null;
+  // Reserve the slot before hydration so the toolbar does not reflow on mount.
+  if (!mounted) {
+    return <span className='size-8' aria-hidden='true' />;
+  }
 
-  const handleChangeTheme = () => {
-    setTheme(resolvedTheme === 'light' ? 'dark' : 'light');
-  };
+  const isLight = resolvedTheme === 'light';
 
   return (
-    <Button
-      className='cursor-pointer border-hidden bg-transparent p-2 transition hover:bg-gray-200'
-      onClick={handleChangeTheme}
-      variant='outline'
-      size='icon'
+    <button
+      type='button'
+      onClick={() => setTheme(isLight ? 'dark' : 'light')}
+      aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
+      className='border-border text-muted-foreground hover:text-foreground hover:border-foreground/25 flex size-8 cursor-pointer items-center justify-center rounded border transition-colors'
     >
-      {resolvedTheme === 'light' ? <Moon className='text-black' /> : <Sun className='text-white' />}
-    </Button>
+      {isLight ? <Moon className='size-4' /> : <Sun className='size-4' />}
+    </button>
   );
 }
