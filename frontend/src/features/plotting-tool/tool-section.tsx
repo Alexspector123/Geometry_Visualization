@@ -2,7 +2,6 @@
 
 import { IGeoElement } from '@/interface';
 import { cn } from '@/lib';
-import { useGeoStore } from '@/stores';
 import { Calculator, PanelLeftClose, PanelLeftOpen, Radius } from 'lucide-react';
 import { useState } from 'react';
 import { ExpressionBox } from './ExpressionBox';
@@ -28,7 +27,6 @@ export default function ToolSection(props: ISidebarProps) {
   const { expressions, onExpressionsChange } = props;
   const [activeTab, setActiveTab] = useState(TABS[0].id);
   const [collapsed, setCollapsed] = useState(false);
-  const elementCount = useGeoStore((state) => state.elements.size);
 
   const active = TABS.find((t) => t.id === activeTab) ?? TABS[0];
 
