@@ -59,7 +59,7 @@ async function solve2D(jobId: number, expression: string, bounds: any, zoom: num
     positions[offset++] = end.z;
   }
 
-  post({ type: '2D', jobId, data: { positions, root: result.root } }, [positions.buffer]);
+  post({ type: '2D', jobId, data: { lines: positions, root: result.root } }, [positions.buffer]);
 }
 
 self.onmessage = async (event: MessageEvent) => {

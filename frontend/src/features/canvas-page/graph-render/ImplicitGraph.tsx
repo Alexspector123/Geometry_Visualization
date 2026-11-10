@@ -1,12 +1,12 @@
 'use client';
-import { IMeshData } from '@/core/algorithms/Meshing';
+import { registerCompiled, unregisterCompiled } from '@/core/solvers/compiledCache';
 import { useGraphWorker } from '@/hooks/useGraphWorker';
 import { IGeoElement } from '@/interface';
 import { useCanvasStore } from '@/stores';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImplicitGraph2D } from './ImplicitGraph2D';
-import { ImplicitGraph3D } from './ImplicitGraph3D';
+import { ChunkStream, ImplicitGraph3D } from './ImplicitGraph3D';
 import { calculate2DBounds, calculate3DBounds } from './util';
 
 interface Props {
@@ -18,20 +18,26 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
   const { is3D, updateQuadtree } = useCanvasStore();
   const { calculate, isPending } = useGraphWorker();
 
-  const [meshData, setMeshData] = useState<IMeshData | null>(null);
+  const stream = useMemo(() => new ChunkStream(), []);
   const [linePositions, setLinePositions] = useState<Float32Array | null>(null);
 
   const lastUpdateRef = useRef(0);
   const lastKeyRef = useRef('');
 
+  useEffect(() => {
+    registerCompiled(element.id, element.definition);
+  }, [element.id, element.definition]);
+
+  useEffect(() => () => unregisterCompiled(element.id), [element.id]);
+
   // Clear data on empty definition
   useEffect(() => {
     if (!element.definition || element.definition.trim() === '') {
       setLinePositions(null);
-      setMeshData(null);
+      stream.clear();
       lastKeyRef.current = '';
     }
-  }, [element.definition]);
+  }, [element.definition, stream]);
 
   useFrame(({ clock }) => {
     if (isPending || !element.definition || !viewportRef.current) return;
@@ -55,12 +61,18 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
         bounds: finalBounds,
         zoom: bounds.zoom,
       },
-      (response) => {
-        if (response.type === '3D') {
-          setMeshData(response.data);
-        } else {
-          setLinePositions(response.data.positions);
-          updateQuadtree(element.id, response.data.root);
+      (message) => {
+        switch (message.type) {
+          case '3D_CHUNK':
+            stream.push(message.jobId, message.data);
+            break;
+          case '3D_DONE':
+            stream.finish(message.jobId);
+            break;
+          case '2D':
+            setLinePositions(message.data.lines);
+            updateQuadtree(element.id, message.data.root);
+            break;
         }
       },
     );
@@ -68,12 +80,13 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
 
   if (!element.isVisible) return null;
 
-  if (is3D && meshData) {
+  if (is3D && stream) {
     return (
       <ImplicitGraph3D
-        meshData={meshData}
+        stream={stream}
         color={element.color}
-        viewportScale={viewportRef.current?.scale}
+        visible={element.isVisible}
+        viewportRef={viewportRef}
       />
     );
   }

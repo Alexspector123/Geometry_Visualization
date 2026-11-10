@@ -1,9 +1,9 @@
 import { Button, Input } from '@/components/ui';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { compileExpression } from '@/core/solvers/compiledCache';
 import { IGeoElement } from '@/interface';
 import { cn } from '@/lib';
 import { useCanvasStore } from '@/stores';
-import { validateAndParseAST } from '@/util';
 import { Ban, Settings, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ExpressionSetting } from './ExpressionSetting';
@@ -21,7 +21,7 @@ export const ExpressionInput = (props: {
 
   const handleChange = (val: string) => {
     try {
-      const result = validateAndParseAST(val);
+      const result = compileExpression(val);
       if (result) {
         setIsError(false);
       } else setIsError(true);
