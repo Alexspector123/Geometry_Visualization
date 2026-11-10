@@ -63,20 +63,20 @@ export function FeaturesSection() {
         description='Everything below runs client-side. No server round trip sits between an edit and the rendered object.'
       />
 
-      <ul className='grid gap-px overflow-hidden rounded border border-zinc-800 bg-zinc-800 sm:grid-cols-2 lg:grid-cols-3'>
+      <ul className='border-border bg-border grid gap-px overflow-hidden rounded border sm:grid-cols-2 lg:grid-cols-3'>
         {capabilities.map((c) => (
           <li
             key={c.title}
-            className='group flex flex-col gap-3 bg-zinc-950 p-6 transition-colors hover:bg-zinc-900/50'
+            className='group bg-background hover:bg-muted/40 flex flex-col gap-3 p-6 transition-colors'
           >
             <div className='flex items-center justify-between'>
-              <span className='flex size-9 items-center justify-center rounded border border-zinc-800 bg-zinc-900 transition-colors group-hover:border-indigo-500/40'>
-                <c.icon className='size-4 text-zinc-400 transition-colors group-hover:text-indigo-400' />
+              <span className='border-border bg-muted/50 flex size-9 items-center justify-center rounded border transition-colors group-hover:border-indigo-500/40'>
+                <c.icon className='text-muted-foreground size-4 transition-colors group-hover:text-indigo-600 dark:group-hover:text-indigo-400' />
               </span>
               <MonoChip>{c.metric}</MonoChip>
             </div>
-            <h3 className='text-sm font-semibold tracking-tight text-zinc-100'>{c.title}</h3>
-            <p className='text-xs leading-relaxed text-zinc-500'>{c.description}</p>
+            <h3 className='text-foreground text-sm font-semibold tracking-tight'>{c.title}</h3>
+            <p className='text-muted-foreground text-xs leading-relaxed'>{c.description}</p>
           </li>
         ))}
       </ul>

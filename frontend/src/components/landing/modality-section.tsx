@@ -80,8 +80,8 @@ export function InputModalitiesSection() {
                 className={cn(
                   'cursor-pointer rounded border p-5 text-left transition-colors',
                   isActive
-                    ? 'border-zinc-700 bg-zinc-900/70'
-                    : 'border-zinc-800 bg-zinc-950 hover:border-zinc-700/70 hover:bg-zinc-900/40',
+                    ? 'border-foreground/25 bg-muted/60'
+                    : 'border-border bg-background hover:border-foreground/20 hover:bg-muted/30',
                 )}
               >
                 <div className='flex items-start gap-4'>
@@ -92,7 +92,7 @@ export function InputModalitiesSection() {
                         ? m.accent === 'indigo'
                           ? 'border-indigo-500/40 bg-indigo-500/10'
                           : 'border-cyan-500/40 bg-cyan-500/10'
-                        : 'border-zinc-800 bg-zinc-900',
+                        : 'border-border bg-muted/50',
                     )}
                   >
                     <m.icon
@@ -100,25 +100,25 @@ export function InputModalitiesSection() {
                         'size-4',
                         isActive
                           ? m.accent === 'indigo'
-                            ? 'text-indigo-400'
-                            : 'text-cyan-400'
-                          : 'text-zinc-500',
+                            ? 'text-indigo-600 dark:text-indigo-400'
+                            : 'text-cyan-600 dark:text-cyan-400'
+                          : 'text-muted-foreground',
                       )}
                     />
                   </span>
                   <div className='min-w-0'>
-                    <p className='font-mono text-[10px] tracking-[0.16em] text-zinc-600 uppercase'>
+                    <p className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.16em] uppercase'>
                       {m.subtitle}
                     </p>
                     <h3
                       className={cn(
                         'mt-1 text-sm font-semibold tracking-tight',
-                        isActive ? 'text-zinc-100' : 'text-zinc-300',
+                        isActive ? 'text-foreground' : 'text-foreground/90',
                       )}
                     >
                       {m.title}
                     </h3>
-                    <p className='mt-2 text-xs leading-relaxed text-zinc-500'>{m.blurb}</p>
+                    <p className='text-muted-foreground mt-2 text-xs leading-relaxed'>{m.blurb}</p>
                     <div className='mt-3 flex flex-wrap gap-1.5'>
                       {m.affordances.map((a) => (
                         <MonoChip key={a}>{a}</MonoChip>
@@ -132,31 +132,31 @@ export function InputModalitiesSection() {
         </div>
 
         {/* Trace panel */}
-        <div className='flex flex-col rounded border border-zinc-800 bg-zinc-950'>
-          <div className='flex items-center justify-between border-b border-zinc-800 px-4 py-2.5'>
-            <span className='font-mono text-[11px] tracking-wide text-zinc-500'>
+        <div className='border-border bg-background flex flex-col rounded border'>
+          <div className='border-border flex items-center justify-between border-b px-4 py-2.5'>
+            <span className='text-muted-foreground font-mono text-[11px] tracking-wide'>
               {current.id === 'symbolic' ? 'parse → prune → mesh' : 'construct → constrain → infer'}
             </span>
             <MonoChip>{current.id}</MonoChip>
           </div>
 
-          <ol className='flex-1 divide-y divide-zinc-900'>
+          <ol className='divide-border/60 flex-1 divide-y'>
             {current.trace.map((row, i) => (
               <li key={row.label} className='flex items-baseline gap-4 px-4 py-3'>
-                <span className='w-8 shrink-0 font-mono text-[10px] text-zinc-700'>
+                <span className='text-muted-foreground/50 w-8 shrink-0 font-mono text-[10px]'>
                   {String(i + 1).padStart(2, '0')}
                 </span>
-                <span className='w-20 shrink-0 font-mono text-[10px] tracking-[0.14em] text-zinc-500 uppercase'>
+                <span className='text-muted-foreground w-20 shrink-0 font-mono text-[10px] tracking-[0.14em] uppercase'>
                   {row.label}
                 </span>
-                <span className='min-w-0 flex-1 font-mono text-[11px] leading-relaxed wrap-break-word text-zinc-300'>
+                <span className='text-foreground/90 min-w-0 flex-1 font-mono text-[11px] leading-relaxed wrap-break-word'>
                   {row.value}
                 </span>
               </li>
             ))}
           </ol>
 
-          <div className='border-t border-zinc-800 p-4'>
+          <div className='border-border border-t p-4'>
             <Formula>
               {current.id === 'symbolic'
                 ? 'S = { p ∈ R³ : F(p) = 0 }      // declared'

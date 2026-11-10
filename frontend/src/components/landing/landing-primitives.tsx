@@ -19,8 +19,8 @@ export function TechnicalGrid({
         className='absolute inset-0'
         style={{
           backgroundImage:
-            'linear-gradient(to right, rgb(39 39 42 / 0.55) 1px, transparent 1px),' +
-            'linear-gradient(to bottom, rgb(39 39 42 / 0.55) 1px, transparent 1px)',
+            'linear-gradient(to right, var(--border) 1px, transparent 1px),' +
+            'linear-gradient(to bottom, var(--border) 1px, transparent 1px)',
           backgroundSize: `${size}px ${size}px`,
           maskImage: fade
             ? 'radial-gradient(ellipse 80% 70% at 50% 0%, black 25%, transparent 100%)'
@@ -36,8 +36,8 @@ export function TechnicalGrid({
 
 export function SectionLabel({ index, children }: { index?: string; children: ReactNode }) {
   return (
-    <p className='font-mono text-[11px] tracking-[0.18em] text-indigo-400/80 uppercase'>
-      {index && <span className='text-zinc-600'>{index} / </span>}
+    <p className='font-mono text-[11px] tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400/90'>
+      {index && <span className='text-muted-foreground/70'>{index} / </span>}
       {children}
     </p>
   );
@@ -47,7 +47,7 @@ export function MonoChip({ children, className }: { children: ReactNode; classNa
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded border border-zinc-800 bg-zinc-900/60 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-zinc-400 uppercase',
+        'border-border bg-muted/50 text-muted-foreground inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] tracking-wide uppercase',
         className,
       )}
     >
@@ -60,7 +60,7 @@ export function Formula({ children, className }: { children: ReactNode; classNam
   return (
     <code
       className={cn(
-        'block overflow-x-auto rounded border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-[12px] leading-relaxed whitespace-pre text-zinc-300',
+        'border-border bg-background text-foreground/90 block overflow-x-auto rounded border px-3 py-2 font-mono text-[12px] leading-relaxed whitespace-pre',
         className,
       )}
     >
@@ -84,8 +84,8 @@ export function Section({
     <section
       id={id}
       className={cn(
-        'relative scroll-mt-16 bg-zinc-950 py-20 lg:py-28',
-        bordered && 'border-t border-zinc-800',
+        'bg-background relative scroll-mt-16 py-20 lg:py-28',
+        bordered && 'border-border border-t',
         className,
       )}
     >
@@ -118,11 +118,11 @@ export function SectionHeader({
       )}
     >
       <SectionLabel index={index}>{label}</SectionLabel>
-      <h2 className='text-2xl font-semibold tracking-tight text-balance text-zinc-100 sm:text-3xl'>
+      <h2 className='text-foreground text-2xl font-semibold tracking-tight text-balance sm:text-3xl'>
         {title}
       </h2>
       {description && (
-        <p className='text-sm leading-relaxed text-pretty text-zinc-400 sm:text-base'>
+        <p className='text-muted-foreground text-sm leading-relaxed text-pretty sm:text-base'>
           {description}
         </p>
       )}
