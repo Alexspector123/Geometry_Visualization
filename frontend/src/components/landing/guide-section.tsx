@@ -1,188 +1,203 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { ArrowRight, Compass, FolderOpen, PenTool, ToggleRight } from 'lucide-react';
-import { useState } from 'react';
+import { Binary, Boxes, Orbit, PenLine, type LucideIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Formula, MonoChip, Section, SectionHeader } from './landing-primitives';
+import PipelineDemo from './pipeline-demo';
 
-const steps = [
+interface Step {
+  id: string;
+  icon: LucideIcon;
+  title: string;
+  summary: string;
+  detail: string;
+  formula: string;
+  stats: { label: string; value: string }[];
+}
+
+const steps: Step[] = [
   {
-    step: '01',
-    icon: PenTool,
-    title: 'Input Expressions',
-    description:
-      'Type mathematical expressions using an intuitive input panel. Support for functions, parametric equations, and more.',
-    details:
-      'Start with a clean expression editor. Type f(x) = sin(x), define parameters, and see instant visual feedback as you type.',
+    id: '01',
+    icon: PenLine,
+    title: 'Declare the object',
+    summary: 'Write an equation, or construct it on the canvas.',
+    detail:
+      'The expression is tokenised and lowered to a flat bytecode program. Evaluation uses fixed stack arrays, so no allocation happens on the hot path and the same program serves both scalar and interval evaluation.',
+    formula: 'F(x, y, z) = x^4 + y^4 - 2.2*(x^2 + y^2) + 1.1',
+    stats: [
+      { label: 'parse', value: '< 1 ms' },
+      { label: 'ops', value: '14' },
+    ],
   },
   {
-    step: '02',
-    icon: Compass,
-    title: 'Construct Geometry',
-    description:
-      'Use point, line, circle, polygon, and transformation tools to build geometric constructions interactively.',
-    details:
-      'Switch to geometry mode and use our intuitive toolbar. Click to place points, draw lines, create circles—everything snaps intelligently.',
+    id: '02',
+    icon: Binary,
+    title: 'Prune by interval arithmetic',
+    summary: 'Discard every cell that provably contains no root.',
+    detail:
+      'Each octree cell is evaluated over intervals. If the resulting bound does not straddle zero, the cell cannot contain a root and the whole subtree is dropped. Only the surviving band near the surface is ever subdivided.',
+    formula: '0 ∉ [F_lo, F_hi]  ⇒  prune subtree',
+    stats: [
+      { label: 'depth', value: '7' },
+      { label: 'pruned', value: '96.4%' },
+    ],
   },
   {
-    step: '03',
-    icon: ToggleRight,
-    title: 'Switch 2D & 3D',
-    description:
-      'Seamlessly toggle between 2D and 3D modes. Your expressions adapt intelligently to the new dimension.',
-    details:
-      'Hit the 2D/3D toggle button. Your 2D curves instantly become 3D surfaces. Rotate, zoom, and explore from every angle.',
+    id: '03',
+    icon: Boxes,
+    title: 'Extract the dual mesh',
+    summary: 'One vertex per crossing cell, placed by QEF minimisation.',
+    detail:
+      'Edge roots are refined by bisection, normals come from dual numbers, and each cell solves a quadratic error function to place its vertex. Positions derive from integer grid indices, which is what makes seam vertices bit-identical across chunks.',
+    formula: 'min Σ (nᵢ · (v − pᵢ))²   subject to cell clamping',
+    stats: [{ label: 'seams', value: 'watertight' }],
   },
   {
-    step: '04',
-    icon: FolderOpen,
-    title: 'Save to Library',
-    description:
-      'Save your work to a personal library. Organize, revisit, and share your mathematical creations.',
-    details:
-      'Save your work with one click. Access your projects anytime, share via link, or export as high-resolution images.',
+    id: '04',
+    icon: Orbit,
+    title: 'Stream, render, explore',
+    summary: 'Chunks upload under a per-frame vertex budget.',
+    detail:
+      'The worker emits meshed chunks as transferable buffers. Pooled, grow-only geometries are updated in place inside the render loop, so a large surface appears progressively instead of stalling the GPU.',
+    formula: 'chunk → transfer → setDrawRange → frame',
+    stats: [
+      { label: 'thread', value: 'worker' },
+      { label: 'copies', value: '1 / chunk' },
+    ],
   },
 ];
 
+const AUTOPLAY_MS = 6000;
+
 export function HowItWorksSection() {
-  const [activeStep, setActiveStep] = useState(0);
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const id = window.setInterval(() => setActive((i) => (i + 1) % steps.length), AUTOPLAY_MS);
+    return () => window.clearInterval(id);
+  }, [paused]);
+
+  const current = steps[active];
 
   return (
-    <section className='border-border/60 bg-muted/30 border-t py-20 lg:py-28'>
-      <div className='mx-auto max-w-7xl px-4 lg:px-6'>
-        <div className='mx-auto mb-16 max-w-2xl text-center'>
-          <h2 className='text-foreground text-3xl font-bold tracking-tight text-balance sm:text-4xl'>
-            How it works
-          </h2>
-          <p className='text-muted-foreground mt-4 text-lg leading-relaxed text-pretty'>
-            From input to insight in four simple steps
-          </p>
-        </div>
+    <Section id='pipeline'>
+      <SectionHeader
+        index='05'
+        label='Interactive demo'
+        title='How a definition becomes a surface'
+        description='Four stages, each visible on the right as it runs. Select a stage to inspect it, or let the sequence play.'
+      />
 
-        {/* Desktop: Two-column layout */}
-        <div className='hidden gap-12 lg:grid lg:grid-cols-2'>
-          {/* Left: Steps Navigation */}
-          <div className='flex flex-col gap-3'>
-            {steps.map((step, index) => (
-              <button
-                key={step.step}
-                onClick={() => setActiveStep(index)}
-                className={cn(
-                  'group relative flex gap-4 rounded-xl border p-4 text-left transition-all duration-200',
-                  activeStep === index
-                    ? 'border-primary bg-primary/5 shadow-md'
-                    : 'border-border/60 bg-card hover:border-border hover:bg-accent/30',
-                )}
-              >
-                {/* Connecting line */}
-                {index < steps.length - 1 && (
-                  <div
+      <div
+        className='grid gap-6 lg:grid-cols-2 lg:gap-8'
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+      >
+        {/* Stage list */}
+        <ol className='flex flex-col gap-3'>
+          {steps.map((step, index) => {
+            const isActive = index === active;
+            return (
+              <li key={step.id}>
+                <button
+                  type='button'
+                  onClick={() => setActive(index)}
+                  aria-current={isActive ? 'step' : undefined}
+                  className={cn(
+                    'flex w-full cursor-pointer gap-4 rounded border p-4 text-left transition-colors',
+                    isActive
+                      ? 'border-zinc-700 bg-zinc-900/70'
+                      : 'border-zinc-800 bg-zinc-950 hover:border-zinc-700/70 hover:bg-zinc-900/40',
+                  )}
+                >
+                  <span
                     className={cn(
-                      'absolute top-full left-8 h-2 w-0.5 transition-colors duration-200',
-                      activeStep >= index + 1 ? 'bg-primary' : 'bg-border/40',
-                    )}
-                    style={{
-                      height: '48px',
-                    }}
-                  />
-                )}
-
-                {/* Icon */}
-                <div className='relative shrink-0'>
-                  <div
-                    className={cn(
-                      'flex size-12 items-center justify-center rounded-lg border-2 transition-all duration-200',
-                      activeStep === index
-                        ? 'border-primary bg-primary/10'
-                        : 'border-border/60 bg-card group-hover:border-border',
+                      'flex size-10 shrink-0 items-center justify-center rounded border',
+                      isActive
+                        ? 'border-indigo-500/40 bg-indigo-500/10'
+                        : 'border-zinc-800 bg-zinc-900',
                     )}
                   >
                     <step.icon
-                      className={cn(
-                        'size-5 transition-colors duration-200',
-                        activeStep === index ? 'text-primary' : 'text-foreground',
-                      )}
+                      className={cn('size-4', isActive ? 'text-indigo-400' : 'text-zinc-500')}
                     />
-                  </div>
-                </div>
+                  </span>
 
-                {/* Content */}
-                <div className='min-w-0 flex-1'>
-                  <div className='text-primary text-xs font-bold tracking-widest uppercase'>
-                    Step {step.step}
-                  </div>
-                  <h3 className='text-foreground mt-1 font-semibold'>{step.title}</h3>
-                  <p className='text-muted-foreground mt-1 line-clamp-2 text-sm'>
-                    {step.description}
-                  </p>
-                </div>
+                  <div className='min-w-0 flex-1'>
+                    <div className='flex items-center gap-2'>
+                      <span className='font-mono text-[10px] tracking-[0.18em] text-zinc-600'>
+                        STEP {step.id}
+                      </span>
+                      {isActive && <MonoChip className='text-indigo-300/80'>active</MonoChip>}
+                    </div>
+                    <h3
+                      className={cn(
+                        'mt-1 text-sm font-semibold tracking-tight',
+                        isActive ? 'text-zinc-100' : 'text-zinc-300',
+                      )}
+                    >
+                      {step.title}
+                    </h3>
+                    <p className='mt-1 text-xs leading-relaxed text-zinc-500'>{step.summary}</p>
 
-                {/* Arrow indicator */}
-                <ArrowRight
-                  className={cn(
-                    'size-4 shrink-0 transition-all duration-200',
-                    activeStep === index ? 'text-primary translate-x-1' : 'text-muted-foreground',
-                  )}
-                />
-              </button>
+                    {isActive && (
+                      <p className='mt-3 border-t border-zinc-800 pt-3 text-xs leading-relaxed text-zinc-400'>
+                        {step.detail}
+                      </p>
+                    )}
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+
+        {/* Demo viewport */}
+        <div className='flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start'>
+          <div className='overflow-hidden rounded border border-zinc-800 bg-zinc-950'>
+            <div className='flex items-center justify-between border-b border-zinc-800 px-4 py-2.5'>
+              <span className='font-mono text-[11px] tracking-wide text-zinc-500'>
+                stage {current.id} · viewport
+              </span>
+              <div className='flex items-center gap-1.5'>
+                {current.stats.map((s) => (
+                  <MonoChip key={s.label}>
+                    {s.label} {s.value}
+                  </MonoChip>
+                ))}
+              </div>
+            </div>
+            <div className='aspect-4/3 w-full'>
+              <PipelineDemo step={active} />
+            </div>
+          </div>
+
+          <Formula>{current.formula}</Formula>
+
+          <div className='flex items-center gap-2' role='tablist' aria-label='Pipeline stages'>
+            {steps.map((step, index) => (
+              <button
+                key={step.id}
+                type='button'
+                role='tab'
+                aria-selected={index === active}
+                aria-label={`Show stage ${step.id}: ${step.title}`}
+                onClick={() => setActive(index)}
+                className={cn(
+                  'h-1 cursor-pointer rounded-full transition-all',
+                  index === active ? 'w-10 bg-indigo-400' : 'w-5 bg-zinc-800 hover:bg-zinc-700',
+                )}
+              />
             ))}
+            <span className='ml-auto font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase'>
+              {paused ? 'paused' : 'auto'}
+            </span>
           </div>
-
-          {/* Right: Step Details */}
-          <div className='border-border/60 bg-card flex flex-col rounded-xl border p-8'>
-            <div className='from-primary/5 to-primary/0 relative mb-6 overflow-hidden rounded-lg bg-linear-to-br p-6'>
-              <div className='flex items-start gap-4'>
-                <div className='bg-primary/10 flex size-16 shrink-0 items-center justify-center rounded-xl'>
-                  {(() => {
-                    const IconComponent = steps[activeStep].icon;
-                    return <IconComponent className='text-primary size-8' />;
-                  })()}
-                </div>
-                <div className='flex-1'>
-                  <h3 className='text-foreground text-2xl font-bold'>{steps[activeStep].title}</h3>
-                  <p className='text-muted-foreground mt-2 text-sm'>
-                    Step {steps[activeStep].step} of {steps.length}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <p className='text-muted-foreground text-base leading-relaxed'>
-              {steps[activeStep].details}
-            </p>
-
-            {/* Progress indicator */}
-            <div className='mt-8 flex gap-2'>
-              {steps.map((_, index) => (
-                <button
-                  key={index}
-                  onClick={() => setActiveStep(index)}
-                  className={cn(
-                    'h-1.5 rounded-full transition-all duration-200',
-                    activeStep === index ? 'bg-primary w-8' : 'bg-border/40 hover:bg-border w-2',
-                  )}
-                  aria-label={`Go to step ${index + 1}`}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Mobile: Vertical Stack */}
-        <div className='grid gap-6 sm:grid-cols-2 lg:hidden'>
-          {steps.map((step, index) => (
-            <div key={step.step} className='relative flex flex-col items-center text-center'>
-              <div className='text-primary mb-4 text-xs font-bold tracking-widest uppercase'>
-                Step {step.step}
-              </div>
-              <div className='border-border bg-card hover:border-border mb-4 flex size-14 items-center justify-center rounded-xl border shadow-sm transition-all duration-200 hover:shadow-md'>
-                <step.icon className='text-foreground size-6' />
-              </div>
-              <h3 className='text-foreground mb-2 text-base font-semibold'>{step.title}</h3>
-              <p className='text-muted-foreground text-sm leading-relaxed'>{step.description}</p>
-            </div>
-          ))}
         </div>
       </div>
-    </section>
+    </Section>
   );
 }

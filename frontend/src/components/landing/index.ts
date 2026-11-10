@@ -1,5 +1,10 @@
-export * from './AnimatedGrid';
+export { default as AnimatedGrid } from './AnimatedGrid';
+export * from './cta-section';
 export * from './feature-section';
 export * from './footer';
 export * from './guide-section';
 export * from './hero-section';
+export * from './landing-primitives';
+export * from './modality-section';
+export { default as PipelineDemo } from './pipeline-demo';
+export * from './preset-gallery';

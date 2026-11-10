@@ -1,104 +1,85 @@
-'use client';
+import { Box, Brain, LineChart, Shapes, Share2, Zap, type LucideIcon } from 'lucide-react';
+import { MonoChip, Section, SectionHeader } from './landing-primitives';
 
-import { cn } from '@/lib/utils';
-import { Box, Brain, LineChart, Shapes, Share2, Zap } from 'lucide-react';
+interface Capability {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  metric: string;
+}
 
-const featureItems = [
+const capabilities: Capability[] = [
   {
     icon: LineChart,
-    title: 'Interactive 2D Graphing',
+    title: 'Interactive 2D graphing',
     description:
-      'Plot functions, parametric equations, inequalities, and more with real-time rendering and dynamic point dragging.',
-    color: 'text-primary',
-    bg: 'bg-primary/8',
-    highlight: 'Instant visualization',
+      'Plot functions, parametric equations and inequalities with real-time re-evaluation and draggable control points.',
+    metric: '60 fps redraw',
   },
   {
     icon: Box,
-    title: '3D Surface Visualization',
+    title: '3D surface visualisation',
     description:
-      'Render 3D surfaces, vectors, and parametric curves with orbit controls, wireframe mode, and adjustable lighting.',
-    color: 'text-emerald-600',
-    bg: 'bg-emerald-500/8',
-    highlight: 'Rotate & explore',
+      'Render implicit surfaces, vector fields and parametric curves with orbit controls, wireframe mode and adjustable lighting.',
+    metric: 'chunk-streamed',
   },
   {
     icon: Shapes,
-    title: 'Geometry Construction',
+    title: 'Geometry construction',
     description:
-      'Build geometric constructions with points, lines, circles, polygons, and transformations in a GeoGebra-style interface.',
-    color: 'text-amber-600',
-    bg: 'bg-amber-500/8',
-    highlight: 'Precise tools',
-  },
-  {
-    icon: Share2,
-    title: 'Save & Share Your Work',
-    description:
-      'Save your graphs and constructions to your personal library. Share projects with a link or export as images.',
-    color: 'text-rose-600',
-    bg: 'bg-rose-500/8',
-    highlight: 'Collaborate easily',
+      'Compose points, lines, circles, polygons and transformations; dependencies re-solve as you drag the parents.',
+    metric: 'dependency graph',
   },
   {
     icon: Zap,
-    title: 'Real-Time Computation',
+    title: 'Real-time computation',
     description:
-      'Experience lightning-fast mathematical computations with advanced algorithms that handle complex expressions effortlessly.',
-    color: 'text-yellow-600',
-    bg: 'bg-yellow-500/8',
-    highlight: 'Blazing fast',
+      'The solver runs in a Web Worker against a Rust/Wasm kernel, so the main thread never blocks on meshing.',
+    metric: 'off-thread solver',
   },
   {
     icon: Brain,
-    title: 'Smart Expression Parser',
+    title: 'Expression parser',
     description:
-      'Write math your way. Supports standard notation, LaTeX syntax, and intelligent equation interpretation.',
-    color: 'text-purple-600',
-    bg: 'bg-purple-500/8',
-    highlight: 'Natural syntax',
+      'Standard notation lowered to a flat bytecode program — no string evaluation, no allocation on the hot path.',
+    metric: '0 heap alloc / eval',
+  },
+  {
+    icon: Share2,
+    title: 'Library & artifacts',
+    description:
+      'Persist sheets to a personal library, revisit any construction, share a link or export the frame as an image.',
+    metric: 'per-account',
   },
 ];
 
 export function FeaturesSection() {
   return (
-    <section id='features' className='border-border/60 bg-background border-t py-20 lg:py-28'>
-      <div className='mx-auto max-w-7xl px-4 lg:px-6'>
-        <div className='mx-auto mb-16 max-w-2xl text-center'>
-          <h2 className='text-foreground text-3xl font-bold tracking-tight text-balance sm:text-4xl'>
-            Everything you need to explore math
-          </h2>
-          <p className='text-muted-foreground mt-4 text-lg leading-relaxed text-pretty'>
-            Powerful tools for visualization, construction, and collaboration -- all in your
-            browser.
-          </p>
-        </div>
-        <div className='grid gap-6 sm:grid-cols-2 lg:grid-cols-3'>
-          {featureItems.map((feature, index) => (
-            <div
-              key={index}
-              className='group border-border/60 bg-card hover:border-border relative overflow-hidden rounded-xl border p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg'
-            >
-              <div
-                className='absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-5'
-                style={{
-                  background: `linear-gradient(135deg, var(--primary), var(--primary))`,
-                }}
-              />
-              <div
-                className={cn(
-                  'mb-4 flex size-11 items-center justify-center rounded-lg',
-                  feature.bg,
-                )}
-              >
-                <feature.icon className={cn('size-5', feature.color)} />
-              </div>
-              <h3 className='text-foreground mb-2 text-base font-semibold'>{feature.title}</h3>
-              <p className='text-muted-foreground text-sm leading-relaxed'>{feature.description}</p>
+    <Section id='capabilities'>
+      <SectionHeader
+        index='04'
+        label='Capabilities'
+        title='An instrument set, not a toy'
+        description='Everything below runs client-side. No server round trip sits between an edit and the rendered object.'
+      />
+
+      <ul className='grid gap-px overflow-hidden rounded border border-zinc-800 bg-zinc-800 sm:grid-cols-2 lg:grid-cols-3'>
+        {capabilities.map((c) => (
+          <li
+            key={c.title}
+            className='group flex flex-col gap-3 bg-zinc-950 p-6 transition-colors hover:bg-zinc-900/50'
+          >
+            <div className='flex items-center justify-between'>
+              <span className='flex size-9 items-center justify-center rounded border border-zinc-800 bg-zinc-900 transition-colors group-hover:border-indigo-500/40'>
+                <c.icon className='size-4 text-zinc-400 transition-colors group-hover:text-indigo-400' />
+              </span>
+              <MonoChip>{c.metric}</MonoChip>
             </div>
-          ))}
-        </div>
-      </div>
-    </section>
+            <h3 className='text-sm font-semibold tracking-tight text-zinc-100'>{c.title}</h3>
+            <p className='text-xs leading-relaxed text-zinc-500'>{c.description}</p>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
