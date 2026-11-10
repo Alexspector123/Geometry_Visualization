@@ -2,12 +2,17 @@ import { ElementType } from '@/util';
 import { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { IGeoElement } from './GeoElement';
+import { IHitResult } from './HitTest';
 
 export interface InteractionContext {
   point: THREE.Vector3;
   screenPoint: { x: number; y: number };
+  ray: THREE.Ray;
   is3D: boolean;
   event: ThreeEvent<MouseEvent>;
+  hit: IHitResult | null;
+  // World-space pick radius matching `hit` (for proximity tests)
+  pickRadius: number;
   actions: {
     getNextAvailableLabel(type: ElementType): string;
     addElement(arg0: IGeoElement): unknown;

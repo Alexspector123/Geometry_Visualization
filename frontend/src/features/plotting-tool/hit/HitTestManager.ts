@@ -1,4 +1,5 @@
 import { IHitContext, IHitResult, IHitStrategy } from '@/interface/HitTest';
+import { CircleHitStrategy } from './CircleHitStrategy';
 import { GraphHitStrategy } from './GraphHitStrategy';
 import { LineHitStrategy } from './LineHitStrategy';
 import { PointHitStrategy } from './PointHitStrategy';
@@ -44,4 +45,5 @@ export const hitManager = new HitTestManager([
   new PointHitStrategy(),
   new GraphHitStrategy(),
   new LineHitStrategy(),
+  new CircleHitStrategy(),
 ]);

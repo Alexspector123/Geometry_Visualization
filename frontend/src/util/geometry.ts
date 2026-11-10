@@ -1,5 +1,4 @@
 import { Interval } from '@/core/math/Interval';
-import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
 import { InteractionContext } from '@/interface';
 import * as THREE from 'three';
 import { snapToGrid } from './snap';
@@ -76,31 +75,22 @@ export const subdivisionSolve = (
   };
 };
 
-export const getSmartPoint = (ctx: InteractionContext, threshold: number) => {
-  const { point, data } = ctx;
-
-  const hit = hitManager.hit({
-    point: point,
-    threshold: threshold / data.zoom,
-    quadtrees: data.quadtrees,
-    zoom: data.zoom,
-    elements: data.elements,
-  });
+export const getSmartPoint = (ctx: InteractionContext) => {
+  const { point, data, hit, pickRadius } = ctx;
 
   if (hit?.data) {
-    return { pos: { x: hit.data.x, y: hit.data.y, z: 0 }, hit };
+    return { pos: { x: hit.data.x, y: hit.data.y, z: hit.data.z ?? 0 }, hit };
   }
 
   const gx = snapToGrid(point.x, data.gridStep);
   const gy = snapToGrid(point.y, data.gridStep);
-  const distToGrid = Math.hypot(point.x - gx, point.y - gy);
 
-  if (distToGrid < threshold / data.zoom) {
+  if (Math.hypot(point.x - gx, point.y - gy) < pickRadius) {
     return { pos: { x: gx, y: gy, z: 0 }, hit: null };
   }
 
   return {
-    pos: { x: Math.round(point.x * 100) / 100, y: Math.round(point.y * 100) / 100, z: 0 },
+    pos: { x: snapToGrid(point.x, 0.01), y: snapToGrid(point.y, 0.01), z: 0 },
     hit: null,
   };
 };
