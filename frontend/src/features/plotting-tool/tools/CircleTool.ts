@@ -36,7 +36,6 @@ export class CircleTool extends BaseTool {
       children: [],
       params: undefined,
     });
-
     this.selectedPoints = [];
   }
 

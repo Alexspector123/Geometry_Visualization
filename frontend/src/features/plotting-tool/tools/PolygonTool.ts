@@ -78,9 +78,6 @@ export class PolygonTool extends BaseTool {
 
     this.addSegment(actions, last, first);
 
-    // 'POLYGON' is not an ElementType; the old code only compiled because
-    // finishPolygon took `actions: any`. Labels are identical either way
-    // (both fall to OBJECT_SERIES), and nothing renders this element yet.
     actions.addElement({
       id: crypto.randomUUID(),
       label: actions.getNextAvailableLabel('OTHER'),

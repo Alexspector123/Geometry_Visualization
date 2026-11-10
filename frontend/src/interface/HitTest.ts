@@ -18,6 +18,7 @@ export interface IRendererHandles {
 
 export interface IHitContext {
   point: THREE.Vector3;
+  // World-space pick radius: THRESHOLD screen pixels converted through the current zoom
   threshold: number;
   zoom: number;
   elements: Map<string, IGeoElement>;

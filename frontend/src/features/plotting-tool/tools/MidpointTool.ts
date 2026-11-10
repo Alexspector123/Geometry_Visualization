@@ -9,7 +9,6 @@ export class MidpointTool extends BaseTool {
   hint() {
     return this.selectedPoints.length === 0 ? 'Click the first point' : 'Click the second point';
   }
-
   onPointerDown(ctx: InteractionContext) {
     const { actions, hit } = ctx;
 
