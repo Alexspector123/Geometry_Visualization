@@ -99,34 +99,38 @@ export function PresetGallery() {
         description='Each entry carries its definition in the engine’s own syntax. Open it in the workspace, or copy the expression into your own sheet.'
       />
 
-      <ul className='grid gap-px overflow-hidden rounded border border-zinc-800 bg-zinc-800 sm:grid-cols-2 lg:grid-cols-4'>
+      <ul className='border-border bg-border grid gap-px overflow-hidden rounded border sm:grid-cols-2 lg:grid-cols-4'>
         {presets.map((preset) => (
-          <li key={preset.name} className='group relative flex flex-col bg-zinc-950 p-5'>
+          <li key={preset.name} className='group bg-background relative flex flex-col p-5'>
             <div className='flex items-start justify-between gap-2'>
-              <h3 className='text-sm font-semibold tracking-tight text-zinc-100'>{preset.name}</h3>
+              <h3 className='text-foreground text-sm font-semibold tracking-tight'>
+                {preset.name}
+              </h3>
               <button
                 type='button'
                 onClick={() => copy(preset)}
                 aria-label={`Copy the definition of ${preset.name}`}
-                className='shrink-0 cursor-pointer rounded border border-zinc-800 p-1 text-zinc-500 transition-colors hover:border-zinc-700 hover:text-zinc-200'
+                className='border-border text-muted-foreground hover:border-foreground/25 hover:text-foreground shrink-0 cursor-pointer rounded border p-1 transition-colors'
               >
                 {copied === preset.name ? (
-                  <Check className='size-3 text-emerald-400' />
+                  <Check className='size-3 text-emerald-600 dark:text-emerald-400' />
                 ) : (
                   <Copy className='size-3' />
                 )}
               </button>
             </div>
 
-            <p className='mt-1 font-mono text-[10px] tracking-[0.12em] text-zinc-600 uppercase'>
+            <p className='text-muted-foreground/70 mt-1 font-mono text-[10px] tracking-[0.12em] uppercase'>
               {preset.kind}
             </p>
 
-            <code className='mt-4 block overflow-x-auto rounded border border-zinc-900 bg-zinc-900/40 px-2.5 py-2 font-mono text-[11px] leading-relaxed whitespace-nowrap text-indigo-300/90'>
+            <code className='border-border/60 bg-muted/30 mt-4 block overflow-x-auto rounded border px-2.5 py-2 font-mono text-[11px] leading-relaxed whitespace-nowrap text-indigo-600 dark:text-indigo-300/90'>
               {preset.expression} = 0
             </code>
 
-            <p className='mt-3 flex-1 text-xs leading-relaxed text-zinc-500'>{preset.note}</p>
+            <p className='text-muted-foreground mt-3 flex-1 text-xs leading-relaxed'>
+              {preset.note}
+            </p>
 
             <div className='mt-4 flex flex-wrap items-center gap-1.5'>
               {preset.tags.map((tag) => (
@@ -136,7 +140,7 @@ export function PresetGallery() {
 
             <Link
               href={workspaceHref(preset.expression)}
-              className='mt-4 inline-flex items-center gap-1.5 font-mono text-[11px] text-zinc-400 transition-colors group-hover:text-indigo-300'
+              className='text-muted-foreground mt-4 inline-flex items-center gap-1.5 font-mono text-[11px] transition-colors group-hover:text-indigo-700 dark:group-hover:text-indigo-300'
             >
               Open in workspace
               <ArrowUpRight className='size-3' />

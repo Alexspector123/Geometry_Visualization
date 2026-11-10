@@ -109,8 +109,8 @@ export function HowItWorksSection() {
                   className={cn(
                     'flex w-full cursor-pointer gap-4 rounded border p-4 text-left transition-colors',
                     isActive
-                      ? 'border-zinc-700 bg-zinc-900/70'
-                      : 'border-zinc-800 bg-zinc-950 hover:border-zinc-700/70 hover:bg-zinc-900/40',
+                      ? 'border-foreground/25 bg-muted/60'
+                      : 'border-border bg-background hover:border-foreground/20 hover:bg-muted/30',
                   )}
                 >
                   <span
@@ -118,33 +118,42 @@ export function HowItWorksSection() {
                       'flex size-10 shrink-0 items-center justify-center rounded border',
                       isActive
                         ? 'border-indigo-500/40 bg-indigo-500/10'
-                        : 'border-zinc-800 bg-zinc-900',
+                        : 'border-border bg-muted/50',
                     )}
                   >
                     <step.icon
-                      className={cn('size-4', isActive ? 'text-indigo-400' : 'text-zinc-500')}
+                      className={cn(
+                        'size-4',
+                        isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-muted-foreground',
+                      )}
                     />
                   </span>
 
                   <div className='min-w-0 flex-1'>
                     <div className='flex items-center gap-2'>
-                      <span className='font-mono text-[10px] tracking-[0.18em] text-zinc-600'>
+                      <span className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.18em]'>
                         STEP {step.id}
                       </span>
-                      {isActive && <MonoChip className='text-indigo-300/80'>active</MonoChip>}
+                      {isActive && (
+                        <MonoChip className='text-indigo-600 dark:text-indigo-300/80'>
+                          active
+                        </MonoChip>
+                      )}
                     </div>
                     <h3
                       className={cn(
                         'mt-1 text-sm font-semibold tracking-tight',
-                        isActive ? 'text-zinc-100' : 'text-zinc-300',
+                        isActive ? 'text-foreground' : 'text-foreground/90',
                       )}
                     >
                       {step.title}
                     </h3>
-                    <p className='mt-1 text-xs leading-relaxed text-zinc-500'>{step.summary}</p>
+                    <p className='text-muted-foreground mt-1 text-xs leading-relaxed'>
+                      {step.summary}
+                    </p>
 
                     {isActive && (
-                      <p className='mt-3 border-t border-zinc-800 pt-3 text-xs leading-relaxed text-zinc-400'>
+                      <p className='border-border text-muted-foreground mt-3 border-t pt-3 text-xs leading-relaxed'>
                         {step.detail}
                       </p>
                     )}
@@ -157,9 +166,9 @@ export function HowItWorksSection() {
 
         {/* Demo viewport */}
         <div className='flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start'>
-          <div className='overflow-hidden rounded border border-zinc-800 bg-zinc-950'>
-            <div className='flex items-center justify-between border-b border-zinc-800 px-4 py-2.5'>
-              <span className='font-mono text-[11px] tracking-wide text-zinc-500'>
+          <div className='border-border bg-background overflow-hidden rounded border'>
+            <div className='border-border flex items-center justify-between border-b px-4 py-2.5'>
+              <span className='text-muted-foreground font-mono text-[11px] tracking-wide'>
                 stage {current.id} · viewport
               </span>
               <div className='flex items-center gap-1.5'>
@@ -188,11 +197,13 @@ export function HowItWorksSection() {
                 onClick={() => setActive(index)}
                 className={cn(
                   'h-1 cursor-pointer rounded-full transition-all',
-                  index === active ? 'w-10 bg-indigo-400' : 'w-5 bg-zinc-800 hover:bg-zinc-700',
+                  index === active
+                    ? 'w-10 bg-indigo-500 dark:bg-indigo-400'
+                    : 'bg-border hover:bg-foreground/25 w-5',
                 )}
               />
             ))}
-            <span className='ml-auto font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase'>
+            <span className='text-muted-foreground/70 ml-auto font-mono text-[10px] tracking-[0.14em] uppercase'>
               {paused ? 'paused' : 'auto'}
             </span>
           </div>

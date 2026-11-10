@@ -11,7 +11,7 @@ import {
 
 export default function TeamPage() {
   return (
-    <div className='min-h-screen bg-zinc-950 text-zinc-100 antialiased'>
+    <div className='bg-background text-foreground min-h-screen antialiased'>
       <Navbar />
       <main>
         <HeroSection />
