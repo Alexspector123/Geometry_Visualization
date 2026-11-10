@@ -20,8 +20,8 @@ export class GraphHitStrategy implements IHitStrategy {
       if (isLeaf) {
         leaves.push({
           minX: node.x,
-          minY: node.x + node.size,
-          maxX: node.y,
+          minY: node.y,
+          maxX: node.x + node.size,
           maxY: node.y + node.size,
           id: equationId,
           leaf: node,
@@ -42,7 +42,7 @@ export class GraphHitStrategy implements IHitStrategy {
   }
 
   hit(ctx: IHitContext): IHitResult | null {
-    const { point, threshold, quadtrees, elements } = ctx;
+    const { point, threshold, elements } = ctx;
     const searchArea = {
       minX: point.x - threshold,
       minY: point.y - threshold,
@@ -51,9 +51,9 @@ export class GraphHitStrategy implements IHitStrategy {
     };
     const candidates = this.tree.search(searchArea);
     for (const cand of candidates) {
-      // The worker returns plain tree data, so the evaluator comes from the main-thread cache.
+      // The worker returns plain tree data, so the evaluator comes from the main-thread cache
       const compiledF = getCompiled(cand.id);
-      if (!quadtrees[cand.id] || !compiledF) continue;
+      if (!compiledF) continue;
       const precise = subdivisionSolve(compiledF, cand.leaf, 15);
       const dist = Math.hypot(point.x - precise.x, point.y - precise.y);
 

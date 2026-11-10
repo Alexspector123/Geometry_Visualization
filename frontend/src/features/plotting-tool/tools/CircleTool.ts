@@ -1,9 +1,7 @@
-import { THRESHOLD } from '@/constants/Threshold';
 import { BaseTool, InteractionContext } from '@/interface/Tool';
 import { useToolStore } from '@/stores';
 import { getSmartPoint } from '@/util';
 import { addPoint } from '../addPoint';
-import { hitManager } from '../hit/HitTestManager';
 
 export class CircleTool extends BaseTool {
   id = 'circle';
@@ -11,20 +9,11 @@ export class CircleTool extends BaseTool {
   private selectedPoints: { id: string; label: string }[] = [];
 
   onPointerDown(ctx: InteractionContext) {
-    const { actions, data, point } = ctx;
-    const { zoom, elements, quadtrees } = data;
+    const { actions } = ctx;
 
-    const hit = hitManager.hit({
-      point: point,
-      threshold: THRESHOLD / (zoom || 40),
-      quadtrees: quadtrees,
-      zoom: zoom || 40,
-      elements: elements,
-    });
+    const { currentPointId, currentPointLabel, posForPreview } = addPoint(ctx);
 
-    const addedPoint = addPoint(hit, ctx);
-    const { currentPointId, currentPointLabel, posForPreview } = addedPoint;
-
+    // Center and rim point must differ, otherwise the radius is zero
     if (this.selectedPoints.length > 0 && this.selectedPoints[0].id === currentPointId) return;
 
     this.selectedPoints.push({ id: currentPointId, label: currentPointLabel });
@@ -51,12 +40,11 @@ export class CircleTool extends BaseTool {
       useToolStore.getState().setPreview({ points: [] });
     }
   }
-  onPointerMove(ctx: InteractionContext): void {
-    const { pos, hit } = getSmartPoint(ctx, THRESHOLD);
 
-    useToolStore.getState().setPreview({
-      currentPoint: pos,
-    });
+  onPointerMove(ctx: InteractionContext): void {
+    const { pos, hit } = getSmartPoint(ctx);
+
+    useToolStore.getState().setPreview({ currentPoint: pos });
 
     document.body.style.cursor = hit ? 'pointer' : 'default';
   }

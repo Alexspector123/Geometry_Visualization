@@ -1,7 +1,5 @@
-import { THRESHOLD } from '@/constants/Threshold';
 import { BaseTool, InteractionContext } from '@/interface/Tool';
 import { addPoint } from '../addPoint';
-import { hitManager } from '../hit/HitTestManager';
 
 export class PolygonTool extends BaseTool {
   id = 'polygon';
@@ -10,23 +8,15 @@ export class PolygonTool extends BaseTool {
   private segments: { id: string; label: string }[] = [];
 
   onPointerDown(ctx: InteractionContext) {
-    const { actions, data, point } = ctx;
-    const { zoom, elements, quadtrees } = data;
+    const { actions, hit } = ctx;
 
-    const hit = hitManager.hit({
-      point: point,
-      threshold: THRESHOLD / (zoom || 40),
-      quadtrees: quadtrees,
-      zoom: zoom || 40,
-      elements: elements,
-    });
+    // Clicking the first vertex again closes the ring
     if (this.points.length >= 3 && hit?.type === 'POINT' && hit.id === this.points[0].id) {
       this.finishPolygon(actions);
       return;
     }
 
-    const addedPoint = addPoint(hit, ctx);
-    const { currentPointId, currentPointLabel } = addedPoint;
+    const { currentPointId, currentPointLabel } = addPoint(ctx);
 
     if (this.points.length > 0 && currentPointId === this.points[this.points.length - 1].id) return;
 
@@ -50,6 +40,10 @@ export class PolygonTool extends BaseTool {
       this.segments.push({ id: newSegmentId, label: newSegmentLabel });
     }
     this.points.push({ id: currentPointId, label: currentPointLabel });
+  }
+
+  onPointerMove(ctx: InteractionContext) {
+    document.body.style.cursor = ctx.hit ? 'pointer' : 'default';
   }
 
   finishPolygon(actions: any) {
