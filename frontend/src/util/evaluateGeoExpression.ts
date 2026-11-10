@@ -1,39 +1,58 @@
-import { GeoElement, subType } from '@/interface/GeoElement';
-import { ElementType } from '@/util/labelGenerator';
+import { IGeoElement, subType } from '@/interface/GeoElement';
+import { ElementType } from '@/util';
 import { identifyElementType } from './classifier';
+import { normalizeToZeroForm, parseDefinition } from './labelHandler';
 import { customMath } from './math';
 
-export interface EvaluationResult {
+interface EvaluationResult {
+  label?: string;
+  definition: string;
+  isImplicit: boolean;
   type: ElementType;
   subType?: subType;
   params: any;
   parentIds: string[];
+  expression?: string;
+  error: string | null;
 }
+
+const emptyResult = (parsed: { label?: string; isImplicit: boolean }): EvaluationResult => ({
+  label: parsed.label,
+  definition: '',
+  isImplicit: parsed.isImplicit,
+  type: 'OTHER',
+  params: null,
+  parentIds: [],
+  error: null,
+});
 
 export const evaluateGeoExpression = (
   definition: string,
-  elementsMap: Map<string, GeoElement>,
-): EvaluationResult | any => {
+  elementsMap: Map<string, IGeoElement>,
+): EvaluationResult => {
+  const parsed = parseDefinition(definition);
+  const { content } = parsed;
+
+  if (!content) return emptyResult(parsed);
+
+  const expression = normalizeToZeroForm(content);
+  const type = identifyElementType(expression);
+
   try {
-    const type = identifyElementType(definition);
-    const content = definition.includes('=')
-      ? definition.split('=')[1].trim()
-      : definition.includes(':')
-        ? definition.split(':')[1].trim()
-        : definition;
-
-    // AST Parsing
-    const node = customMath.parse(content);
-
-    // Avoid Graph
     if (type === 'GRAPH') {
       return {
+        label: parsed.label,
+        definition: content,
+        isImplicit: parsed.isImplicit,
         type: 'GRAPH',
-        params: node,
+        params: customMath.parse(expression),
         parentIds: [],
+        expression,
         error: null,
       };
     }
+
+    const node = customMath.parse(content);
 
     const parentIds: string[] = [];
     const labelToIdMap = new Map<string, string>();
@@ -115,21 +134,29 @@ export const evaluateGeoExpression = (
       return n.evaluate();
     };
 
-    const params = walk(node);
-
     return {
-      type: identifyElementType(definition),
+      label: parsed.label,
+      definition: content,
+      isImplicit: parsed.isImplicit,
+      type,
       subType: getSubType(content),
-      params: params,
+      params: walk(node),
       parentIds: Array.from(new Set(parentIds)),
+      error: null,
     };
-  } catch (error) {
-    console.error('Error in parsing AST', error);
-    return null;
+  } catch (error: any) {
+    return {
+      label: parsed.label,
+      definition: content,
+      isImplicit: parsed.isImplicit,
+      type,
+      params: null,
+      parentIds: [],
+      error: error?.message ?? 'Cannot parse expression',
+    };
   }
 };
 
-// Helper tính toán Line params
 const computeLineParams = (p1: any, p2: any, cmd: string) => {
   if (!p1 || !p2) return null;
   const a = p1.y - p2.y;

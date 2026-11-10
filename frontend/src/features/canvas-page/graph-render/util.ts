@@ -18,6 +18,23 @@ export function isValidBuffer(arr: Float32Array | null | undefined): boolean {
   return true;
 }
 
+export function calculate2DBounds(bounds: IViewportBounds) {
+  const paddingX = (bounds.maxX - bounds.minX) * 0.4;
+  const paddingY = (bounds.maxY - bounds.minY) * 0.4;
+
+  return {
+    ...bounds,
+    minX: bounds.minX - paddingX,
+    maxX: bounds.maxX + paddingX,
+    minY: bounds.minY - paddingY,
+    maxY: bounds.maxY + paddingY,
+    initialSize: Math.max(
+      bounds.maxX - bounds.minX + paddingX * 2,
+      bounds.maxY - bounds.minY + paddingY * 2,
+    ),
+  };
+}
+
 export function calculate3DBounds(bounds: IViewportBounds) {
   const viewSize = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY);
   const renderSize = viewSize * 1.2;

@@ -1,22 +1,45 @@
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
-import { projectPointToElement } from '@/features/plotting-tool/snapToObject/projectPoint';
+//import { projectPointToElement } from '@/features/plotting-tool/snapToObject/projectPoint';
 import { IGeoElement } from '@/interface/GeoElement';
 import { ElementType } from '@/util';
 import { evaluateGeoExpression } from '@/util/evaluateGeoExpression';
 import { getNextAvailableLabel } from '@/util/labelGenerator';
-import { formatDefinition, renameLabel } from '@/util/labelHandler';
+import { formatDefinition, isValidLabel, renameLabel } from '@/util/labelHandler';
 import { create } from 'zustand';
 
 interface IGeoState {
   elements: Map<string, IGeoElement>;
   getLabelById: (id: string) => string | undefined;
-  getNextAvailableLabel: (type: ElementType) => string;
-  addElement: (el: IGeoElement) => void;
+  getNextAvailableLabel: (type: ElementType, skipId?: string) => string;
+  addElement: (el: IGeoElement) => any;
   updateElement: (id: string, newParams: any) => void;
   moveElement: (id: string, delta: { x: number; y: number; z: number }) => void;
   removeElement: (id: string) => void;
   syncElement: (id: string) => void;
 }
+
+const recomputeDescendants = (rootId: string, elements: Map<string, IGeoElement>) => {
+  const visited = new Set<string>([rootId]);
+  const queue = [...(elements.get(rootId)?.children ?? [])];
+
+  while (queue.length) {
+    const childId = queue.shift()!;
+    if (visited.has(childId)) continue;
+    visited.add(childId);
+
+    const child = elements.get(childId);
+    if (!child) continue;
+
+    const result = evaluateGeoExpression(child.definition, elements);
+    if (!result.error && result.params) {
+      const updated = { ...child, params: result.params, parents: result.parentIds };
+      elements.set(childId, updated);
+      hitManager.unlink(childId, child.type);
+      hitManager.sync(childId, updated);
+    }
+    queue.push(...child.children);
+  }
+};
 
 export const useGeoStore = create<IGeoState>()((set, get) => ({
   elements: new Map<string, IGeoElement>(),
@@ -25,13 +48,13 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
     const { elements } = get();
     return elements.get(id)?.label;
   },
-  getNextAvailableLabel: (type: ElementType) => {
+  getNextAvailableLabel: (type: ElementType, skipId?: string) => {
     const { elements } = get();
     const existingElements = Array.from(elements.values()).filter(
       (el) => el !== null && el !== undefined,
     );
 
-    return getNextAvailableLabel(type, existingElements);
+    return getNextAvailableLabel(type, existingElements, skipId);
   },
   // --------------------------------------------------------------
   addElement: (el: IGeoElement) => {
@@ -39,26 +62,26 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
     set((state) => {
       const newElements = new Map(state.elements);
 
-      const result = evaluateGeoExpression(el.definition, newElements, get().getNextAvailableLabel);
-      if (!result) return state;
-
-      uiResult = {
-        ...result,
-        fullDisplay: formatDefinition(result.label, result.definition, result.isImplicit),
-      };
-
+      const result = evaluateGeoExpression(el.definition, newElements);
       const oldElement = newElements.get(el.id);
-      const newLabel = result.label || el.label;
+
+      const label =
+        result.label ||
+        oldElement?.label ||
+        (el.label && isValidLabel(el.label) ? el.label : '') ||
+        (result.definition && !result.error
+          ? getNextAvailableLabel(result.type, newElements.values(), el.id)
+          : '');
+
       const oldLabel = oldElement?.label;
 
-      if (oldElement && oldLabel && newLabel && oldLabel !== newLabel) {
+      if (oldElement && oldLabel && label && oldLabel !== label) {
         oldElement.children.forEach((childId) => {
           const child = newElements.get(childId);
           if (child) {
-            const updatedDefinition = renameLabel(child.definition, oldLabel, newLabel);
             newElements.set(childId, {
               ...child,
-              definition: updatedDefinition,
+              definition: renameLabel(child.definition, oldLabel, label),
             });
           }
         });
@@ -66,26 +89,51 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
 
       const finalEl: IGeoElement = {
         ...el,
-        label: result.label,
+        label,
         definition: result.definition,
-        type: result?.type || el.type,
-        subType: result?.subType || el.subType,
-        params: result?.params || el.params,
-        parents: result?.parentIds || [],
+        isImplicit: result.isImplicit,
+        expression: result.expression,
+        type: result.definition ? result.type : el.type,
+        subType: result.subType ?? el.subType,
+        // A mid-typing parse error must not blank a working element
+        params: result.params ?? (result.error ? (oldElement?.params ?? el.params) : null),
+        parents: result.parentIds,
+        children: oldElement?.children ?? el.children ?? [],
+      };
+
+      uiResult = {
+        ...result,
+        label,
+        fullDisplay: formatDefinition(label, result.definition, result.isImplicit),
       };
 
       hitManager.unlink(finalEl.id, el.type);
 
-      finalEl.parents.forEach((parentId) => {
+      (oldElement?.parents ?? []).forEach((parentId) => {
+        if (finalEl.parents.includes(parentId)) return;
         const parent = newElements.get(parentId);
         if (parent) {
-          if (!parent.children.includes(finalEl.id)) {
-            parent.children.push(finalEl.id);
-          }
+          newElements.set(parentId, {
+            ...parent,
+            children: parent.children.filter((cId) => cId !== finalEl.id),
+          });
         }
       });
+
+      finalEl.parents.forEach((parentId) => {
+        const parent = newElements.get(parentId);
+        if (parent && !parent.children.includes(finalEl.id)) {
+          newElements.set(parentId, {
+            ...parent,
+            children: [...parent.children, finalEl.id],
+          });
+        }
+      });
+
       newElements.set(finalEl.id, finalEl);
       hitManager.sync(finalEl.id, finalEl);
+
+      recomputeDescendants(finalEl.id, newElements);
       return { elements: newElements };
     });
     return uiResult;
@@ -114,18 +162,14 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
       el.children.forEach((childId) => {
         const child = newElements.get(childId);
         if (child) {
-          const result = evaluateGeoExpression(
-            child.definition,
-            newElements,
-            get().getNextAvailableLabel,
-          );
-          if (result) {
+          const result = evaluateGeoExpression(child.definition, newElements);
+          if (!result.error && result.params) {
             internalUpdate(childId, { params: result.params });
           }
         }
       });
     };
-    if (updates.definition && !updates.params) {
+    if (updates.definition !== undefined && !updates.params) {
       get().addElement({ ...elements.get(id), ...updates } as IGeoElement);
     } else {
       internalUpdate(id, updates);
@@ -144,13 +188,13 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
         const parentLabel = el.params.attachedTo;
         const parent = Array.from(elements.values()).find((e) => e.label === parentLabel);
         if (parent) {
-          const projectedPos = projectPointToElement(
-            { x: updatePointX, y: updatePointY, z: 0 },
-            parent.params,
-          );
-          get().updateElement(id, {
-            params: { ...projectedPos, z: 0, attachedTo: parentLabel },
-          });
+          // const projectedPos = projectPointToElement(
+          //   { x: updatePointX, y: updatePointY, z: 0 },
+          //   parent.params,
+          // );
+          // get().updateElement(id, {
+          //   params: { ...projectedPos, z: 0, attachedTo: parentLabel },
+          // });
           return;
         }
       }
@@ -182,6 +226,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
         const el = newElements.get(targetId);
         if (el) hitManager.unlink(targetId, el.type);
         el?.children.forEach((childId) => {
+          if (toDelete.has(childId)) return;
           toDelete.add(childId);
           collectChildren(childId);
         });
@@ -196,7 +241,10 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
             if (!toDelete.has(parentId)) {
               const parent = newElements.get(parentId);
               if (parent) {
-                parent.children = parent.children.filter((cId) => cId !== targetId);
+                newElements.set(parentId, {
+                  ...parent,
+                  children: parent.children.filter((cId) => cId !== targetId),
+                });
               }
             }
           });
@@ -213,19 +261,19 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
     const el = elements.get(id);
     if (!el) return;
 
+    const newElements = new Map(elements);
     // Re-calculate params based on current Expression and Pool
-    const result = evaluateGeoExpression(el.definition, elements, get().getNextAvailableLabel);
-    if (result) {
-      const updatedElement = {
+    const result = evaluateGeoExpression(el.definition, newElements);
+    if (!result.error) {
+      newElements.set(id, {
         ...el,
-        params: result.params,
+        params: result.params ?? el.params,
         parents: result.parentIds,
         type: result.type,
         subType: result.subType,
-      };
-      elements.set(id, updatedElement);
+      });
     }
-    el.children.forEach((childId) => get().syncElement(childId));
-    set({ elements: new Map(elements) });
+    recomputeDescendants(id, newElements);
+    set({ elements: newElements });
   },
 }));

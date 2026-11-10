@@ -9,7 +9,6 @@ export interface IRawQuadNode {
   y: number;
   size: number;
   children?: IRawQuadNode[];
-  compiledF?: any;
   segments?: [THREE.Vector3, THREE.Vector3][];
 }
 
@@ -19,7 +18,6 @@ export interface IRawOctreeNode {
   z: number;
   size: number;
   children?: IRawOctreeNode[];
-  compiledF?: any;
   segments?: [THREE.Vector3, THREE.Vector3][];
 }
 

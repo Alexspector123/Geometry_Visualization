@@ -1,8 +1,8 @@
 import { IViewportData } from '@/components/common/grid/Grid';
+import { compileExpression } from '@/core/solvers/compiledCache';
 import { IGeoElement } from '@/interface';
 import { useGeoStore } from '@/stores/geoStore';
 import { useToolStore } from '@/stores/toolStore';
-import { validateAndParseAST } from '@/util';
 import { Fragment } from 'react';
 import { ImplicitGraph } from '../canvas-page/graph-render/ImplicitGraph';
 import { CircleEntity } from './entity/CircleEntity';
@@ -20,10 +20,9 @@ export const GeometryRenderer = (props: {
   return (
     <group>
       {expressions.map((expr) => {
-        const checkExpression = validateAndParseAST(expr.definition);
-        if (!checkExpression) return null;
         const geoEl = elements.get(expr.id);
         if (!geoEl || !expr.isVisible) return null;
+        if (!compileExpression(geoEl.expression || geoEl.definition)) return null;
         const elKey = `${expr.id}-${geoEl.definition}`;
         switch (geoEl.type) {
           case 'POINT':

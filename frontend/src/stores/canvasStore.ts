@@ -1,3 +1,4 @@
+import { unregisterCompiled } from '@/core/solvers/compiledCache';
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
 import { IRawOctreeNode, IRawQuadNode } from '@/util';
 import { create } from 'zustand';
@@ -39,6 +40,7 @@ export const useCanvasStore = create<ICanvasState>()((set, get) => ({
   removeQuadtree: (id) =>
     set((state) => {
       hitManager.unlink(id, 'GRAPH');
+      unregisterCompiled(id);
 
       const newTrees = { ...state.quadtrees };
       delete newTrees[id];
@@ -56,6 +58,7 @@ export const useCanvasStore = create<ICanvasState>()((set, get) => ({
   removeOctree: (id) =>
     set((state) => {
       hitManager.unlink(id, 'GRAPH');
+      unregisterCompiled(id);
 
       const newTrees = { ...state.octrees };
       delete newTrees[id];
