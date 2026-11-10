@@ -1,17 +1,13 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useCanvasPalette } from './canvas-palette';
 
 const CELLS_X = 56;
-const AXIS = 'rgba(82, 82, 91, 0.55)'; // zinc-600
-const MINOR = 'rgba(39, 39, 42, 0.9)'; // zinc-800
-const MAJOR = 'rgba(63, 63, 70, 0.75)'; // zinc-700
-const CONTOUR = 'rgba(129, 140, 248, 0.9)'; // indigo-400
-const CONTOUR_SOFT = 'rgba(99, 102, 241, 0.35)'; // indigo-500
-const VERTEX = 'rgba(34, 211, 238, 0.8)'; // cyan-400
 
 export default function AnimatedGrid() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const paletteRef = useCanvasPalette();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -48,6 +44,7 @@ export default function AnimatedGrid() {
         raf = requestAnimationFrame(draw);
         return;
       }
+      const palette = paletteRef.current;
 
       const step = w / CELLS_X;
       const rows = Math.ceil(h / step);
@@ -61,7 +58,7 @@ export default function AnimatedGrid() {
       ctx.lineWidth = 1;
       for (let i = 0; i <= cols; i++) {
         const x = Math.round(i * step) + 0.5;
-        ctx.strokeStyle = i % 4 === 0 ? MAJOR : MINOR;
+        ctx.strokeStyle = i % 4 === 0 ? palette.major : palette.minor;
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, h);
@@ -69,7 +66,7 @@ export default function AnimatedGrid() {
       }
       for (let j = 0; j <= rows; j++) {
         const y = Math.round(j * step) + 0.5;
-        ctx.strokeStyle = j % 4 === 0 ? MAJOR : MINOR;
+        ctx.strokeStyle = j % 4 === 0 ? palette.major : palette.minor;
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(w, y);
@@ -79,7 +76,7 @@ export default function AnimatedGrid() {
       // Draw axes
       const cx = w / 2;
       const cy = h * 0.42;
-      ctx.strokeStyle = AXIS;
+      ctx.strokeStyle = palette.axis;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, Math.round(cy) + 0.5);
@@ -102,7 +99,7 @@ export default function AnimatedGrid() {
       // Marching squares: one segment per sign-changing cell
       ctx.lineJoin = 'round';
       for (let pass = 0; pass < 2; pass++) {
-        ctx.strokeStyle = pass === 0 ? CONTOUR_SOFT : CONTOUR;
+        ctx.strokeStyle = pass === 0 ? palette.contourSoft : palette.contour;
         ctx.lineWidth = pass === 0 ? 5 : 1.5;
         ctx.beginPath();
         for (let j = 0; j < rows; j++) {
@@ -145,7 +142,7 @@ export default function AnimatedGrid() {
               // Dual vertex marker at the cell centroid of the crossings
               if (pass === 1 && (i + j) % 3 === 0) {
                 ctx.save();
-                ctx.fillStyle = VERTEX;
+                ctx.fillStyle = palette.vertex;
                 ctx.fillRect((px[0] + px[1]) / 2 - 1, (py[0] + py[1]) / 2 - 1, 2, 2);
                 ctx.restore();
               }
@@ -164,7 +161,7 @@ export default function AnimatedGrid() {
       window.removeEventListener('resize', resize);
       cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [paletteRef]);
 
   return (
     <canvas
