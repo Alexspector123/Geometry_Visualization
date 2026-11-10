@@ -2,7 +2,8 @@
 
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
 import { createDefaultExpression } from '@/core/math/Expression';
-import { IGeoElement } from '@/interface';
+import { Dimension, IGeoElement } from '@/interface';
+import { useCanvasStore } from '@/stores/canvasStore';
 import { useGeoStore } from '@/stores/geoStore';
 import { debounce } from 'lodash';
 import { Plus } from 'lucide-react';
@@ -26,11 +27,19 @@ export const ExpressionBox = (props: IExpressionPanel) => {
   const { expressions, onChange } = props;
   const { addElement, removeElement, elements, updateElement } = useGeoStore();
   const [showSyntax, setShowSyntax] = useState(false);
+  const is3D = useCanvasStore((state) => state.is3D);
+  const mode: Dimension = is3D ? '3D' : '2D';
+
+  const visibleExpressions = useMemo(
+    () => expressions.filter((e) => (e.dimension ?? mode) === mode),
+    [expressions, mode],
+  );
+  const hiddenCount = expressions.length - visibleExpressions.length;
 
   const addExpression = useCallback(() => {
-    const newExpression = createDefaultExpression(expressions.length);
+    const newExpression = createDefaultExpression(expressions.length, mode);
     onChange([...expressions, newExpression]);
-  }, [expressions, onChange]);
+  }, [expressions, mode, onChange]);
 
   const debouncedSyncToStore = useMemo(
     () =>
@@ -90,7 +99,7 @@ export const ExpressionBox = (props: IExpressionPanel) => {
     <div className='flex h-full flex-col'>
       <ScrollArea className='min-h-0 flex-1'>
         <ul className='flex flex-col gap-1 p-2'>
-          {expressions.map((expression, index) => (
+          {visibleExpressions.map((expression, index) => (
             <li key={expression.id}>
               <ExpressionInput
                 expression={expression}
@@ -111,8 +120,13 @@ export const ExpressionBox = (props: IExpressionPanel) => {
             className='border-border text-muted-foreground flex w-full cursor-pointer items-center justify-center gap-2 rounded border border-dashed py-2 font-mono text-xs transition-colors hover:border-indigo-500/50 hover:bg-indigo-500/10 hover:text-indigo-700 dark:hover:text-indigo-300'
           >
             <Plus className='size-3.5' />
-            Add expression
+            Add {mode} expression
           </button>
+          {hiddenCount > 0 && (
+            <p className='text-muted-foreground/70 mt-2 px-1 font-mono text-[10px]'>
+              {hiddenCount} hidden in {is3D ? '2D' : '3D'}
+            </p>
+          )}
         </div>
 
         {/* Syntax reference */}

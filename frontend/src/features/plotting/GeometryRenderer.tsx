@@ -1,6 +1,7 @@
 import { IViewportData } from '@/components/common/grid/Grid';
 import { compileExpression } from '@/core/solvers/compiledCache';
-import { IGeoElement } from '@/interface';
+import { Dimension, IGeoElement } from '@/interface';
+import { useCanvasStore } from '@/stores/canvasStore';
 import { useGeoStore } from '@/stores/geoStore';
 import { useToolStore } from '@/stores/toolStore';
 import { Fragment } from 'react';
@@ -16,12 +17,16 @@ export const GeometryRenderer = (props: {
   const { expressions, viewportRef } = props;
   const { elements } = useGeoStore();
   const { selectedId } = useToolStore();
+  const is3D = useCanvasStore((state) => state.is3D);
+  const mode: Dimension = is3D ? '3D' : '2D';
 
   return (
     <group>
       {expressions.map((expr) => {
         const geoEl = elements.get(expr.id);
         if (!geoEl || !expr.isVisible) return null;
+
+        if ((geoEl.dimension ?? mode) !== mode) return null;
         if (!compileExpression(geoEl.expression || geoEl.definition)) return null;
         const elKey = `${expr.id}-${geoEl.definition}`;
         switch (geoEl.type) {

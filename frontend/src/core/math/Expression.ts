@@ -1,8 +1,9 @@
 import { GRAPH_COLORS } from '@/constants';
-import { IGeoElement } from '@/interface';
+import { Dimension, IGeoElement } from '@/interface';
 
-export function createDefaultExpression(index: number): IGeoElement {
+export function createDefaultExpression(index: number, dimension: Dimension): IGeoElement {
   return {
+    dimension,
     id: crypto.randomUUID(),
     label: '',
     definition: '',

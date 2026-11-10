@@ -4,6 +4,7 @@ import { IPoint } from './Point';
 
 type type = 'POINT' | 'LINE' | 'GRAPH' | 'CIRCLE' | 'OTHER' | 'VARIABLE' | 'ARRAY';
 export type subType = 'RAY' | 'VECTOR' | 'PARALLEL';
+export type Dimension = '2D' | '3D';
 
 export interface IGeoElement {
   id: string;
@@ -13,6 +14,7 @@ export interface IGeoElement {
   expression?: string;
   type: type;
   subType?: subType;
+  dimension?: Dimension;
   color: string;
   isVisible: boolean;
   params: IPoint | ILine | ICircle | any;
