@@ -35,7 +35,6 @@ export const Grid3D = ({
   const stepKeyRef = useRef<string>('');
   const contentGroupRef = useRef<THREE.Group>(null);
 
-  // State quản lý bước lưới
   const [gridStepLocal, setGridStepLocal] = useState({ primary: 1, secondary: 0.2 });
 
   const axisMeshRefs = useMemo(

@@ -59,7 +59,7 @@ export function FeaturesSection() {
       <SectionHeader
         index='04'
         label='Capabilities'
-        title='An instrument set, not a toy'
+        title='Feature set'
         description='Everything below runs client-side. No server round trip sits between an edit and the rendered object.'
       />
 

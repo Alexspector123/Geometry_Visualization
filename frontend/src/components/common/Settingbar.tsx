@@ -17,7 +17,7 @@ export function Settingbar() {
 
   return (
     <header className='border-border bg-background/85 sticky top-0 z-50 w-full border-b backdrop-blur-xl'>
-      <div className='mx-auto flex min-h-12 max-w-screen-2xl flex-wrap items-center justify-between gap-2 px-3 py-1.5 lg:px-6'>
+      <div className='mx-auto flex min-h-12 max-w-screen-2xl flex-wrap items-center justify-between gap-2 px-3 py-1.5'>
         {/* Identity + document */}
         <div className='flex min-w-0 items-center gap-3'>
           <Link href='/' className='flex items-center gap-2.5' aria-label='Back to home'>
