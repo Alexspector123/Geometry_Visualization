@@ -1,14 +1,14 @@
+import { MonoChip, Section, SectionHeader } from '@/components/landing';
 import { Box, Brain, LineChart, Shapes, Share2, Zap, type LucideIcon } from 'lucide-react';
-import { MonoChip, Section, SectionHeader } from './landing-primitives';
 
-interface Capability {
+export interface ICapability {
   icon: LucideIcon;
   title: string;
   description: string;
   metric: string;
 }
 
-const capabilities: Capability[] = [
+const capabilities: ICapability[] = [
   {
     icon: LineChart,
     title: 'Interactive 2D graphing',

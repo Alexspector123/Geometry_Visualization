@@ -1,6 +1,7 @@
 'use client';
 
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
+import { ScrollArea } from '@/components/ui';
 import { createDefaultExpression } from '@/core/math/Expression';
 import { Dimension, IGeoElement } from '@/interface';
 import { useCanvasStore } from '@/stores/canvasStore';
@@ -8,7 +9,6 @@ import { useGeoStore } from '@/stores/geoStore';
 import { debounce } from 'lodash';
 import { Plus } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollArea } from '../../components/ui';
 
 const SYNTAX_REFERENCE = [
   { token: '+ - * /', meaning: 'arithmetic' },

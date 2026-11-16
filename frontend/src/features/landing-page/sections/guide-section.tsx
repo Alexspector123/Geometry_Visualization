@@ -1,10 +1,10 @@
 'use client';
 
+import { Formula, MonoChip, Section, SectionHeader } from '@/components/landing';
+import PipelineDemo from '@/components/landing/pipeline-demo';
 import { cn } from '@/lib/utils';
 import { Binary, Boxes, Orbit, PenLine, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Formula, MonoChip, Section, SectionHeader } from './landing-primitives';
-import PipelineDemo from './pipeline-demo';
 
 interface Step {
   id: string;
@@ -13,7 +13,6 @@ interface Step {
   summary: string;
   detail: string;
   formula: string;
-  stats: { label: string; value: string }[];
 }
 
 const steps: Step[] = [
@@ -25,10 +24,6 @@ const steps: Step[] = [
     detail:
       'The expression is tokenised and lowered to a flat bytecode program. Evaluation uses fixed stack arrays, so no allocation happens on the hot path and the same program serves both scalar and interval evaluation.',
     formula: 'F(x, y, z) = x^4 + y^4 - 2.2*(x^2 + y^2) + 1.1',
-    stats: [
-      { label: 'parse', value: '< 1 ms' },
-      { label: 'ops', value: '14' },
-    ],
   },
   {
     id: '02',
@@ -38,10 +33,6 @@ const steps: Step[] = [
     detail:
       'Each octree cell is evaluated over intervals. If the resulting bound does not straddle zero, the cell cannot contain a root and the whole subtree is dropped. Only the surviving band near the surface is ever subdivided.',
     formula: '0 ∉ [F_lo, F_hi]  ⇒  prune subtree',
-    stats: [
-      { label: 'depth', value: '7' },
-      { label: 'pruned', value: '96.4%' },
-    ],
   },
   {
     id: '03',
@@ -51,7 +42,6 @@ const steps: Step[] = [
     detail:
       'Edge roots are refined by bisection, normals come from dual numbers, and each cell solves a quadratic error function to place its vertex. Positions derive from integer grid indices, which is what makes seam vertices bit-identical across chunks.',
     formula: 'min Σ (nᵢ · (v − pᵢ))²   subject to cell clamping',
-    stats: [{ label: 'seams', value: 'watertight' }],
   },
   {
     id: '04',
@@ -61,10 +51,6 @@ const steps: Step[] = [
     detail:
       'The worker emits meshed chunks as transferable buffers. Pooled, grow-only geometries are updated in place inside the render loop, so a large surface appears progressively instead of stalling the GPU.',
     formula: 'chunk → transfer → setDrawRange → frame',
-    stats: [
-      { label: 'thread', value: 'worker' },
-      { label: 'copies', value: '1 / chunk' },
-    ],
   },
 ];
 
@@ -171,13 +157,6 @@ export function HowItWorksSection() {
               <span className='text-muted-foreground font-mono text-[11px] tracking-wide'>
                 stage {current.id} · viewport
               </span>
-              <div className='flex items-center gap-1.5'>
-                {current.stats.map((s) => (
-                  <MonoChip key={s.label}>
-                    {s.label} {s.value}
-                  </MonoChip>
-                ))}
-              </div>
             </div>
             <div className='aspect-4/3 w-full'>
               <PipelineDemo step={active} />

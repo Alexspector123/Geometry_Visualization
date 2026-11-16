@@ -1,5 +1,6 @@
 import { Navbar } from '@/components/common';
 import ScrollReveal from '@/components/common/ScrollReveal';
+import PageTransition from '@/components/page/PageTransition';
 import {
   CallToActionSection,
   FeaturesSection,
@@ -8,8 +9,7 @@ import {
   HowItWorksSection,
   InputModalitiesSection,
   PresetGallery,
-} from '@/components/landing';
-import PageTransition from '@/components/page/PageTransition';
+} from './sections';
 
 export default function TeamPage() {
   return (

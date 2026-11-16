@@ -1,11 +1,9 @@
 'use client';
 
-import { ArrowUpRight, Check, Copy } from 'lucide-react';
-import Link from 'next/link';
+import { GalleryBox, Section, SectionHeader } from '@/components/landing';
 import { useState } from 'react';
-import { MonoChip, Section, SectionHeader } from './landing-primitives';
 
-interface Preset {
+export interface IPreset {
   name: string;
   expression: string;
   kind: string;
@@ -13,7 +11,7 @@ interface Preset {
   note: string;
 }
 
-const presets: Preset[] = [
+const presets: IPreset[] = [
   {
     name: 'Sphere',
     expression: 'x^2 + y^2 + z^2 - 4',
@@ -80,7 +78,7 @@ function workspaceHref(expr: string) {
 export function PresetGallery() {
   const [copied, setCopied] = useState<string | null>(null);
 
-  const copy = async (preset: Preset) => {
+  const copy = async (preset: IPreset) => {
     try {
       await navigator.clipboard.writeText(preset.expression);
       setCopied(preset.name);
@@ -102,49 +100,7 @@ export function PresetGallery() {
       <ul className='border-border bg-border grid gap-px overflow-hidden rounded border sm:grid-cols-2 lg:grid-cols-4'>
         {presets.map((preset) => (
           <li key={preset.name} className='group bg-background relative flex flex-col p-5'>
-            <div className='flex items-start justify-between gap-2'>
-              <h3 className='text-foreground text-sm font-semibold tracking-tight'>
-                {preset.name}
-              </h3>
-              <button
-                type='button'
-                onClick={() => copy(preset)}
-                aria-label={`Copy the definition of ${preset.name}`}
-                className='border-border text-muted-foreground hover:border-foreground/25 hover:text-foreground shrink-0 cursor-pointer rounded border p-1 transition-colors'
-              >
-                {copied === preset.name ? (
-                  <Check className='size-3 text-emerald-600 dark:text-emerald-400' />
-                ) : (
-                  <Copy className='size-3' />
-                )}
-              </button>
-            </div>
-
-            <p className='text-muted-foreground/70 mt-1 font-mono text-[10px] tracking-[0.12em] uppercase'>
-              {preset.kind}
-            </p>
-
-            <code className='border-border/60 bg-muted/30 mt-4 block overflow-x-auto rounded border px-2.5 py-2 font-mono text-[11px] leading-relaxed whitespace-nowrap text-indigo-600 dark:text-indigo-300/90'>
-              {preset.expression} = 0
-            </code>
-
-            <p className='text-muted-foreground mt-3 flex-1 text-xs leading-relaxed'>
-              {preset.note}
-            </p>
-
-            <div className='mt-4 flex flex-wrap items-center gap-1.5'>
-              {preset.tags.map((tag) => (
-                <MonoChip key={tag}>{tag}</MonoChip>
-              ))}
-            </div>
-
-            <Link
-              href={workspaceHref(preset.expression)}
-              className='text-muted-foreground mt-4 inline-flex items-center gap-1.5 font-mono text-[11px] transition-colors group-hover:text-indigo-700 dark:group-hover:text-indigo-300'
-            >
-              Open in workspace
-              <ArrowUpRight className='size-3' />
-            </Link>
+            <GalleryBox {...preset} copied={copied} copy={copy} workspaceHref={workspaceHref} />
           </li>
         ))}
       </ul>

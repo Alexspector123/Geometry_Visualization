@@ -1,6 +1,6 @@
+import { MonoChip, Section, SectionLabel, TechnicalGrid } from '@/components/landing';
 import { ArrowRight, BookOpen, FileCode2, Library, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { MonoChip, Section, SectionLabel, TechnicalGrid } from './landing-primitives';
 
 interface Artifact {
   icon: LucideIcon;

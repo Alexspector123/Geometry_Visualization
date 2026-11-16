@@ -2,9 +2,9 @@ import { InteractiveGraph } from '@/components/common';
 import { CustomGrid, IGridStatus, IViewportData } from '@/components/common/grid/Grid';
 import { useScenePalette } from '@/components/common/grid/scene-palette';
 import { GeometryRenderer } from '@/features/plotting/GeometryRenderer';
+import { SceneController } from '@/features/plotting/ScreenController';
 import { IGeoElement } from '@/interface';
 import { Canvas } from '@react-three/fiber';
-import { SceneController } from '../../features/plotting/ScreenController';
 
 export const GraphCanvas = (props: {
   expressions: IGeoElement[];

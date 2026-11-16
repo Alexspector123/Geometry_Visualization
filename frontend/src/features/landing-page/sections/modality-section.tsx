@@ -1,9 +1,9 @@
 'use client';
 
+import { MonoChip, Section, SectionHeader } from '@/components/landing';
 import { cn } from '@/lib/utils';
 import { Compass, Keyboard, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Formula, MonoChip, Section, SectionHeader } from './landing-primitives';
 
 interface Modality {
   id: 'symbolic' | 'constructive';
@@ -15,6 +15,12 @@ interface Modality {
   affordances: string[];
   accent: string;
 }
+
+const metrics = [
+  { label: 'Solver', value: 'Rust / Wasm' },
+  { label: 'Topology', value: 'Dual contouring + QEF' },
+  { label: 'Pruning', value: 'Interval arithmetic' },
+];
 
 const modalities: Modality[] = [
   {
@@ -66,6 +72,18 @@ export function InputModalitiesSection() {
         description='The same object can be declared algebraically or built by hand. Both paths converge on the identical solver, and either representation can be edited after the fact.'
       />
 
+      <div className='mb-6 max-w-full sm:max-w-1/2'>
+        <dl className='border-border bg-border hidden w-full grid-cols-2 gap-px overflow-hidden rounded border lg:grid lg:grid-cols-3'>
+          {metrics.map((m) => (
+            <div key={m.label} className='bg-background/90 flex flex-col gap-1 px-3 py-3'>
+              <dt className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.16em] uppercase'>
+                {m.label}
+              </dt>
+              <dd className='text-foreground/90 font-mono text-[11px] leading-snug'>{m.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
       <div className='grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-8'>
         {/* Selector */}
         <div className='flex flex-col gap-4'>
@@ -155,14 +173,6 @@ export function InputModalitiesSection() {
               </li>
             ))}
           </ol>
-
-          <div className='border-border border-t p-4'>
-            <Formula>
-              {current.id === 'symbolic'
-                ? 'S = { p ∈ R³ : F(p) = 0 }      // declared'
-                : 'S = { p ∈ R³ : F(p) = 0 }      // inferred'}
-            </Formula>
-          </div>
         </div>
       </div>
     </Section>
