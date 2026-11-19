@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/nextjs';
 import { Menu, Sigma, X } from 'lucide-react';
@@ -36,7 +37,7 @@ export function Navbar() {
                 href={item.href}
                 aria-current={pathname === item.href ? 'page' : undefined}
                 className={cn(
-                  'rounded px-3 py-1.5 font-mono text-xs tracking-wide transition-colors',
+                  'rounded px-3 py-1.5 font-mono text-xs tracking-wide transition-all duration-300 ease-out hover:-translate-y-0.5',
                   pathname === item.href
                     ? 'bg-muted/60 text-foreground'
                     : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground',
@@ -53,35 +54,28 @@ export function Navbar() {
 
           <Show when='signed-out'>
             <SignInButton>
-              <button
-                type='button'
-                className='text-muted-foreground hover:text-foreground cursor-pointer rounded px-3 py-1.5 font-mono text-xs transition-colors'
-              >
+              <Button className='hover: cursor-pointer rounded px-3 py-1.5 font-mono text-xs transition-all duration-500 ease-out hover:bg-slate-400'>
                 Login
-              </button>
+              </Button>
             </SignInButton>
             <SignUpButton>
-              <button
-                type='button'
-                className='hidden cursor-pointer rounded border border-indigo-500/40 bg-indigo-500/10 px-3 py-1.5 font-mono text-xs text-indigo-700 transition-colors hover:bg-indigo-500/20 sm:inline-flex dark:text-indigo-300'
-              >
+              <Button className='hidden cursor-pointer rounded border border-indigo-500/40 bg-indigo-500/10 px-3 py-1.5 font-mono text-xs text-indigo-700 transition-all duration-500 ease-out hover:bg-indigo-500/40 sm:inline-flex dark:text-indigo-300'>
                 Sign up
-              </button>
+              </Button>
             </SignUpButton>
           </Show>
           <Show when='signed-in'>
             <UserButton />
           </Show>
 
-          <button
-            type='button'
+          <Button
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? 'Close navigation' : 'Open navigation'}
+            className='border-border text-muted-foreground flex size-8 cursor-pointer items-center justify-center rounded border transition-transform duration-300 ease-out hover:scale-110 md:hidden'
             aria-expanded={open}
-            className='border-border text-muted-foreground flex size-8 cursor-pointer items-center justify-center rounded border md:hidden'
           >
             {open ? <X className='size-4' /> : <Menu className='size-4' />}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -98,7 +92,7 @@ export function Navbar() {
                 onClick={() => setOpen(false)}
                 aria-current={pathname === item.href ? 'page' : undefined}
                 className={cn(
-                  'border-border/60 block border-b py-3 font-mono text-xs tracking-wide last:border-b-0',
+                  'border-border/60 hover:text-foreground block border-b py-3 font-mono text-xs tracking-wide transition-all duration-300 ease-out last:border-b-0 hover:translate-x-1',
                   pathname === item.href ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >

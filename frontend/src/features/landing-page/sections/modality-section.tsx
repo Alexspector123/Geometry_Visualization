@@ -2,6 +2,7 @@
 
 import { MonoChip, Section, SectionHeader } from '@/components/landing';
 import { cn } from '@/lib/utils';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Compass, Keyboard, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 
@@ -72,18 +73,6 @@ export function InputModalitiesSection() {
         description='The same object can be declared algebraically or built by hand. Both paths converge on the identical solver, and either representation can be edited after the fact.'
       />
 
-      <div className='mb-6 max-w-full sm:max-w-1/2'>
-        <dl className='border-border bg-border hidden w-full grid-cols-2 gap-px overflow-hidden rounded border lg:grid lg:grid-cols-3'>
-          {metrics.map((m) => (
-            <div key={m.label} className='bg-background/90 flex flex-col gap-1 px-3 py-3'>
-              <dt className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.16em] uppercase'>
-                {m.label}
-              </dt>
-              <dd className='text-foreground/90 font-mono text-[11px] leading-snug'>{m.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
       <div className='grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-8'>
         {/* Selector */}
         <div className='flex flex-col gap-4'>
@@ -96,13 +85,20 @@ export function InputModalitiesSection() {
                 onClick={() => setActive(m.id)}
                 aria-pressed={isActive}
                 className={cn(
-                  'cursor-pointer rounded border p-5 text-left transition-colors',
+                  'relative cursor-pointer rounded border p-5 text-left transition-colors',
                   isActive
-                    ? 'border-foreground/25 bg-muted/60'
+                    ? 'border-transparent'
                     : 'border-border bg-background hover:border-foreground/20 hover:bg-muted/30',
                 )}
               >
-                <div className='flex items-start gap-4'>
+                {isActive && (
+                  <motion.div
+                    layoutId='modality-highlight'
+                    className='border-foreground/25 bg-muted/60 absolute inset-0 rounded border'
+                    transition={{ type: 'spring', bounce: 0.15, duration: 0.45 }}
+                  />
+                )}
+                <div className='relative z-10 flex items-start gap-4'>
                   <span
                     className={cn(
                       'flex size-10 shrink-0 items-center justify-center rounded border',
@@ -150,7 +146,7 @@ export function InputModalitiesSection() {
         </div>
 
         {/* Trace panel */}
-        <div className='border-border bg-background flex flex-col rounded border'>
+        <div className='border-border bg-background flex flex-col overflow-hidden rounded border'>
           <div className='border-border flex items-center justify-between border-b px-4 py-2.5'>
             <span className='text-muted-foreground font-mono text-[11px] tracking-wide'>
               {current.id === 'symbolic' ? 'parse → prune → mesh' : 'construct → constrain → infer'}
@@ -158,22 +154,44 @@ export function InputModalitiesSection() {
             <MonoChip>{current.id}</MonoChip>
           </div>
 
-          <ol className='divide-border/60 flex-1 divide-y'>
-            {current.trace.map((row, i) => (
-              <li key={row.label} className='flex items-baseline gap-4 px-4 py-3'>
-                <span className='text-muted-foreground/50 w-8 shrink-0 font-mono text-[10px]'>
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <span className='text-muted-foreground w-20 shrink-0 font-mono text-[10px] tracking-[0.14em] uppercase'>
-                  {row.label}
-                </span>
-                <span className='text-foreground/90 min-w-0 flex-1 font-mono text-[11px] leading-relaxed wrap-break-word'>
-                  {row.value}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <AnimatePresence mode='wait'>
+            <motion.ol
+              key={current.id}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className='divide-border/60 flex-1 divide-y'
+            >
+              {current.trace.map((row, i) => (
+                <li key={row.label} className='flex items-baseline gap-4 px-4 py-3'>
+                  <span className='text-muted-foreground/50 w-8 shrink-0 font-mono text-[10px]'>
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className='text-muted-foreground w-20 shrink-0 font-mono text-[10px] tracking-[0.14em] uppercase'>
+                    {row.label}
+                  </span>
+                  <span className='text-foreground/90 min-w-0 flex-1 font-mono text-[11px] leading-relaxed wrap-break-word'>
+                    {row.value}
+                  </span>
+                </li>
+              ))}
+            </motion.ol>
+          </AnimatePresence>
         </div>
+      </div>
+
+      <div className='mt-6 max-w-full sm:max-w-1/2'>
+        <dl className='border-border bg-border hidden w-full grid-cols-2 gap-px overflow-hidden rounded border lg:grid lg:grid-cols-3'>
+          {metrics.map((m) => (
+            <div key={m.label} className='bg-background/90 flex flex-col gap-1 px-3 py-3'>
+              <dt className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.16em] uppercase'>
+                {m.label}
+              </dt>
+              <dd className='text-foreground/90 font-mono text-[11px] leading-snug'>{m.value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </Section>
   );

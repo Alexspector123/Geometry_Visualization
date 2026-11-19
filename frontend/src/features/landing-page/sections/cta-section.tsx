@@ -59,14 +59,14 @@ export function CallToActionSection() {
             <div className='mt-8 flex flex-wrap items-center gap-3'>
               <Link
                 href='/workspace'
-                className='group inline-flex h-11 items-center gap-2 rounded border border-indigo-500/50 bg-indigo-500/15 px-6 font-mono text-sm text-indigo-700 transition-colors hover:bg-indigo-500/25 dark:text-indigo-200'
+                className='group inline-flex h-11 items-center gap-2 rounded border border-indigo-500/50 bg-indigo-500/15 px-6 font-mono text-sm text-indigo-700 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-indigo-500/25 dark:text-indigo-200'
               >
                 Start graphing
                 <ArrowRight className='size-4 transition-transform group-hover:translate-x-0.5' />
               </Link>
               <a
                 href='#presets'
-                className='border-border bg-background text-foreground/90 hover:border-foreground/25 hover:text-foreground inline-flex h-11 items-center gap-2 rounded border px-6 font-mono text-sm transition-colors'
+                className='border-border bg-background text-foreground/90 hover:border-foreground/25 hover:text-foreground inline-flex h-11 items-center gap-2 rounded border px-6 font-mono text-sm transition-all duration-300 ease-out hover:-translate-y-0.5'
               >
                 Start from a preset
               </a>

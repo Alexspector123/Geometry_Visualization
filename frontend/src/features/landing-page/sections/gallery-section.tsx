@@ -235,7 +235,7 @@ export function PresetGallery() {
           <div className='border-border bg-background overflow-hidden rounded border'>
             <div className='border-border flex items-center justify-between border-b px-4 py-2.5'>
               <span className='text-muted-foreground font-mono text-[11px] tracking-wide'>
-                {current.name} · {current.kind}
+                {current.name}
               </span>
             </div>
             <div className='aspect-4/3 w-full'>

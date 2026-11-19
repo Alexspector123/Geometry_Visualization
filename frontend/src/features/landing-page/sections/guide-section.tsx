@@ -3,6 +3,7 @@
 import { Formula, MonoChip, Section, SectionHeader } from '@/components/landing';
 import PipelineDemo from '@/components/landing/pipeline-demo';
 import { cn } from '@/lib/utils';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Binary, Boxes, Orbit, PenLine, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -93,15 +94,22 @@ export function HowItWorksSection() {
                   onClick={() => setActive(index)}
                   aria-current={isActive ? 'step' : undefined}
                   className={cn(
-                    'flex w-full cursor-pointer gap-4 rounded border p-4 text-left transition-colors',
+                    'relative flex w-full cursor-pointer gap-4 rounded border p-4 text-left transition-colors',
                     isActive
-                      ? 'border-foreground/25 bg-muted/60'
+                      ? 'border-transparent'
                       : 'border-border bg-background hover:border-foreground/20 hover:bg-muted/30',
                   )}
                 >
+                  {isActive && (
+                    <motion.div
+                      layoutId='guide-highlight'
+                      className='border-foreground/25 bg-muted/60 absolute inset-0 rounded border'
+                      transition={{ type: 'spring', bounce: 0.15, duration: 0.45 }}
+                    />
+                  )}
                   <span
                     className={cn(
-                      'flex size-10 shrink-0 items-center justify-center rounded border',
+                      'relative z-10 flex size-10 shrink-0 items-center justify-center rounded border',
                       isActive
                         ? 'border-indigo-500/40 bg-indigo-500/10'
                         : 'border-border bg-muted/50',
@@ -115,7 +123,7 @@ export function HowItWorksSection() {
                     />
                   </span>
 
-                  <div className='min-w-0 flex-1'>
+                  <div className='relative z-10 min-w-0 flex-1'>
                     <div className='flex items-center gap-2'>
                       <span className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.18em]'>
                         STEP {step.id}
@@ -138,11 +146,19 @@ export function HowItWorksSection() {
                       {step.summary}
                     </p>
 
-                    {isActive && (
-                      <p className='border-border text-muted-foreground mt-3 border-t pt-3 text-xs leading-relaxed'>
-                        {step.detail}
-                      </p>
-                    )}
+                    <AnimatePresence initial={false}>
+                      {isActive && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -4 }}
+                          transition={{ duration: 0.2, ease: 'easeOut' }}
+                          className='border-border text-muted-foreground mt-3 border-t pt-3 text-xs leading-relaxed'
+                        >
+                          {step.detail}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
                   </div>
                 </button>
               </li>
@@ -163,7 +179,17 @@ export function HowItWorksSection() {
             </div>
           </div>
 
-          <Formula>{current.formula}</Formula>
+          <AnimatePresence mode='wait'>
+            <motion.div
+              key={current.id}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+            >
+              <Formula>{current.formula}</Formula>
+            </motion.div>
+          </AnimatePresence>
 
           <div className='flex items-center gap-2' role='tablist' aria-label='Pipeline stages'>
             {steps.map((step, index) => (

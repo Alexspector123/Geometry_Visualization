@@ -24,7 +24,7 @@ export default function ThemeButton() {
       type='button'
       onClick={() => setTheme(isLight ? 'dark' : 'light')}
       aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
-      className='border-border text-muted-foreground hover:text-foreground hover:border-foreground/25 flex size-8 cursor-pointer items-center justify-center rounded border transition-colors'
+      className='border-border text-muted-foreground hover:text-foreground hover:border-foreground/25 flex size-8 cursor-pointer items-center justify-center rounded border transition-all duration-300 ease-out'
     >
       {isLight ? <Moon className='size-4' /> : <Sun className='size-4' />}
     </button>

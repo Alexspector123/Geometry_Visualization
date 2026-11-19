@@ -36,7 +36,7 @@ export function HeroSection() {
             <Button
               asChild
               size='lg'
-              className='group h-11 gap-2 rounded border-indigo-500/50 bg-indigo-500/15 px-6 font-mono text-sm text-indigo-700 transition-colors duration-500 ease-in-out hover:bg-indigo-500/25 dark:text-indigo-200'
+              className='group h-11 gap-2 rounded border-indigo-500/50 bg-indigo-500/15 px-6 font-mono text-sm text-indigo-700 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-indigo-500/25 dark:text-indigo-200'
             >
               <Link href='/workspace'>
                 Launch workspace
@@ -47,7 +47,7 @@ export function HeroSection() {
               asChild
               variant='outline'
               size='lg'
-              className='bg-muted/50 hover:border-foreground/25 h-11 gap-2 rounded px-6 font-mono text-sm shadow-none'
+              className='bg-muted/50 hover:border-foreground/25 h-11 gap-2 rounded px-6 font-mono text-sm shadow-none transition-all duration-300 ease-out hover:-translate-y-0.5'
             >
               <a href='#presets'>Browse presets</a>
             </Button>
