@@ -1,6 +1,25 @@
 /* tslint:disable */
 /* eslint-disable */
 
+export class WasmContourer {
+    free(): void;
+    [Symbol.dispose](): void;
+    leaf_count(): number;
+    leaves_ptr(): number;
+    constructor(expression: string);
+    segment_count(): number;
+    segments_ptr(): number;
+    /**
+     * Throws if `depth` exceeds `MAX_DEPTH`.
+     */
+    set_grid(min_x: number, min_y: number, size: number, depth: number): void;
+    /**
+     * Traces the whole grid and returns the segment count (0 = no contour).
+     */
+    solve(max_segments: number): number;
+    truncated(): boolean;
+}
+
 export class WasmEvaluator {
     free(): void;
     [Symbol.dispose](): void;
@@ -21,7 +40,7 @@ export class WasmMesher {
     /**
      * Throws if `depth` exceeds `MAX_DEPTH`.
      */
-    set_grid(min_x: number, min_y: number, min_z: number, size: number, depth: number): void;
+    set_grid(x: number, y: number, z: number, size: number, depth: number): void;
     /**
      * Meshes cells [x0, x0 + span)^3 and returns the index count (0 = no surface).
      */
@@ -38,10 +57,19 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly __wbg_wasmcontourer_free: (a: number, b: number) => void;
     readonly __wbg_wasmevaluator_free: (a: number, b: number) => void;
     readonly __wbg_wasmmesher_free: (a: number, b: number) => void;
     readonly check_system_ready: () => number;
     readonly main_js: () => void;
+    readonly wasmcontourer_leaf_count: (a: number) => number;
+    readonly wasmcontourer_leaves_ptr: (a: number) => number;
+    readonly wasmcontourer_new: (a: number, b: number) => [number, number, number];
+    readonly wasmcontourer_segment_count: (a: number) => number;
+    readonly wasmcontourer_segments_ptr: (a: number) => number;
+    readonly wasmcontourer_set_grid: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+    readonly wasmcontourer_solve: (a: number, b: number) => number;
+    readonly wasmcontourer_truncated: (a: number) => number;
     readonly wasmevaluator_eval_interval: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
     readonly wasmevaluator_eval_point: (a: number, b: number, c: number, d: number) => number;
     readonly wasmevaluator_get_interval_result: (a: number) => number;

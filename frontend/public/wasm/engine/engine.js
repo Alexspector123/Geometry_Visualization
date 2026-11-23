@@ -1,5 +1,90 @@
 /* @ts-self-types="./engine.d.ts" */
 
+export class WasmContourer {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        WasmContourerFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_wasmcontourer_free(ptr, 0);
+    }
+    /**
+     * @returns {number}
+     */
+    leaf_count() {
+        const ret = wasm.wasmcontourer_leaf_count(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    leaves_ptr() {
+        const ret = wasm.wasmcontourer_leaves_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @param {string} expression
+     */
+    constructor(expression) {
+        const ptr0 = passStringToWasm0(expression, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.wasmcontourer_new(ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        this.__wbg_ptr = ret[0];
+        WasmContourerFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * @returns {number}
+     */
+    segment_count() {
+        const ret = wasm.wasmcontourer_segment_count(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    segments_ptr() {
+        const ret = wasm.wasmcontourer_segments_ptr(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Throws if `depth` exceeds `MAX_DEPTH`.
+     * @param {number} min_x
+     * @param {number} min_y
+     * @param {number} size
+     * @param {number} depth
+     */
+    set_grid(min_x, min_y, size, depth) {
+        const ret = wasm.wasmcontourer_set_grid(this.__wbg_ptr, min_x, min_y, size, depth);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Traces the whole grid and returns the segment count (0 = no contour).
+     * @param {number} max_segments
+     * @returns {number}
+     */
+    solve(max_segments) {
+        const ret = wasm.wasmcontourer_solve(this.__wbg_ptr, max_segments);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {boolean}
+     */
+    truncated() {
+        const ret = wasm.wasmcontourer_truncated(this.__wbg_ptr);
+        return ret !== 0;
+    }
+}
+if (Symbol.dispose) WasmContourer.prototype[Symbol.dispose] = WasmContourer.prototype.free;
+
 export class WasmEvaluator {
     __destroy_into_raw() {
         const ptr = this.__wbg_ptr;
@@ -111,14 +196,14 @@ export class WasmMesher {
     }
     /**
      * Throws if `depth` exceeds `MAX_DEPTH`.
-     * @param {number} min_x
-     * @param {number} min_y
-     * @param {number} min_z
+     * @param {number} x
+     * @param {number} y
+     * @param {number} z
      * @param {number} size
      * @param {number} depth
      */
-    set_grid(min_x, min_y, min_z, size, depth) {
-        const ret = wasm.wasmmesher_set_grid(this.__wbg_ptr, min_x, min_y, min_z, size, depth);
+    set_grid(x, y, z, size, depth) {
+        const ret = wasm.wasmmesher_set_grid(this.__wbg_ptr, x, y, z, size, depth);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -213,6 +298,9 @@ function __wbg_get_imports() {
     };
 }
 
+const WasmContourerFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_wasmcontourer_free(ptr, 1));
 const WasmEvaluatorFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_wasmevaluator_free(ptr, 1));

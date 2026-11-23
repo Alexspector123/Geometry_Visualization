@@ -320,7 +320,14 @@ mod tests {
     #[test]
     fn missing_operand_is_rejected() {
         assert_eq!(engine("x +").err(), Some(ParseError::StackUnderflow));
-        assert_eq!(engine("-x").err(), Some(ParseError::StackUnderflow));
+        assert_eq!(engine("sin").err(), Some(ParseError::StackUnderflow));
+    }
+
+    #[test]
+    fn unary_minus_is_accepted() {
+        assert_eq!(parse_expression("-x").unwrap(), vec![Op::VarX, Op::Neg]);
+        assert!(engine("-x").is_ok());
+        assert_eq!(engine("-x").unwrap().eval_f64(3.0, 0.0, 0.0), -3.0);
     }
 
     #[test]
