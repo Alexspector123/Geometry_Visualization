@@ -1,54 +1,80 @@
-import { customMath } from '@/util/math';
-import * as THREE from 'three';
-import { Meshing } from '../algorithms/Meshing';
-import { QuadNode } from '../algorithms/Quadtree';
+import { WasmContourer } from '../../../public/wasm/engine/engine';
+import { getWasmMemory } from './wasmMemory';
+
+const FLOATS_PER_SEGMENT = 4;
+const FLOATS_PER_LEAF = 3;
+
+// Leaf size a cell displays on screen. The quadtree subdivision stops when cell reaches 2 pixels (node.size * zoom < 2)
+const TARGET_LEAF_PIXELS = 2;
+const MIN_TARGET_DEPTH = 4;
+
+const MAX_TARGET_DEPTH = 14;
+// Hard cap per job (~3MB of segment data)
+const MAX_SEGMENTS = 200_000;
+
+export interface Bounds2D {
+  minX: number;
+  minY: number;
+  initialSize: number;
+}
+
+export interface ContourResult {
+  segments: Float32Array;
+  leaves: Float32Array;
+  truncated: boolean;
+}
+
+const EMPTY_RESULT: ContourResult = {
+  segments: new Float32Array(0),
+  leaves: new Float32Array(0),
+  truncated: false,
+};
+
+// Ensure the quadtree could divide coresponding depth based on zoom screen
+export const depthForZoom = (size: number, zoom: number): number => {
+  if (!(size > 0) || !(zoom > 0)) return MIN_TARGET_DEPTH;
+  const depth = Math.round(Math.log2((size * zoom) / TARGET_LEAF_PIXELS));
+  return Math.min(MAX_TARGET_DEPTH, Math.max(MIN_TARGET_DEPTH, depth));
+};
 
 export class Implicit2DSolver {
-  private compiledF: any;
+  private contourer: WasmContourer;
 
   constructor(expression: string) {
-    const ast = customMath.parse(expression);
-    this.compiledF = ast.compile();
-  }
-  solve(bounds: { minX: number; minY: number; initialSize: number }, zoom: number) {
-    const lines: [THREE.Vector3, THREE.Vector3][] = [];
-
-    const { minX, minY, initialSize } = bounds;
-
-    const root = new QuadNode(minX, minY, initialSize, 0);
-
-    const processNode = (node: QuadNode) => {
-      // IA Checking
-      if (!node.shouldSubdivide(this.compiledF)) return;
-
-      if (node.depth > 10 || node.size * zoom < 2) {
-        this.handleMarchingSquare(node.x, node.y, node.size, lines);
-        return;
-      }
-
-      const children = node.subdivide();
-      for (const child of children) {
-        processNode(child);
-      }
-    };
-
-    processNode(root);
-    return { lines, root };
+    getWasmMemory();
+    this.contourer = new WasmContourer(expression);
   }
 
-  private handleMarchingSquare(x: number, y: number, s: number, lines: any[]) {
-    const evalAt = (px: number, py: number) => {
-      const val = this.compiledF.evaluate({ x: px, y: py });
-      return typeof val === 'number' ? val : (val.min + val.max) / 2;
+  public solve(bounds: Bounds2D, zoom: number): ContourResult {
+    const depth = depthForZoom(bounds.initialSize, zoom);
+    this.contourer.set_grid(bounds.minX, bounds.minY, bounds.initialSize, depth);
+
+    const segmentCount = this.contourer.solve(MAX_SEGMENTS);
+    const leafCount = this.contourer.leaf_count();
+    const truncated = this.contourer.truncated();
+
+    if (truncated) {
+      console.warn(`Implicit2DSolver: budget reached at depth ${depth}, contour truncated.`);
+    }
+    if (segmentCount === 0 && leafCount === 0) return { ...EMPTY_RESULT, truncated };
+
+    const buffer = getWasmMemory().buffer;
+    return {
+      segments: new Float32Array(
+        buffer,
+        this.contourer.segments_ptr(),
+        segmentCount * FLOATS_PER_SEGMENT,
+      ).slice(),
+      leaves: new Float32Array(
+        buffer,
+        this.contourer.leaves_ptr(),
+        leafCount * FLOATS_PER_LEAF,
+      ).slice(),
+      truncated,
     };
+  }
 
-    const values = [
-      evalAt(x, y), // v0: BL
-      evalAt(x + s, y), // v1: BR
-      evalAt(x + s, y + s), // v2: TR
-      evalAt(x, y + s), // v3: TL
-    ];
-
-    Meshing.marchingSquare(values, x, y, s, lines);
+  public free(): void {
+    this.contourer.free();
   }
 }

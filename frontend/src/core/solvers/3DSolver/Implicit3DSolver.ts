@@ -1,5 +1,6 @@
 import { WasmMesher } from '../../../../public/wasm/engine/engine';
 import { IMeshChunk } from '../../algorithms/Meshing';
+import { getWasmMemory } from '../wasmMemory';
 import { Bounds } from './types';
 
 export const DEFAULT_TARGET_DEPTH = 10;
@@ -10,19 +11,13 @@ const MIN_TARGET_DEPTH = Math.log2(MIN_CHUNKS_PER_AXIS);
 // Hard cap on streamed vertices per job (~48MB of pos+normal data)
 const MAX_VERTICES = 2_000_000;
 
-let wasmMemory: WebAssembly.Memory | null = null;
-
-export const setWasmMemory = (memory: WebAssembly.Memory): void => {
-  wasmMemory = memory;
-};
+export { setWasmMemory } from '../wasmMemory';
 
 export class Implicit3DSolver {
   private mesher: WasmMesher;
 
   constructor(expression: string) {
-    if (!wasmMemory) {
-      throw new Error('Wasm memory not initialized. Call setWasmMemory() first.');
-    }
+    getWasmMemory();
     this.mesher = new WasmMesher(expression);
   }
 
@@ -65,7 +60,7 @@ export class Implicit3DSolver {
   }
 
   private readChunk(chunkIndex: number, indexCount: number): IMeshChunk {
-    const buffer = wasmMemory!.buffer;
+    const buffer = getWasmMemory().buffer;
     const floatCount = this.mesher.vertex_count() * 3;
     return {
       chunkIndex,

@@ -73,8 +73,8 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
             stream.finish(message.jobId);
             break;
           case '2D':
-            setLinePositions(message.data.lines);
-            updateQuadtree(element.id, message.data.root);
+            setLinePositions(message.data.segments);
+            updateQuadtree(element.id, message.data.leaves);
             break;
         }
       },

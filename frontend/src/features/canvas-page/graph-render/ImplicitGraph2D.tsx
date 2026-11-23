@@ -30,15 +30,15 @@ export const ImplicitGraph2D = (props: { linePositions: Float32Array; color: str
       return;
     }
 
-    const count = linePositions.length / 6;
+    const count = linePositions.length / 4;
     const newSegments: ISegment[] = [];
 
     for (let i = 0; i < count; i++) {
-      const i6 = i * 6;
-      const x1 = linePositions[i6],
-        y1 = linePositions[i6 + 1];
-      const x2 = linePositions[i6 + 3],
-        y2 = linePositions[i6 + 4];
+      const i4 = i * 4;
+      const x1 = linePositions[i4],
+        y1 = linePositions[i4 + 1];
+      const x2 = linePositions[i4 + 2],
+        y2 = linePositions[i4 + 3];
 
       const dx = x2 - x1;
       const dy = y2 - y1;

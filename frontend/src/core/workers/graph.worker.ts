@@ -25,7 +25,6 @@ async function solve3D(jobId: number, expression: string, bounds: any) {
     let lastYield = performance.now();
     for (const chunk of solver.solveChunks(bounds)) {
       if (chunk) {
-        // Buffers are standalone slices of Wasm memory, so they can be transferred (detached) here.
         post({ type: '3D_CHUNK', jobId, data: chunk }, [
           chunk.verticePositions.buffer,
           chunk.normals.buffer,
@@ -45,21 +44,15 @@ async function solve3D(jobId: number, expression: string, bounds: any) {
 
 async function solve2D(jobId: number, expression: string, bounds: any, zoom: number) {
   const solver = new Implicit2DSolver(expression);
-  const result = solver.solve(bounds, zoom);
-
-  const positions = new Float32Array(result.lines.length * 6);
-  let offset = 0;
-  // Fill the positions array with line segment endpoints
-  for (const [start, end] of result.lines) {
-    positions[offset++] = start.x;
-    positions[offset++] = start.y;
-    positions[offset++] = start.z;
-    positions[offset++] = end.x;
-    positions[offset++] = end.y;
-    positions[offset++] = end.z;
+  try {
+    const { segments, leaves, truncated } = solver.solve(bounds, zoom);
+    post({ type: '2D', jobId, data: { segments, leaves, truncated } }, [
+      segments.buffer,
+      leaves.buffer,
+    ]);
+  } finally {
+    solver.free();
   }
-
-  post({ type: '2D', jobId, data: { lines: positions, root: result.root } }, [positions.buffer]);
 }
 
 self.onmessage = async (event: MessageEvent) => {
