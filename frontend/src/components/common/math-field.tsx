@@ -52,6 +52,11 @@ export const MathField = (mathfieldProps: MathFieldProps) => {
 
     mf.mathVirtualKeyboardPolicy = 'manual';
 
+    mf.inlineShortcuts = {
+      ...mf.inlineShortcuts,
+      abs: '\\operatorname{abs}',
+    };
+
     const handleInput = () => {
       const nextValue =
         outputFormat === 'ascii-math' ? mf.getValue('ascii-math') : mf.getValue('latex');
