@@ -1,68 +1,47 @@
 import { unregisterCompiled } from '@/core/solvers/compiledCache';
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
-import { IRawOctreeNode, IRawQuadNode } from '@/util';
+import { ISegmentBuffer } from '@/interface/GraphGeometry';
 import { create } from 'zustand';
 
 interface ICanvasState {
   gridStep: number;
   is3D: boolean;
   viewRequest: 'xy' | 'xz' | 'yz' | null;
-  quadtrees: Record<string, IRawQuadNode>;
-  octrees: Record<string, IRawOctreeNode>;
+  /// Contour polyline per graph id — the same buffer the renderer draws
+  graphSegments: Record<string, ISegmentBuffer>;
   toggleD: () => void;
   setGridStep: (step: number) => void;
-  updateQuadtree: (id: string, tree: IRawQuadNode) => void;
-  removeQuadtree: (id: string) => void;
-  updateOctree: (id: string, tree: IRawOctreeNode) => void;
-  removeOctree: (id: string) => void;
+  syncGraphGeometry: (id: string, segments: ISegmentBuffer) => void;
+  removeGraphGeometry: (id: string) => void;
   requestView: (view: any) => void;
   clearViewRequest: () => void;
 }
 
-export const useCanvasStore = create<ICanvasState>()((set, get) => ({
+export const useCanvasStore = create<ICanvasState>()((set) => ({
   gridStep: 1,
   is3D: false,
-  quadtrees: {},
-  octrees: {},
+  graphSegments: {},
   viewRequest: null,
   // --------------------------------------------------------------
   setGridStep: (step) => set({ gridStep: step }),
   toggleD: () => set((state) => ({ is3D: !state.is3D })),
   // --------------------------------------------------------------
-  updateQuadtree: (id, tree) =>
+  syncGraphGeometry: (id, segments) =>
     set((state) => {
-      hitManager.sync(id, { type: 'GRAPH', root: tree });
+      hitManager.sync(id, { type: 'GRAPH', segments });
 
       return {
-        quadtrees: { ...state.quadtrees, [id]: tree },
+        graphSegments: { ...state.graphSegments, [id]: segments },
       };
     }),
-  removeQuadtree: (id) =>
+  removeGraphGeometry: (id) =>
     set((state) => {
       hitManager.unlink(id, 'GRAPH');
       unregisterCompiled(id);
 
-      const newTrees = { ...state.quadtrees };
-      delete newTrees[id];
-      return { quadtrees: newTrees };
-    }),
-  // --------------------------------------------------------------
-  updateOctree: (id, tree) =>
-    set((state) => {
-      hitManager.sync(id, { type: 'GRAPH', root: tree });
-
-      return {
-        octrees: { ...state.octrees, [id]: tree },
-      };
-    }),
-  removeOctree: (id) =>
-    set((state) => {
-      hitManager.unlink(id, 'GRAPH');
-      unregisterCompiled(id);
-
-      const newTrees = { ...state.octrees };
-      delete newTrees[id];
-      return { octrees: newTrees };
+      const remaining = { ...state.graphSegments };
+      delete remaining[id];
+      return { graphSegments: remaining };
     }),
   // --------------------------------------------------------------
   requestView: (view) => set({ viewRequest: view }),

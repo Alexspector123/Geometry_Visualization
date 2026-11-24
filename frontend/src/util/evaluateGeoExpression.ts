@@ -102,6 +102,25 @@ export const evaluateGeoExpression = (
             }
             throw new Error('Only support for 2 lines.');
           }
+          case 'PointOn': {
+            const x = args[1];
+            const y = args[2];
+            if (!Number.isFinite(x) || !Number.isFinite(y)) {
+              throw new Error('PointOn requires coordinates.');
+            }
+            return { type: 'POINT', x, y, z: 0 };
+          }
+          case 'Circle': {
+            const center = args[0];
+            const rim = args[1];
+            if (!center || !rim) throw new Error('Invalid Parameter Circle.');
+
+            return {
+              type: 'CIRCLE',
+              center: { x: center.x, y: center.y, z: 0 },
+              radius: Math.hypot(rim.x - center.x, rim.y - center.y),
+            };
+          }
           case 'Line':
           case 'Segment':
           case 'Vector':

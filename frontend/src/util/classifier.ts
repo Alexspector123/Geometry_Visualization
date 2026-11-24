@@ -9,7 +9,7 @@ export const identifyElementType = (content: string): ElementType => {
 
     if (isFunctionNode(node)) {
       const funcName = (node as any).name;
-      if (['Point', 'Midpoint', 'Intersect'].includes(funcName)) return 'POINT';
+      if (['Point', 'PointOn', 'Midpoint', 'Intersect'].includes(funcName)) return 'POINT';
       if (['Line', 'Segment', 'Ray', 'Vector', 'Parallel', 'Perpendicular'].includes(funcName))
         return 'LINE';
       if (['Circle'].includes(funcName)) return 'CIRCLE';

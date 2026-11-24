@@ -1,4 +1,3 @@
-import { IRawQuadNode } from '@/util/geometry';
 import * as THREE from 'three';
 import { IGeoElement } from './GeoElement';
 
@@ -15,7 +14,6 @@ export interface IHitContext {
   threshold: number;
   zoom: number;
   elements: Map<string, IGeoElement>;
-  quadtrees: Record<string, IRawQuadNode>;
 }
 
 export interface IHitStrategy {

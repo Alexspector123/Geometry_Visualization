@@ -1,8 +1,9 @@
+import { FLOATS_PER_SEGMENT } from '@/constants';
+import { ISegmentBuffer, segmentCount } from '@/interface/GraphGeometry';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
-const FLOATS_PER_SEGMENT = 4;
 // Instance layout: centre x, centre y, length, angle
 const FLOATS_PER_INSTANCE = 4;
 const FLOATS_PER_MATRIX = 16;
@@ -21,8 +22,8 @@ const EMPTY_BATCH: ISegmentBatch = { data: new Float32Array(0), count: 0 };
 const capacityFor = (count: number): number =>
   count <= MIN_CAPACITY ? MIN_CAPACITY : 2 ** Math.ceil(Math.log2(count));
 
-const toSegmentBatch = (linePositions: Float32Array): ISegmentBatch => {
-  const count = Math.floor(linePositions.length / FLOATS_PER_SEGMENT);
+const toSegmentBatch = (linePositions: ISegmentBuffer): ISegmentBatch => {
+  const count = segmentCount(linePositions);
   if (count === 0) return EMPTY_BATCH;
 
   const data = new Float32Array(count * FLOATS_PER_INSTANCE);
@@ -42,7 +43,7 @@ const toSegmentBatch = (linePositions: Float32Array): ISegmentBatch => {
   return { data, count };
 };
 
-export const ImplicitGraph2D = (props: { linePositions: Float32Array; color: string }) => {
+export const ImplicitGraph2D = (props: { linePositions: ISegmentBuffer; color: string }) => {
   const { linePositions, color } = props;
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const segmentGeometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);

@@ -1,8 +1,7 @@
-import { THRESHOLD } from '@/constants/Threshold';
 import { BaseTool, InteractionContext } from '@/interface/Tool';
 import { useToolStore } from '@/stores';
-import { getSmartPoint, snapToGrid } from '@/util';
-import { hitManager } from '../hit/HitTestManager';
+import { getSmartPoint } from '@/util';
+import { addPoint } from '../addPoint';
 
 export class ParallelLineTool extends BaseTool {
   id = 'parallelLine';
@@ -11,110 +10,66 @@ export class ParallelLineTool extends BaseTool {
   private selectedLine: { id: string; label: string } | null = null;
 
   onPointerDown(ctx: InteractionContext) {
-    const { actions, data, point } = ctx;
-    const { zoom, elements, quadtrees } = data;
+    const { actions, data, hit } = ctx;
+    const { elements } = data;
 
-    const hit = hitManager.hit({
-      point: point,
-      threshold: THRESHOLD / (zoom || 40),
-      quadtrees: quadtrees,
-      zoom: zoom || 40,
-      elements: elements,
-    });
     if (hit?.type === 'POINT') {
       this.selectedPoint = { id: hit.id, label: hit.label };
     } else if (hit?.type === 'LINE') {
       this.selectedLine = { id: hit.id, label: hit.label };
     } else {
-      const newPointId = crypto.randomUUID();
-      const newLabel = actions.getNextAvailableLabel('POINT');
-      let finalPos = { x: point.x, y: point.y };
-
-      let definition = '';
-      let parents: string[] = [];
-
-      if (hit && (hit.type === 'GRAPH' || hit.type === 'LINE')) {
-        definition = `PointOn(${hit.label})`;
-        parents = [hit.id!];
-        if (hit.data) finalPos = { x: hit.data.x, y: hit.data.y };
-      } else {
-        const gx = snapToGrid(ctx.point.x, data.gridStep);
-        const gy = snapToGrid(ctx.point.y, data.gridStep);
-        const distToGrid = Math.hypot(ctx.point.x - gx, ctx.point.y - gy);
-
-        if (distToGrid < THRESHOLD / data.zoom) {
-          definition = `Point(${gx}, ${gy})`;
-          finalPos = { x: gx, y: gy };
-        } else {
-          const rx = snapToGrid(ctx.point.x, 0.01);
-          const ry = snapToGrid(ctx.point.y, 0.01);
-          finalPos = { x: rx, y: ry };
-          definition = `Point(${rx}, ${ry})`;
-        }
-      }
-
-      actions.addElement({
-        id: newPointId,
-        label: newLabel,
-        definition: definition,
-        type: 'POINT',
-        color: '#696969',
-        isVisible: true,
-        params: { ...finalPos, z: 0 },
-        parents: parents,
-        children: [],
-      });
-      this.selectedPoint = { id: newPointId, label: newLabel };
+      // Nothing pickable under the cursor: create or attach the anchor point
+      const { currentPointId, currentPointLabel } = addPoint(ctx);
+      this.selectedPoint = { id: currentPointId, label: currentPointLabel };
     }
 
-    const previewPoints: any[] = [];
-    if (this.selectedPoint) {
-      const previewPointt = elements.get(this.selectedPoint.id);
-      if (previewPointt) previewPoints.push(previewPointt.params);
-    }
-    if (this.selectedLine) {
-      const previewLine = elements.get(this.selectedLine.id);
-      if (previewLine) {
-        const { p1, p2, a, b, c } = previewLine.params;
-        if (p1 && p2) {
-          previewPoints.push(p1, p2);
-        } else {
-          previewPoints.push({ x: 0, y: -c / b }, { x: 1, y: (-c - a) / b });
-        }
-      }
-    }
-    useToolStore.getState().setPreview({ points: previewPoints });
+    useToolStore.getState().setPreview({ points: this.previewPoints(elements) });
 
-    if (this.selectedPoint?.id && this.selectedLine?.id) {
-      const point = this.selectedPoint;
-      const line = this.selectedLine;
-      const newLineLabel = actions.getNextAvailableLabel('LINE');
+    if (!this.selectedPoint || !this.selectedLine) return;
 
-      actions.addElement({
-        id: crypto.randomUUID(),
-        label: newLineLabel,
-        definition: `Parallel(${line.label}, ${point.label})`,
-        type: 'LINE',
-        color: '#0000ff',
-        isVisible: true,
-        parents: [point.id, line.id],
-        children: [],
-        params: undefined,
-      });
+    const anchor = this.selectedPoint;
+    const line = this.selectedLine;
 
-      this.selectedPoint = null;
-      this.selectedLine = null;
-      useToolStore.getState().setPreview({ points: [] });
-    }
+    actions.addElement({
+      id: crypto.randomUUID(),
+      label: actions.getNextAvailableLabel('LINE'),
+      definition: `Parallel(${line.label}, ${anchor.label})`,
+      type: 'LINE',
+      color: '#0000ff',
+      isVisible: true,
+      parents: [anchor.id, line.id],
+      children: [],
+      params: undefined,
+    });
+
+    this.selectedPoint = null;
+    this.selectedLine = null;
+    useToolStore.getState().setPreview({ points: [] });
   }
 
   onPointerMove(ctx: InteractionContext) {
-    const { pos, hit } = getSmartPoint(ctx, THRESHOLD);
+    const { pos, hit } = getSmartPoint(ctx);
 
-    useToolStore.getState().setPreview({
-      currentPoint: pos,
-    });
+    useToolStore.getState().setPreview({ currentPoint: pos });
 
     document.body.style.cursor = hit ? 'pointer' : 'default';
+  }
+
+  private previewPoints(elements: InteractionContext['data']['elements']) {
+    const points: any[] = [];
+
+    const anchor = this.selectedPoint && elements.get(this.selectedPoint.id);
+    if (anchor) points.push(anchor.params);
+
+    const line = this.selectedLine && elements.get(this.selectedLine.id);
+    if (!line) return points;
+
+    const { p1, p2, a, b, c } = line.params;
+    if (p1 && p2) {
+      points.push(p1, p2);
+    } else if (b !== 0) {
+      points.push({ x: 0, y: -c / b }, { x: 1, y: (-c - a) / b });
+    }
+    return points;
   }
 }

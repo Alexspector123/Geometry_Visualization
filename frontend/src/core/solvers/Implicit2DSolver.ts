@@ -1,8 +1,7 @@
+import { FLOATS_PER_LEAF, FLOATS_PER_SEGMENT } from '@/constants';
+import { ILeafBuffer, ISegmentBuffer } from '@/interface/GraphGeometry';
 import { WasmContourer } from '../../../public/wasm/engine/engine';
 import { getWasmMemory } from './wasmMemory';
-
-const FLOATS_PER_SEGMENT = 4;
-const FLOATS_PER_LEAF = 3;
 
 // Leaf size a cell displays on screen. The quadtree subdivision stops when cell reaches 2 pixels (node.size * zoom < 2)
 const TARGET_LEAF_PIXELS = 2;
@@ -19,8 +18,8 @@ export interface Bounds2D {
 }
 
 export interface ContourResult {
-  segments: Float32Array;
-  leaves: Float32Array;
+  segments: ISegmentBuffer;
+  leaves: ILeafBuffer;
   truncated: boolean;
 }
 

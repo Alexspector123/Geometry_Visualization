@@ -1,5 +1,5 @@
 'use client';
-import { registerCompiled, unregisterCompiled } from '@/core/solvers/compiledCache';
+import { registerCompiled } from '@/core/solvers/compiledCache';
 import { useGraphWorker } from '@/hooks/useGraphWorker';
 import { IGeoElement } from '@/interface';
 import { useCanvasStore } from '@/stores';
@@ -16,7 +16,8 @@ interface Props {
 
 export const ImplicitGraph = ({ viewportRef, element }: Props) => {
   const is3D = useCanvasStore((state) => state.is3D);
-  const updateQuadtree = useCanvasStore((state) => state.updateQuadtree);
+  const syncGraphGeometry = useCanvasStore((state) => state.syncGraphGeometry);
+  const removeGraphGeometry = useCanvasStore((state) => state.removeGraphGeometry);
   const { calculate, isPendingRef } = useGraphWorker(element.id);
 
   const stream = useMemo(() => new ChunkStream(), []);
@@ -32,16 +33,17 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
     registerCompiled(element.id, expression);
   }, [element.id, expression]);
 
-  useEffect(() => () => unregisterCompiled(element.id), [element.id]);
+  useEffect(() => () => removeGraphGeometry(element.id), [element.id, removeGraphGeometry]);
 
   // Clear data on empty definition
   useEffect(() => {
     if (!expression || expression.trim() === '') {
       setLinePositions(null);
       stream.clear();
+      removeGraphGeometry(element.id);
       lastKeyRef.current = '';
     }
-  }, [expression, stream]);
+  }, [expression, stream, element.id, removeGraphGeometry]);
 
   useFrame(({ clock }) => {
     if (isPendingRef.current || !expression || !viewportRef.current) return;
@@ -75,7 +77,7 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
             break;
           case '2D':
             setLinePositions(message.data.segments);
-            updateQuadtree(element.id, message.data.leaves);
+            syncGraphGeometry(element.id, message.data.segments);
             break;
         }
       },

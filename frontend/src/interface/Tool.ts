@@ -2,12 +2,15 @@ import { ElementType } from '@/util';
 import { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { IGeoElement } from './GeoElement';
+import { IHitResult } from './HitTest';
 
 export interface InteractionContext {
   point: THREE.Vector3;
   screenPoint: { x: number; y: number };
   is3D: boolean;
   event: ThreeEvent<MouseEvent>;
+  hit: IHitResult | null;
+  pickRadius: number;
   actions: {
     getNextAvailableLabel(type: ElementType): string;
     addElement(arg0: IGeoElement): unknown;
@@ -17,8 +20,6 @@ export interface InteractionContext {
     selectObject: (id: string | null) => void;
   };
   data: {
-    quadtrees: Record<string, any>;
-    octrees?: Record<string, any>;
     gridStep: number;
     zoom: number;
     elements: Map<string, IGeoElement>;
