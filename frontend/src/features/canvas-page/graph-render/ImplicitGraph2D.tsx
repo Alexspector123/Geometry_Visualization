@@ -2,78 +2,107 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
-interface ISegment {
-  x: number;
-  y: number;
-  len: number;
-  ang: number;
-}
+const FLOATS_PER_SEGMENT = 4;
+// Instance layout: centre x, centre y, length, angle
+const FLOATS_PER_INSTANCE = 4;
+const FLOATS_PER_MATRIX = 16;
+
+const MIN_CAPACITY = 1024;
 
 const tempMatrixObject = new THREE.Object3D();
+
+interface ISegmentBatch {
+  data: Float32Array;
+  count: number;
+}
+
+const EMPTY_BATCH: ISegmentBatch = { data: new Float32Array(0), count: 0 };
+
+const capacityFor = (count: number): number =>
+  count <= MIN_CAPACITY ? MIN_CAPACITY : 2 ** Math.ceil(Math.log2(count));
+
+const toSegmentBatch = (linePositions: Float32Array): ISegmentBatch => {
+  const count = Math.floor(linePositions.length / FLOATS_PER_SEGMENT);
+  if (count === 0) return EMPTY_BATCH;
+
+  const data = new Float32Array(count * FLOATS_PER_INSTANCE);
+  for (let i = 0; i < count; i++) {
+    const s = i * FLOATS_PER_SEGMENT;
+    const x1 = linePositions[s];
+    const y1 = linePositions[s + 1];
+    const dx = linePositions[s + 2] - x1;
+    const dy = linePositions[s + 3] - y1;
+
+    const d = i * FLOATS_PER_INSTANCE;
+    data[d] = x1 + dx * 0.5;
+    data[d + 1] = y1 + dy * 0.5;
+    data[d + 2] = Math.hypot(dx, dy);
+    data[d + 3] = Math.atan2(dy, dx);
+  }
+  return { data, count };
+};
 
 export const ImplicitGraph2D = (props: { linePositions: Float32Array; color: string }) => {
   const { linePositions, color } = props;
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const segmentGeometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
-  const segmentsInfo = useRef<ISegment[]>([]);
 
-  useEffect(() => {
-    return () => {
-      if (meshRef.current) meshRef.current.dispose();
-      segmentGeometry.dispose();
-    };
-  }, []);
+  useEffect(() => () => segmentGeometry.dispose(), [segmentGeometry]);
 
-  useEffect(() => {
-    if (!linePositions || linePositions.length === 0) {
-      if (meshRef.current) meshRef.current.count = 0;
-      return;
-    }
+  const batch = useMemo(() => toSegmentBatch(linePositions), [linePositions]);
 
-    const count = linePositions.length / 4;
-    const newSegments: ISegment[] = [];
+  // Monotonic: shrinking the mesh while zooming out would rebuild it for no gain
+  const capacityRef = useRef(MIN_CAPACITY);
+  capacityRef.current = Math.max(capacityRef.current, capacityFor(batch.count));
+  const capacity = capacityRef.current;
 
-    for (let i = 0; i < count; i++) {
-      const i4 = i * 4;
-      const x1 = linePositions[i4],
-        y1 = linePositions[i4 + 1];
-      const x2 = linePositions[i4 + 2],
-        y2 = linePositions[i4 + 3];
-
-      const dx = x2 - x1;
-      const dy = y2 - y1;
-      newSegments.push({
-        x: x1 + dx / 2,
-        y: y1 + dy / 2,
-        len: Math.sqrt(dx * dx + dy * dy),
-        ang: Math.atan2(dy, dx),
-      });
-    }
-
-    segmentsInfo.current = newSegments;
-    if (meshRef.current) meshRef.current.count = newSegments.length;
-  }, [linePositions, segmentGeometry]);
+  const uploadedMeshRef = useRef<THREE.InstancedMesh | null>(null);
+  const uploadedDataRef = useRef<Float32Array | null>(null);
+  const uploadedThicknessRef = useRef(Number.NaN);
 
   useFrame(({ camera, size }) => {
-    if (!meshRef.current || segmentsInfo.current.length === 0) return;
+    const mesh = meshRef.current;
+    if (!mesh) return;
 
     const cam = camera as THREE.OrthographicCamera;
-    const worldThickness = (2 * (cam.top - cam.bottom)) / (size.height * cam.zoom);
+    const thickness = (2 * (cam.top - cam.bottom)) / (size.height * cam.zoom);
 
-    segmentsInfo.current.forEach((seg, i) => {
-      tempMatrixObject.position.set(seg.x, seg.y, 0);
-      tempMatrixObject.rotation.z = seg.ang;
-      tempMatrixObject.scale.set(seg.len, worldThickness, 1);
+    if (
+      uploadedMeshRef.current === mesh &&
+      uploadedDataRef.current === batch.data &&
+      uploadedThicknessRef.current === thickness
+    ) {
+      return;
+    }
+    uploadedMeshRef.current = mesh;
+    uploadedDataRef.current = batch.data;
+    uploadedThicknessRef.current = thickness;
+
+    const { data, count } = batch;
+    mesh.count = count;
+    if (count === 0) return;
+
+    for (let i = 0; i < count; i++) {
+      const d = i * FLOATS_PER_INSTANCE;
+      tempMatrixObject.position.set(data[d], data[d + 1], 0);
+      tempMatrixObject.rotation.z = data[d + 3];
+      tempMatrixObject.scale.set(data[d + 2], thickness, 1);
       tempMatrixObject.updateMatrix();
-      meshRef.current!.setMatrixAt(i, tempMatrixObject.matrix);
-    });
+      mesh.setMatrixAt(i, tempMatrixObject.matrix);
+    }
 
-    meshRef.current.instanceMatrix.needsUpdate = true;
-    meshRef.current.computeBoundingSphere();
+    mesh.instanceMatrix.clearUpdateRanges();
+    mesh.instanceMatrix.addUpdateRange(0, count * FLOATS_PER_MATRIX);
+    mesh.instanceMatrix.needsUpdate = true;
   });
 
   return (
-    <instancedMesh ref={meshRef} args={[segmentGeometry, undefined, 100000]} frustumCulled={false}>
+    <instancedMesh
+      key={capacity}
+      ref={meshRef}
+      args={[segmentGeometry, undefined, capacity]}
+      frustumCulled={false}
+    >
       <meshBasicMaterial color={color} />
     </instancedMesh>
   );

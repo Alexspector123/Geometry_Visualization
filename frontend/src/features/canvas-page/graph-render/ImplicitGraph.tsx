@@ -15,8 +15,9 @@ interface Props {
 }
 
 export const ImplicitGraph = ({ viewportRef, element }: Props) => {
-  const { is3D, updateQuadtree } = useCanvasStore();
-  const { calculate, isPending } = useGraphWorker();
+  const is3D = useCanvasStore((state) => state.is3D);
+  const updateQuadtree = useCanvasStore((state) => state.updateQuadtree);
+  const { calculate, isPendingRef } = useGraphWorker(element.id);
 
   const stream = useMemo(() => new ChunkStream(), []);
   const [linePositions, setLinePositions] = useState<Float32Array | null>(null);
@@ -43,13 +44,14 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
   }, [expression, stream]);
 
   useFrame(({ clock }) => {
-    if (isPending || !expression || !viewportRef.current) return;
+    if (isPendingRef.current || !expression || !viewportRef.current) return;
     if (clock.elapsedTime - lastUpdateRef.current < 0.15) return;
 
     const bounds = viewportRef.current;
     const finalBounds = is3D ? calculate3DBounds(bounds) : calculate2DBounds(bounds);
 
-    const key = `${is3D}_${expression}_${bounds.minX?.toFixed(3)}_${bounds.maxX?.toFixed(3)}_${bounds.step?.toFixed(4)}`;
+    const resolution = is3D ? (finalBounds as any).targetDepth : bounds.zoom;
+    const key = `${is3D}_${expression}_${finalBounds.minX.toFixed(3)}_${finalBounds.minY.toFixed(3)}_${finalBounds.initialSize.toFixed(3)}_${resolution}`;
 
     if (key === lastKeyRef.current) return;
 
@@ -58,7 +60,6 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
 
     calculate(
       {
-        type: is3D ? '3D' : '2D',
         definition: expression,
         is3D,
         bounds: finalBounds,
