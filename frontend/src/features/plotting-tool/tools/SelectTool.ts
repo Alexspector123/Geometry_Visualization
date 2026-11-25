@@ -1,4 +1,5 @@
 import { BaseTool, InteractionContext } from '@/interface/Tool';
+import { setCursor } from '@/util';
 
 export class SelectTool extends BaseTool {
   id = 'select';
@@ -9,6 +10,6 @@ export class SelectTool extends BaseTool {
   }
 
   onPointerMove(ctx: InteractionContext) {
-    document.body.style.cursor = ctx.hit ? 'pointer' : 'default';
+    setCursor(ctx.hit ? 'pointer' : 'default');
   }
 }

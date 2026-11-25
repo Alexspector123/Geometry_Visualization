@@ -1,9 +1,10 @@
-import { FLOATS_PER_LEAF, FLOATS_PER_SEGMENT } from '@/constants';
-import { ILeafBuffer, ISegmentBuffer } from '@/interface/GraphGeometry';
+import { FLOATS_PER_SEGMENT } from '@/constants';
+import { ISegmentBuffer } from '@/interface/GraphGeometry';
 import { WasmContourer } from '../../../public/wasm/engine/engine';
 import { getWasmMemory } from './wasmMemory';
 
-// Leaf size a cell displays on screen. The quadtree subdivision stops when cell reaches 2 pixels (node.size * zoom < 2)
+// Leaf size a cell displays on screen
+// The quadtree subdivision stops when cell reaches 2 pixels (node.size * zoom < 2)
 const TARGET_LEAF_PIXELS = 2;
 const MIN_TARGET_DEPTH = 4;
 
@@ -19,13 +20,11 @@ export interface Bounds2D {
 
 export interface ContourResult {
   segments: ISegmentBuffer;
-  leaves: ILeafBuffer;
   truncated: boolean;
 }
 
 const EMPTY_RESULT: ContourResult = {
   segments: new Float32Array(0),
-  leaves: new Float32Array(0),
   truncated: false,
 };
 
@@ -49,25 +48,18 @@ export class Implicit2DSolver {
     this.contourer.set_grid(bounds.minX, bounds.minY, bounds.initialSize, depth);
 
     const segmentCount = this.contourer.solve(MAX_SEGMENTS);
-    const leafCount = this.contourer.leaf_count();
     const truncated = this.contourer.truncated();
 
     if (truncated) {
       console.warn(`Implicit2DSolver: budget reached at depth ${depth}, contour truncated.`);
     }
-    if (segmentCount === 0 && leafCount === 0) return { ...EMPTY_RESULT, truncated };
+    if (segmentCount === 0) return { ...EMPTY_RESULT, truncated };
 
-    const buffer = getWasmMemory().buffer;
     return {
       segments: new Float32Array(
-        buffer,
+        getWasmMemory().buffer,
         this.contourer.segments_ptr(),
         segmentCount * FLOATS_PER_SEGMENT,
-      ).slice(),
-      leaves: new Float32Array(
-        buffer,
-        this.contourer.leaves_ptr(),
-        leafCount * FLOATS_PER_LEAF,
       ).slice(),
       truncated,
     };

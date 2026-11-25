@@ -1,5 +1,4 @@
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
-//import { projectPointToElement } from '@/features/plotting-tool/snapToObject/projectPoint';
 import { IGeoElement } from '@/interface/GeoElement';
 import { ElementType } from '@/util';
 import { evaluateGeoExpression } from '@/util/evaluateGeoExpression';
@@ -13,7 +12,11 @@ interface IGeoState {
   getNextAvailableLabel: (type: ElementType, skipId?: string) => string;
   addElement: (el: IGeoElement) => any;
   updateElement: (id: string, newParams: any) => void;
-  moveElement: (id: string, delta: { x: number; y: number; z: number }) => void;
+  moveElement: (
+    id: string,
+    delta: { x: number; y: number; z: number },
+    cursor?: { x: number; y: number },
+  ) => void;
   removeElement: (id: string) => void;
   syncElement: (id: string) => void;
 }
@@ -176,39 +179,44 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
       set({ elements: newElements });
     }
   },
-  moveElement: (id: string, delta: { x: number; y: number; z: number }) => {
+  moveElement: (
+    id: string,
+    delta: { x: number; y: number; z: number },
+    cursor?: { x: number; y: number },
+  ) => {
     const { elements } = get();
     const el = elements.get(id);
-    if (!el) return;
+    if (!el?.params) return;
 
-    if (el.type === 'POINT' && (el.parents.length === 0 || el.definition.startsWith('Point('))) {
-      const updatePointX = el.params.x + delta.x;
-      const updatePointY = el.params.y + delta.y;
-      if (el.params.attachedTo) {
-        const parentLabel = el.params.attachedTo;
-        const parent = Array.from(elements.values()).find((e) => e.label === parentLabel);
-        if (parent) {
-          // const projectedPos = projectPointToElement(
-          //   { x: updatePointX, y: updatePointY, z: 0 },
-          //   parent.params,
-          // );
-          // get().updateElement(id, {
-          //   params: { ...projectedPos, z: 0, attachedTo: parentLabel },
-          // });
-          return;
-        }
+    if (el.type === 'POINT') {
+      const movedX = el.params.x + delta.x;
+      const movedY = el.params.y + delta.y;
+
+      const host = el.definition.startsWith('PointOn(') ? elements.get(el.parents[0]) : undefined;
+
+      if (host) {
+        const probe = cursor ?? { x: movedX, y: movedY };
+        const projected = hitManager.project(host.id, host.type, probe.x, probe.y);
+
+        if (!projected) return;
+
+        get().updateElement(id, {
+          definition: `PointOn(${host.label}, ${projected.x}, ${projected.y})`,
+          params: { x: projected.x, y: projected.y, z: 0 },
+        });
+        return;
       }
-      const newParams = {
-        x: updatePointX,
-        y: updatePointY,
-        z: 0,
-      };
-      const newDefinition = `Point(${updatePointX.toFixed(2)}, ${updatePointY.toFixed(2)})`;
-      get().updateElement(id, {
-        definition: newDefinition,
-        params: newParams,
-      });
-    } else if (el.parents.length > 0) {
+
+      if (el.parents.length === 0 || el.definition.startsWith('Point(')) {
+        get().updateElement(id, {
+          definition: `Point(${movedX.toFixed(2)}, ${movedY.toFixed(2)})`,
+          params: { x: movedX, y: movedY, z: 0 },
+        });
+        return;
+      }
+    }
+
+    if (el.parents.length > 0) {
       el.parents.forEach((parentId) => {
         const parent = elements.get(parentId);
         if (parent && parent.type === 'POINT') {

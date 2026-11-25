@@ -1,5 +1,4 @@
 'use client';
-import { registerCompiled } from '@/core/solvers/compiledCache';
 import { useGraphWorker } from '@/hooks/useGraphWorker';
 import { IGeoElement } from '@/interface';
 import { useCanvasStore } from '@/stores';
@@ -28,10 +27,6 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
 
   // Relations (`x^2 + y^2 = 1`) only compile in their zero form
   const expression = element.expression || element.definition;
-
-  useEffect(() => {
-    registerCompiled(element.id, expression);
-  }, [element.id, expression]);
 
   useEffect(() => () => removeGraphGeometry(element.id), [element.id, removeGraphGeometry]);
 

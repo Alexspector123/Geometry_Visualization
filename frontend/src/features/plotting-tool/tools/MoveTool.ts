@@ -1,4 +1,5 @@
 import { BaseTool, InteractionContext } from '@/interface';
+import { setCursor } from '@/util';
 
 export class MoveTool extends BaseTool {
   id = 'move';
@@ -18,7 +19,7 @@ export class MoveTool extends BaseTool {
 
   onPointerMove(ctx: InteractionContext) {
     if (!this.draggingId || !this.lastMousePos) {
-      document.body.style.cursor = ctx.hit ? 'move' : 'default';
+      setCursor(ctx.hit ? 'move' : 'default');
       return;
     }
 
@@ -31,7 +32,7 @@ export class MoveTool extends BaseTool {
     };
 
     if (delta.x !== 0 || delta.y !== 0) {
-      actions.moveElement(this.draggingId, delta);
+      actions.moveElement(this.draggingId, delta, { x: point.x, y: point.y });
       this.lastMousePos = { x: point.x, y: point.y, z: point.z || 0 };
     }
   }
@@ -39,6 +40,6 @@ export class MoveTool extends BaseTool {
   onPointerUp() {
     this.draggingId = null;
     this.lastMousePos = null;
-    document.body.style.cursor = 'default';
+    setCursor('default');
   }
 }

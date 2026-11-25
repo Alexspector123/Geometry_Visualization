@@ -12,7 +12,8 @@ export function ToolButton({
   icon: React.ComponentType<{ className?: string }>;
   label: string;
 }) {
-  const { activeTool, setActiveTool } = useToolStore();
+  const activeTool = useToolStore((state) => state.activeTool);
+  const setActiveTool = useToolStore((state) => state.setActiveTool);
   const isActive = activeTool === id;
   return (
     <Tooltip>

@@ -1,4 +1,3 @@
-import { unregisterCompiled } from '@/core/solvers/compiledCache';
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
 import { ISegmentBuffer } from '@/interface/GraphGeometry';
 import { create } from 'zustand';
@@ -37,7 +36,6 @@ export const useCanvasStore = create<ICanvasState>()((set) => ({
   removeGraphGeometry: (id) =>
     set((state) => {
       hitManager.unlink(id, 'GRAPH');
-      unregisterCompiled(id);
 
       const remaining = { ...state.graphSegments };
       delete remaining[id];

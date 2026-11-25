@@ -1,4 +1,5 @@
 import { BaseTool, InteractionContext } from '@/interface/Tool';
+import { setCursor } from '@/util';
 
 export class MidpointTool extends BaseTool {
   id = 'midpoint';
@@ -33,6 +34,6 @@ export class MidpointTool extends BaseTool {
   }
 
   onPointerMove(ctx: InteractionContext) {
-    document.body.style.cursor = ctx.hit?.type === 'POINT' ? 'pointer' : 'default';
+    setCursor(ctx.hit?.type === 'POINT' ? 'pointer' : 'default');
   }
 }

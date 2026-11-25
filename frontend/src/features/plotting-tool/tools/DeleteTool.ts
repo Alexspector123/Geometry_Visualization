@@ -1,4 +1,5 @@
 import { BaseTool, InteractionContext } from '@/interface/Tool';
+import { setCursor } from '@/util';
 
 export class DeleteTool extends BaseTool {
   id = 'delete';
@@ -13,6 +14,6 @@ export class DeleteTool extends BaseTool {
   }
 
   onPointerMove(ctx: InteractionContext) {
-    document.body.style.cursor = ctx.hit ? 'pointer' : 'default';
+    setCursor(ctx.hit ? 'pointer' : 'default');
   }
 }

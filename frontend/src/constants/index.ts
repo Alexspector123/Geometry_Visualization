@@ -1,3 +1,3 @@
 export * from './Color';
-export * from './graph';
+export * from './Graph';
 export * from './Threshold';

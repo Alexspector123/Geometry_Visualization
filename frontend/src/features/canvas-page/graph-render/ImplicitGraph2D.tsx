@@ -1,7 +1,7 @@
 import { FLOATS_PER_SEGMENT } from '@/constants';
 import { ISegmentBuffer, segmentCount } from '@/interface/GraphGeometry';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 // Instance layout: centre x, centre y, length, angle
@@ -9,6 +9,7 @@ const FLOATS_PER_INSTANCE = 4;
 const FLOATS_PER_MATRIX = 16;
 
 const MIN_CAPACITY = 1024;
+const MAX_CAPACITY = 1 << 16;
 
 const tempMatrixObject = new THREE.Object3D();
 
@@ -20,7 +21,7 @@ interface ISegmentBatch {
 const EMPTY_BATCH: ISegmentBatch = { data: new Float32Array(0), count: 0 };
 
 const capacityFor = (count: number): number =>
-  count <= MIN_CAPACITY ? MIN_CAPACITY : 2 ** Math.ceil(Math.log2(count));
+  count <= MIN_CAPACITY ? MIN_CAPACITY : Math.min(MAX_CAPACITY, 2 ** Math.ceil(Math.log2(count)));
 
 const toSegmentBatch = (linePositions: ISegmentBuffer): ISegmentBatch => {
   const count = segmentCount(linePositions);
@@ -52,10 +53,25 @@ export const ImplicitGraph2D = (props: { linePositions: ISegmentBuffer; color: s
 
   const batch = useMemo(() => toSegmentBatch(linePositions), [linePositions]);
 
-  // Monotonic: shrinking the mesh while zooming out would rebuild it for no gain
-  const capacityRef = useRef(MIN_CAPACITY);
-  capacityRef.current = Math.max(capacityRef.current, capacityFor(batch.count));
-  const capacity = capacityRef.current;
+  // Grow on demand, shrink only after the count has stayed low for several solves
+  const [capacity, setCapacity] = useState(MIN_CAPACITY);
+  const lowSolvesRef = useRef(0);
+
+  useEffect(() => {
+    const required = capacityFor(batch.count);
+
+    if (required >= capacity) {
+      lowSolvesRef.current = 0;
+      if (required > capacity) setCapacity(required);
+      return;
+    }
+
+    lowSolvesRef.current += 1;
+    if (lowSolvesRef.current < 16) return;
+
+    lowSolvesRef.current = 0;
+    setCapacity(required);
+  }, [batch, capacity]);
 
   const uploadedMeshRef = useRef<THREE.InstancedMesh | null>(null);
   const uploadedDataRef = useRef<Float32Array | null>(null);
@@ -79,7 +95,9 @@ export const ImplicitGraph2D = (props: { linePositions: ISegmentBuffer; color: s
     uploadedDataRef.current = batch.data;
     uploadedThicknessRef.current = thickness;
 
-    const { data, count } = batch;
+    const { data } = batch;
+    // A grow lands one render later, and the cap is hard: never write past the pool
+    const count = Math.min(batch.count, mesh.instanceMatrix.count);
     mesh.count = count;
     if (count === 0) return;
 

@@ -1,4 +1,5 @@
 import { BaseTool, InteractionContext } from '@/interface/Tool';
+import { setCursor } from '@/util';
 import { addPoint } from '../addPoint';
 
 export class PolygonTool extends BaseTool {
@@ -28,7 +29,7 @@ export class PolygonTool extends BaseTool {
   }
 
   onPointerMove(ctx: InteractionContext) {
-    document.body.style.cursor = ctx.hit ? 'pointer' : 'default';
+    setCursor(ctx.hit ? 'pointer' : 'default');
   }
 
   private addSegment(

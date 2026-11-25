@@ -1,8 +1,8 @@
+import { customMath } from '@/core/math/customMath';
 import { IGeoElement, subType } from '@/interface/GeoElement';
 import { ElementType } from '@/util';
 import { identifyElementType } from './classifier';
 import { normalizeToZeroForm, parseDefinition } from './labelHandler';
-import { customMath } from './math';
 
 interface EvaluationResult {
   label?: string;

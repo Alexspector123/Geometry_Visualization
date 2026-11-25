@@ -72,12 +72,9 @@ const isCurrent = (request: ISolveRequest) =>
 
 function solve2D(request: ISolveRequest): void {
   const solver = solvers2D.get(request.ownerId, request.definition);
-  const { segments, leaves, truncated } = solver.solve(request.bounds, request.zoom);
+  const { segments, truncated } = solver.solve(request.bounds, request.zoom);
 
-  post({ type: '2D', jobId: request.jobId, data: { segments, leaves, truncated } }, [
-    segments.buffer,
-    leaves.buffer,
-  ]);
+  post({ type: '2D', jobId: request.jobId, data: { segments, truncated } }, [segments.buffer]);
 }
 
 async function solve3D(request: ISolveRequest): Promise<void> {

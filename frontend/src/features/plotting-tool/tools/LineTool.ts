@@ -1,6 +1,6 @@
 import { BaseTool, InteractionContext } from '@/interface/Tool';
 import { useToolStore } from '@/stores';
-import { getSmartPoint } from '@/util';
+import { getSmartPoint, setCursor } from '@/util';
 import { addPoint } from '../addPoint';
 
 export class LineTool extends BaseTool {
@@ -45,6 +45,6 @@ export class LineTool extends BaseTool {
 
     useToolStore.getState().setPreview({ currentPoint: pos });
 
-    document.body.style.cursor = hit ? 'pointer' : 'default';
+    setCursor(hit ? 'pointer' : 'default');
   }
 }

@@ -1,5 +1,5 @@
+import { customMath } from '@/core/math/customMath';
 import { MathNode, isArrayNode, isFunctionNode, isSymbolNode } from 'mathjs';
-import { customMath } from './math';
 
 export type ElementType = 'POINT' | 'LINE' | 'GRAPH' | 'CIRCLE' | 'OTHER' | 'VARIABLE' | 'ARRAY';
 
