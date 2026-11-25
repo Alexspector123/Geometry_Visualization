@@ -3,48 +3,112 @@
 import { THRESHOLD } from '@/constants/Threshold';
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
 import { TOOL_REGISTRY, ToolType } from '@/features/plotting-tool/tools/ToolManager';
+import { IGeoElement } from '@/interface/GeoElement';
 import { IHitResult } from '@/interface/HitTest';
 import { InteractionContext } from '@/interface/Tool';
 import { useCanvasStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
 import { useToolStore } from '@/stores/toolStore';
-import { ThreeEvent } from '@react-three/fiber';
+import { ThreeEvent, useFrame } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
+import * as THREE from 'three';
 import { IViewportData } from './grid/Grid';
+
+interface IHitCache {
+  x: number;
+  y: number;
+  zoom: number;
+  elements: Map<string, IGeoElement>;
+  hit: IHitResult | null;
+}
 
 export const InteractiveGraph = ({
   viewportRef,
 }: {
   viewportRef: React.RefObject<IViewportData>;
 }) => {
-  const { elements, ...geoActions } = useGeoStore();
-  const { is3D, gridStep } = useCanvasStore();
-  const { selectedId, ...toolActions } = useToolStore();
-  const { activeTool } = toolActions;
+  // Latest pointer position, written on the DOM event and consumed one per frame
+  const probe = useRef(new THREE.Vector3());
+  const screenProbe = useRef({ x: 0, y: 0 });
+  const movePendingRef = useRef(false);
+  const hitCacheRef = useRef<IHitCache | null>(null);
 
-  const buildContext = (e: ThreeEvent<MouseEvent>): InteractionContext => {
+  const resolveHit = (
+    zoom: number,
+    pickRadius: number,
+    elements: Map<string, IGeoElement>,
+  ): IHitResult | null => {
+    const cache = hitCacheRef.current;
+    const point = probe.current;
+
+    if (
+      cache &&
+      cache.x === point.x &&
+      cache.y === point.y &&
+      cache.zoom === zoom &&
+      cache.elements === elements
+    ) {
+      return cache.hit;
+    }
+
+    const hit = hitManager.hit({ point, threshold: pickRadius, zoom, elements });
+    hitCacheRef.current = { x: point.x, y: point.y, zoom, elements, hit };
+    return hit;
+  };
+
+  const buildContext = (event?: ThreeEvent<MouseEvent>): InteractionContext => {
     const zoom = viewportRef.current?.zoom || 40;
     const pickRadius = THRESHOLD / zoom;
 
-    let hit: IHitResult | null | undefined;
+    const { gridStep, is3D } = useCanvasStore.getState();
+    const geo = useGeoStore.getState();
+    const { elements } = geo;
+    const { selectObject } = useToolStore.getState();
 
     return {
-      point: e.point,
-      screenPoint: { x: e.clientX, y: e.clientY },
+      point: probe.current,
+      screenPoint: screenProbe.current,
       is3D,
-      event: e,
+      event,
       get hit() {
-        if (hit === undefined) {
-          hit = hitManager.hit({ point: e.point, threshold: pickRadius, zoom, elements });
-        }
-        return hit;
+        return resolveHit(zoom, pickRadius, elements);
       },
+      hitAll: () =>
+        hitManager.hitAll({ point: probe.current, threshold: pickRadius, zoom, elements }),
       pickRadius,
-      actions: { ...toolActions, ...geoActions },
+      actions: {
+        getNextAvailableLabel: geo.getNextAvailableLabel,
+        addElement: geo.addElement,
+        updateElement: geo.updateElement,
+        moveElement: geo.moveElement,
+        removeElement: geo.removeElement,
+        selectObject,
+      },
       data: { gridStep, zoom, elements },
     };
   };
 
-  const currentTool = TOOL_REGISTRY[activeTool as ToolType];
+  const trackPointer = (event: ThreeEvent<MouseEvent>) => {
+    probe.current.copy(event.point);
+    screenProbe.current.x = event.clientX;
+    screenProbe.current.y = event.clientY;
+  };
+
+  const activeTool = () => TOOL_REGISTRY[useToolStore.getState().activeTool as ToolType];
+
+  // Hit tests per second, for verifying that the pointer path really is frame-bound
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    (window as any).__hitQueryCount = () => hitManager.queryCount;
+  }, []);
+
+  // One hit test per frame at most, regardless of pointer event rate
+  useFrame(() => {
+    if (!movePendingRef.current) return;
+    movePendingRef.current = false;
+
+    activeTool()?.onPointerMove(buildContext());
+  });
 
   return (
     <group>
@@ -52,16 +116,23 @@ export const InteractiveGraph = ({
         visible={false}
         onPointerDown={(e) => {
           e.stopPropagation();
-          if (activeTool === 'move') toolActions.setIsDragging(true);
-          currentTool?.onPointerDown(buildContext(e));
+          trackPointer(e);
+          if (useToolStore.getState().activeTool === 'move') {
+            useToolStore.getState().setIsDragging(true);
+          }
+          activeTool()?.onPointerDown(buildContext(e));
         }}
         onPointerMove={(e) => {
-          currentTool?.onPointerMove(buildContext(e));
+          trackPointer(e);
+          movePendingRef.current = true;
         }}
         onPointerUp={(e) => {
           e.stopPropagation();
-          if (activeTool === 'move') toolActions.setIsDragging(false);
-          currentTool?.onPointerUp?.(buildContext(e));
+          trackPointer(e);
+          if (useToolStore.getState().activeTool === 'move') {
+            useToolStore.getState().setIsDragging(false);
+          }
+          activeTool()?.onPointerUp(buildContext(e));
         }}
       >
         <planeGeometry args={[1000, 1000]} />

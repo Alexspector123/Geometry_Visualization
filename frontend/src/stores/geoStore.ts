@@ -209,7 +209,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
 
       if (el.parents.length === 0 || el.definition.startsWith('Point(')) {
         get().updateElement(id, {
-          definition: `Point(${movedX.toFixed(2)}, ${movedY.toFixed(2)})`,
+          definition: `Point(${movedX}, ${movedY})`,
           params: { x: movedX, y: movedY, z: 0 },
         });
         return;

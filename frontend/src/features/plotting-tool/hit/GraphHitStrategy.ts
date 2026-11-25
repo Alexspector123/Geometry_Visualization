@@ -1,7 +1,11 @@
 import { FLOATS_PER_SEGMENT } from '@/constants';
 import { ISegmentBuffer, segmentCount } from '@/interface/GraphGeometry';
-import { IHitContext, IHitResult, IHitStrategy } from '@/interface/HitTest';
-import { closestPointOnSegment } from '@/util/geometry';
+import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
+import { closestPointOnSegment } from '@/util/math';
+
+interface INearest extends IProjection {
+  distanceSq: number;
+}
 
 export class GraphHitStrategy implements IHitStrategy {
   priority = 5;
@@ -23,45 +27,64 @@ export class GraphHitStrategy implements IHitStrategy {
     this.segmentsById.delete(id);
   }
 
-  hit(ctx: IHitContext): IHitResult | null {
+  collectCandidate(ctx: IHitContext, out: IHitResult[]) {
     const { point, threshold, elements } = ctx;
 
-    let distanceSq = threshold * threshold;
+    // One candidate per curve: the nearest point of its polyline
+    for (const [id, segments] of this.segmentsById) {
+      const nearest = this.nearestOnPolyline(segments, point.x, point.y, threshold * threshold);
+      if (!nearest) continue;
+
+      out.push({
+        type: 'GRAPH',
+        id,
+        priority: this.priority,
+        distance: Math.sqrt(nearest.distanceSq),
+        data: { x: nearest.x, y: nearest.y, z: 0 },
+        label: elements.get(id)?.label || '',
+      });
+    }
+  }
+
+  project(ownerId: string, x: number, y: number): IProjection | null {
+    const segments = this.segmentsById.get(ownerId);
+    if (!segments) return null;
+
+    return this.nearestOnPolyline(segments, x, y, Infinity);
+  }
+
+  private nearestOnPolyline(
+    segments: ISegmentBuffer,
+    px: number,
+    py: number,
+    maxDistanceSq: number,
+  ): INearest | null {
+    const count = segmentCount(segments);
+
+    let finalDistanceSq = maxDistanceSq;
     let x = 0;
     let y = 0;
-    let segmentHitId = '';
+    let found = false;
 
-    for (const [id, segments] of this.segmentsById) {
-      const count = segmentCount(segments);
+    for (let i = 0; i < count; i++) {
+      const offset = i * FLOATS_PER_SEGMENT;
+      const closest = closestPointOnSegment(
+        px,
+        py,
+        segments[offset],
+        segments[offset + 1],
+        segments[offset + 2],
+        segments[offset + 3],
+      );
 
-      for (let i = 0; i < count; i++) {
-        const o = i * FLOATS_PER_SEGMENT;
-        const closest = closestPointOnSegment(
-          point.x,
-          point.y,
-          segments[o],
-          segments[o + 1],
-          segments[o + 2],
-          segments[o + 3],
-        );
+      if (closest.distanceSq >= finalDistanceSq) continue;
 
-        if (closest.distanceSq < distanceSq) {
-          distanceSq = closest.distanceSq;
-          x = closest.x;
-          y = closest.y;
-          segmentHitId = id;
-        }
-      }
+      finalDistanceSq = closest.distanceSq;
+      x = closest.x;
+      y = closest.y;
+      found = true;
     }
 
-    if (!segmentHitId) return null;
-
-    return {
-      type: 'GRAPH',
-      id: segmentHitId,
-      priority: this.priority,
-      data: { x, y, z: 0 },
-      label: elements.get(segmentHitId)?.label || '',
-    };
+    return found ? { x, y, distanceSq: finalDistanceSq } : null;
   }
 }
