@@ -2,6 +2,7 @@
 
 import { THRESHOLD } from '@/constants/Threshold';
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
+import { previewState } from '@/features/plotting-tool/preview/previewState';
 import { TOOL_REGISTRY, ToolType } from '@/features/plotting-tool/tools/ToolManager';
 import { IGeoElement } from '@/interface/GeoElement';
 import { IHitResult } from '@/interface/HitTest';
@@ -9,6 +10,7 @@ import { InteractionContext } from '@/interface/Tool';
 import { useCanvasStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
 import { useToolStore } from '@/stores/toolStore';
+import { getSmartPoint } from '@/util';
 import { ThreeEvent, useFrame } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
@@ -32,6 +34,9 @@ export const InteractiveGraph = ({
   const screenProbe = useRef({ x: 0, y: 0 });
   const movePendingRef = useRef(false);
   const hitCacheRef = useRef<IHitCache | null>(null);
+
+  // Check the mouse interacts in canvas or not
+  const mouseInsideRef = useRef(false);
 
   const resolveHit = (
     zoom: number,
@@ -84,11 +89,12 @@ export const InteractiveGraph = ({
         removeElement: geo.removeElement,
         selectObject,
       },
-      data: { gridStep, zoom, elements },
+      data: { gridStep, zoom, elements, viewport: viewportRef.current },
     };
   };
 
   const trackPointer = (event: ThreeEvent<MouseEvent>) => {
+    mouseInsideRef.current = true;
     probe.current.copy(event.point);
     screenProbe.current.x = event.clientX;
     screenProbe.current.y = event.clientY;
@@ -104,10 +110,20 @@ export const InteractiveGraph = ({
 
   // One hit test per frame at most, regardless of pointer event rate
   useFrame(() => {
-    if (!movePendingRef.current) return;
-    movePendingRef.current = false;
+    if (!mouseInsideRef.current) {
+      previewState.spec = null;
+      previewState.hoverPoint = null;
+      return;
+    }
+    const ctx = buildContext();
 
-    activeTool()?.onPointerMove(buildContext());
+    if (movePendingRef.current) {
+      movePendingRef.current = false;
+      activeTool()?.onPointerMove(ctx);
+    }
+
+    previewState.spec = activeTool()?.getPreview(ctx) ?? null;
+    previewState.hoverPoint = ctx.hit ? getSmartPoint(ctx).pos : null;
   });
 
   return (
@@ -133,6 +149,10 @@ export const InteractiveGraph = ({
             useToolStore.getState().setIsDragging(false);
           }
           activeTool()?.onPointerUp(buildContext(e));
+        }}
+        onPointerLeave={() => {
+          mouseInsideRef.current = false;
+          movePendingRef.current = false;
         }}
       >
         <planeGeometry args={[1000, 1000]} />

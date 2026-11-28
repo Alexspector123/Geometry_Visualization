@@ -1,6 +1,7 @@
-import { BaseTool, InteractionContext } from '@/interface/Tool';
-import { setCursor } from '@/util';
+import { BaseTool, InteractionContext, PreviewElement } from '@/interface/Tool';
+import { getSmartPoint, setCursor } from '@/util';
 import { addPoint } from '../addPoint';
+import { polylinePreview } from '../preview/previewHelpers';
 
 export class PolygonTool extends BaseTool {
   id = 'polygon';
@@ -30,6 +31,16 @@ export class PolygonTool extends BaseTool {
 
   onPointerMove(ctx: InteractionContext) {
     setCursor(ctx.hit ? 'pointer' : 'default');
+  }
+
+  onDeactivate() {
+    this.points = [];
+    this.segments = [];
+  }
+
+  getPreview(ctx: InteractionContext): PreviewElement {
+    const { pos } = getSmartPoint(ctx);
+    return polylinePreview(this.points, ctx.data.elements, pos);
   }
 
   private addSegment(

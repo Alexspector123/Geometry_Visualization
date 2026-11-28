@@ -1,5 +1,4 @@
-import { BaseTool, InteractionContext } from '@/interface/Tool';
-import { useToolStore } from '@/stores/toolStore';
+import { BaseTool, InteractionContext, PreviewElement } from '@/interface/Tool';
 import { getSmartPoint, setCursor } from '@/util';
 import { addPoint } from '../addPoint';
 
@@ -14,10 +13,11 @@ export class PointTool extends BaseTool {
   }
 
   onPointerMove(ctx: InteractionContext) {
-    const { pos, hit } = getSmartPoint(ctx);
+    setCursor(ctx.hit ? 'pointer' : 'default');
+  }
 
-    useToolStore.getState().setPreview({ currentPoint: pos });
-
-    setCursor(hit ? 'pointer' : 'default');
+  getPreview(ctx: InteractionContext): PreviewElement {
+    const { pos } = getSmartPoint(ctx);
+    return { type: 'point', point: pos };
   }
 }

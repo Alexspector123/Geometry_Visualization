@@ -1,5 +1,4 @@
-import { BaseTool, InteractionContext } from '@/interface/Tool';
-import { useToolStore } from '@/stores';
+import { BaseTool, InteractionContext, PreviewElement } from '@/interface/Tool';
 import { getSmartPoint, setCursor } from '@/util';
 import { addPoint } from '../addPoint';
 
@@ -11,17 +10,14 @@ export class CircleTool extends BaseTool {
   onPointerDown(ctx: InteractionContext) {
     const { actions } = ctx;
 
-    const { currentPointId, currentPointLabel, posForPreview } = addPoint(ctx);
+    const { currentPointId, currentPointLabel } = addPoint(ctx);
 
     // Centre and rim point must differ, otherwise the radius is zero
     if (this.selectedPoints.length > 0 && this.selectedPoints[0].id === currentPointId) return;
 
     this.selectedPoints.push({ id: currentPointId, label: currentPointLabel });
 
-    if (this.selectedPoints.length === 1) {
-      useToolStore.getState().setPreview({ points: [posForPreview] });
-      return;
-    }
+    if (this.selectedPoints.length === 1) return;
 
     const [center, rim] = this.selectedPoints;
 
@@ -38,14 +34,25 @@ export class CircleTool extends BaseTool {
     });
 
     this.selectedPoints = [];
-    useToolStore.getState().setPreview({ points: [] });
   }
 
   onPointerMove(ctx: InteractionContext): void {
-    const { pos, hit } = getSmartPoint(ctx);
+    setCursor(ctx.hit ? 'pointer' : 'default');
+  }
 
-    useToolStore.getState().setPreview({ currentPoint: pos });
+  onDeactivate() {
+    this.selectedPoints = [];
+  }
 
-    setCursor(hit ? 'pointer' : 'default');
+  getPreview(ctx: InteractionContext): PreviewElement {
+    const { pos } = getSmartPoint(ctx);
+
+    if (this.selectedPoints.length === 0) return { type: 'point', point: pos };
+
+    const center = ctx.data.elements.get(this.selectedPoints[0].id)?.params;
+    if (!center) return { type: 'point', point: pos };
+
+    const radius = Math.hypot(pos.x - center.x, pos.y - center.y);
+    return { type: 'circle', center: { x: center.x, y: center.y, z: center.z ?? 0 }, radius };
   }
 }

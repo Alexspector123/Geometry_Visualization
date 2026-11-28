@@ -1,7 +1,7 @@
-import { BaseTool, InteractionContext } from '@/interface/Tool';
-import { useToolStore } from '@/stores';
+import { BaseTool, InteractionContext, PreviewElement } from '@/interface/Tool';
 import { getSmartPoint, setCursor } from '@/util';
 import { addPoint } from '../addPoint';
+import { segmentPreview } from '../preview/previewHelpers';
 
 export class SegmentTool extends BaseTool {
   id = 'segment';
@@ -11,16 +11,13 @@ export class SegmentTool extends BaseTool {
   onPointerDown(ctx: InteractionContext) {
     const { actions } = ctx;
 
-    const { currentPointId, currentPointLabel, posForPreview } = addPoint(ctx);
+    const { currentPointId, currentPointLabel } = addPoint(ctx);
 
     if (this.selectedPoints.find((p) => p.id === currentPointId)) return;
 
     this.selectedPoints.push({ id: currentPointId, label: currentPointLabel });
 
-    if (this.selectedPoints.length === 1) {
-      useToolStore.getState().setPreview({ points: [posForPreview] });
-      return;
-    }
+    if (this.selectedPoints.length === 1) return;
 
     const [p1, p2] = this.selectedPoints;
 
@@ -37,14 +34,18 @@ export class SegmentTool extends BaseTool {
     });
 
     this.selectedPoints = [];
-    useToolStore.getState().setPreview({ points: [] });
   }
 
   onPointerMove(ctx: InteractionContext): void {
-    const { pos, hit } = getSmartPoint(ctx);
+    setCursor(ctx.hit ? 'pointer' : 'default');
+  }
 
-    useToolStore.getState().setPreview({ currentPoint: pos });
+  onDeactivate() {
+    this.selectedPoints = [];
+  }
 
-    setCursor(hit ? 'pointer' : 'default');
+  getPreview(ctx: InteractionContext): PreviewElement {
+    const { pos } = getSmartPoint(ctx);
+    return segmentPreview(this.selectedPoints, ctx.data.elements, pos);
   }
 }

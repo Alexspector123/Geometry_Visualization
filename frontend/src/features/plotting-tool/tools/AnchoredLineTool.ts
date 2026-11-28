@@ -1,6 +1,11 @@
-import { BaseTool, InteractionContext } from '@/interface/Tool';
-import { useToolStore } from '@/stores';
-import { getSmartPoint, setCursor } from '@/util';
+import { BaseTool, InteractionContext, PreviewElement, Vec3 } from '@/interface/Tool';
+import {
+  clipLineToViewport,
+  getSmartPoint,
+  lineDirectionFromParams,
+  lineImplicitFromPoints,
+  setCursor,
+} from '@/util';
 import { addPoint } from '../addPoint';
 
 export abstract class AnchoredLineTool extends BaseTool {
@@ -10,8 +15,7 @@ export abstract class AnchoredLineTool extends BaseTool {
   private selectedLine: { id: string; label: string } | null = null;
 
   onPointerDown(ctx: InteractionContext) {
-    const { actions, data, hit } = ctx;
-    const { elements } = data;
+    const { actions, hit } = ctx;
 
     if (hit?.type === 'POINT') {
       this.selectedPoint = { id: hit.id, label: hit.label };
@@ -21,8 +25,6 @@ export abstract class AnchoredLineTool extends BaseTool {
       const { currentPointId, currentPointLabel } = addPoint(ctx);
       this.selectedPoint = { id: currentPointId, label: currentPointLabel };
     }
-
-    useToolStore.getState().setPreview({ points: this.previewPoints(elements) });
 
     if (!this.selectedPoint || !this.selectedLine) return;
 
@@ -43,15 +45,10 @@ export abstract class AnchoredLineTool extends BaseTool {
 
     this.selectedPoint = null;
     this.selectedLine = null;
-    useToolStore.getState().setPreview({ points: [] });
   }
 
   onPointerMove(ctx: InteractionContext) {
-    const { pos, hit } = getSmartPoint(ctx);
-
-    useToolStore.getState().setPreview({ currentPoint: pos });
-
-    setCursor(hit ? 'pointer' : 'default');
+    setCursor(ctx.hit ? 'pointer' : 'default');
   }
 
   onDeactivate() {
@@ -59,21 +56,35 @@ export abstract class AnchoredLineTool extends BaseTool {
     this.selectedLine = null;
   }
 
-  private previewPoints(elements: InteractionContext['data']['elements']) {
-    const points: any[] = [];
+  getPreview(ctx: InteractionContext): PreviewElement {
+    const { pos } = getSmartPoint(ctx);
+    const { elements, viewport } = ctx.data;
 
-    const anchor = this.selectedPoint && elements.get(this.selectedPoint.id);
-    if (anchor) points.push(anchor.params);
+    const anchor = this.selectedPoint && elements.get(this.selectedPoint.id)?.params;
+    const hostLine = this.selectedLine && elements.get(this.selectedLine.id)?.params;
 
-    const line = this.selectedLine && elements.get(this.selectedLine.id);
-    if (!line) return points;
-
-    const { p1, p2, a, b, c } = line.params;
-    if (p1 && p2) {
-      points.push(p1, p2);
-    } else if (b !== 0) {
-      points.push({ x: 0, y: -c / b }, { x: 1, y: (-c - a) / b });
+    // No host line yet: nothing to be parallel/perpendicular to — just the ghost point
+    if (!hostLine) {
+      const base: Vec3 = anchor ? { x: anchor.x, y: anchor.y, z: anchor.z ?? 0 } : pos;
+      return { type: 'point', point: base };
     }
-    return points;
+
+    const dir = lineDirectionFromParams(hostLine);
+    if (!dir) return { type: 'point', point: pos };
+
+    const d = this.constructorName === 'Perpendicular' ? { x: -dir.y, y: dir.x } : dir;
+    const base = anchor ?? pos;
+
+    const { a, b, c } = lineImplicitFromPoints(base, { x: base.x + d.x, y: base.y + d.y });
+    const clipped = clipLineToViewport(a, b, c, viewport);
+    if (!clipped) return { type: 'point', point: pos };
+
+    return {
+      type: 'line',
+      points: [
+        { x: clipped[0].x, y: clipped[0].y, z: 0 },
+        { x: clipped[1].x, y: clipped[1].y, z: 0 },
+      ],
+    };
   }
 }

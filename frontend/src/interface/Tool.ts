@@ -1,8 +1,17 @@
+import { IViewportData } from '@/components/common';
 import { ElementType } from '@/util';
 import { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { IGeoElement } from './GeoElement';
+import { subType as GeoSubType, IGeoElement } from './GeoElement';
 import { IHitResult } from './HitTest';
+
+export type Vec3 = { x: number; y: number; z: number };
+
+export type PreviewElement =
+  | { type: 'point'; point: Vec3 }
+  | { type: 'line'; points: [Vec3, Vec3]; subType?: GeoSubType }
+  | { type: 'circle'; center: Vec3; radius: number }
+  | { type: 'polyline'; points: Vec3[] };
 
 export interface InteractionContext {
   point: THREE.Vector3;
@@ -30,6 +39,7 @@ export interface InteractionContext {
     gridStep: number;
     zoom: number;
     elements: Map<string, IGeoElement>;
+    viewport: React.RefObject<IViewportData>['current'];
   };
 }
 
@@ -43,4 +53,8 @@ export abstract class BaseTool {
   onKeyDown(key: string, ctx: InteractionContext): void {}
 
   onDeactivate(): void {}
+
+  getPreview(ctx: InteractionContext): PreviewElement | null {
+    return null;
+  }
 }
