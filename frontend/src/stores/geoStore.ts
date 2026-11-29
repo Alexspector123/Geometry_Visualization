@@ -33,7 +33,7 @@ const recomputeDescendants = (rootId: string, elements: Map<string, IGeoElement>
     const child = elements.get(childId);
     if (!child) continue;
 
-    const result = evaluateGeoExpression(child.definition, elements);
+    const result = evaluateGeoExpression(child.definition, elements, child.params);
     if (!result.error && result.params) {
       const updated = { ...child, params: result.params, parents: result.parentIds };
       elements.set(childId, updated);
@@ -165,7 +165,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
       el.children.forEach((childId) => {
         const child = newElements.get(childId);
         if (child) {
-          const result = evaluateGeoExpression(child.definition, newElements);
+          const result = evaluateGeoExpression(child.definition, newElements, child.params);
           if (!result.error && result.params) {
             internalUpdate(childId, { params: result.params });
           }
@@ -271,7 +271,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
 
     const newElements = new Map(elements);
     // Re-calculate params based on current Expression and Pool
-    const result = evaluateGeoExpression(el.definition, newElements);
+    const result = evaluateGeoExpression(el.definition, newElements, el.params);
     if (!result.error) {
       newElements.set(id, {
         ...el,

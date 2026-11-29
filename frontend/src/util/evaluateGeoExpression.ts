@@ -1,3 +1,4 @@
+import { solveIntersection } from '@/core/intersect/main';
 import { customMath } from '@/core/math/customMath';
 import { IGeoElement, subType } from '@/interface/GeoElement';
 import { ElementType } from '@/util';
@@ -29,6 +30,7 @@ const emptyResult = (parsed: { label?: string; isImplicit: boolean }): Evaluatio
 export const evaluateGeoExpression = (
   definition: string,
   elementsMap: Map<string, IGeoElement>,
+  previousParams?: any,
 ): EvaluationResult => {
   const parsed = parseDefinition(definition);
   const { content } = parsed;
@@ -86,21 +88,36 @@ export const evaluateGeoExpression = (
               z: 0,
             };
           case 'Intersect': {
-            const obj1 = args[0];
-            const obj2 = args[1];
-            if (!obj1 || !obj2) throw new Error('Cannot find Intersect point.');
-
-            if (obj1.a !== undefined && obj2.a !== undefined) {
-              const det = obj1.a * obj2.b - obj2.a * obj1.b;
-
-              if (Math.abs(det) < 0.000001) {
-                throw new Error('2 parallel lines or the same');
-              }
-              const x = (obj1.b * obj2.c - obj2.b * obj1.c) / det;
-              const y = (obj2.a * obj1.c - obj1.a * obj2.c) / det;
-              return { type: 'POINT', x, y, z: 0 };
+            const idNode1 = n.args[0];
+            const idNode2 = n.args[1];
+            if (!idNode1?.isSymbolNode || !idNode2?.isSymbolNode) {
+              throw new Error('Intersect requires two named objects.');
             }
-            throw new Error('Only support for 2 lines.');
+
+            const id1 = labelToIdMap.get(idNode1.name);
+            const id2 = labelToIdMap.get(idNode2.name);
+            const el1 = id1 ? elementsMap.get(id1) : undefined;
+            const el2 = id2 ? elementsMap.get(id2) : undefined;
+            if (!el1?.params || !el2?.params) throw new Error('Cannot find Intersect point.');
+
+            parentIds.push(el1.id, el2.id);
+
+            const roots = solveIntersection(el1, el2);
+            if (roots.length === 0) throw new Error('No intersection at that index.');
+
+            const root =
+              previousParams?.x !== undefined && previousParams?.y !== undefined
+                ? roots.reduce((best, r) =>
+                    (r.x - previousParams.x) ** 2 + (r.y - previousParams.y) ** 2 <
+                    (best.x - previousParams.x) ** 2 + (best.y - previousParams.y) ** 2
+                      ? r
+                      : best,
+                  )
+                : roots[Number.isFinite(args[2]) ? Math.trunc(args[2]) : 0];
+
+            if (!root) throw new Error('No intersection at that index.');
+
+            return { type: 'POINT', x: root.x, y: root.y, z: 0 };
           }
           case 'PointOn': {
             const x = args[1];

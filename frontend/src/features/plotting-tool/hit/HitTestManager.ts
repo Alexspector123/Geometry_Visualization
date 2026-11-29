@@ -43,6 +43,11 @@ export class HitTestManager {
     }
   }
 
+  // Typed escape hatch for callers that need strategy-specific reads
+  getStrategy<T extends IHitStrategy>(type: string): T | undefined {
+    return this.typeMap.get(type) as T | undefined;
+  }
+
   hit(ctx: IHitContext): IHitResult | null {
     const candidates = this.collectInto(this.scratch, ctx);
 

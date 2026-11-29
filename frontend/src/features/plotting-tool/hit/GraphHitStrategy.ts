@@ -14,6 +14,10 @@ export class GraphHitStrategy implements IHitStrategy {
 
   private segmentsById = new Map<string, ISegmentBuffer>();
 
+  public getIndex(equationId: string) {
+    return this.segmentsById.get(equationId);
+  }
+
   updateIndex(equationId: string, data: any) {
     const segments: ISegmentBuffer | undefined = data?.segments;
 
