@@ -7,45 +7,64 @@ pub fn parse_expression(expr: &str) -> Result<Vec<Op>, ParseError> {
     let mut output = Vec::new();
     let mut operators = Vec::new();
     let mut chars = expr.chars().peekable();
+    let mut expect_operand = true;
 
     while let Some(&c) = chars.peek() {
+        if c.is_whitespace() {
+            chars.next();
+            continue;
+        }
+
+        if !expect_operand
+            && (c == '(' || c.is_ascii_digit() || c == '.' || c.is_ascii_alphabetic())
+        {
+            push_operator('*', &mut operators, &mut output)?;
+            expect_operand = true;
+            continue;
+        }
+
         match c {
             ' ' | '\t' | '\n' => {
                 chars.next();
             }
             '0'..='9' | '.' => {
+                expect_operand = false;
                 let number = consume_number(&mut chars);
                 output.push(Op::Const(number));
             }
             'x' => {
                 output.push(Op::VarX);
                 chars.next();
+                expect_operand = false;
             }
             'y' => {
                 output.push(Op::VarY);
                 chars.next();
+                expect_operand = false;
             }
             'z' => {
                 output.push(Op::VarZ);
                 chars.next();
+                expect_operand = false;
             }
             '+' | '-' | '*' | '/' | '^' => {
-                let op = c;
                 chars.next();
-                while let Some(&top) = operators.last() {
-                    if top == '(' || precedence(top) < precedence(op) {
-                        break;
+                let op = if expect_operand {
+                    match c {
+                        '-' => '~',
+                        '+' => continue,
+                        _ => return Err(ParseError::UnexpectedChar { char: c }),
                     }
-                    if precedence(top) == precedence(op) && (op == '^') {
-                        break;
-                    }
-                    output.push(char_to_op(operators.pop().unwrap()));
-                }
-                operators.push(op);
+                } else {
+                    expect_operand = true;
+                    c
+                };
+                push_operator(op, &mut operators, &mut output)?;
             }
             '(' => {
                 operators.push('(');
                 chars.next();
+                expect_operand = true;
             }
             ')' => {
                 chars.next();
@@ -55,6 +74,7 @@ pub fn parse_expression(expr: &str) -> Result<Vec<Op>, ParseError> {
                     }
                     output.push(char_to_op(top));
                 }
+                expect_operand = false;
             }
             'a'..='z' | 'A'..='Z' => {
                 let func = consume_identifier(&mut chars);
@@ -81,10 +101,29 @@ fn precedence(op: char) -> u8 {
     match op {
         '+' | '-' => 1,
         '*' | '/' => 2,
-        '^' => 3,
-        's' | 'c' | 'a' => 4, // sin, cos, abs
+        '~' => 3, // unary minus
+        '^' => 4,
+        's' | 'c' | 'a' => 5, // sin, cos, abs
         _ => 0,
     }
+}
+
+fn push_operator(
+    op: char,
+    operators: &mut Vec<char>,
+    output: &mut Vec<Op>,
+) -> Result<(), ParseError> {
+    while let Some(&top) = operators.last() {
+        if top == '(' || precedence(top) < precedence(op) {
+            break;
+        }
+        if precedence(top) == precedence(op) && (op == '^') {
+            break;
+        }
+        output.push(char_to_op(operators.pop().unwrap()));
+    }
+    operators.push(op);
+    Ok(())
 }
 
 fn char_to_op(c: char) -> Op {
@@ -97,6 +136,7 @@ fn char_to_op(c: char) -> Op {
         's' => Op::Sin,
         'c' => Op::Cos,
         'a' => Op::Abs,
+        '~' => Op::Neg,
         _ => Op::Const(0.0),
     }
 }

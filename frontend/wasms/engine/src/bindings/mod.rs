@@ -1,3 +1,4 @@
+pub mod contourer;
 mod error;
 pub mod evaluator;
 pub mod mesher;

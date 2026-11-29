@@ -17,6 +17,7 @@ export interface IViewportData {
   height: number;
   zoom: number;
   initialSize: number;
+  step: number;
   command?: {
     type: string;
     value: number;

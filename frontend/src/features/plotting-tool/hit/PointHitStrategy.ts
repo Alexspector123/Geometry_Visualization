@@ -1,34 +1,52 @@
-import { IHitContext, IHitResult, IHitStrategy } from '@/interface/HitTest';
+import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
 import { IPoint } from '@/interface/Point';
-import { SpatialHash } from '@/util/spatialHash';
+
+interface IIndexedPoint extends IPoint {
+  label: string;
+}
 
 export class PointHitStrategy implements IHitStrategy {
   priority = 1;
   readonly supportedTypes = ['POINT'];
-  private grid = new SpatialHash<IPoint & { id: string; label: string }>(0.5);
+
+  private points = new Map<string, IIndexedPoint>();
 
   updateIndex(id: string, element: any) {
-    const p = element.params as IPoint;
-    const label = element.label;
-    if (!p) return;
-    this.grid.remove(id);
-    this.grid.insert(p.x, p.y, { ...p, id, label });
+    const point = element.params as IPoint;
+    if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+      this.points.delete(id);
+      return;
+    }
+    this.points.set(id, { ...point, id, label: element.label });
   }
 
   removeFromIndex(id: string) {
-    this.grid.remove(id);
+    this.points.delete(id);
   }
 
-  hit(ctx: IHitContext): IHitResult | null {
-    const { point, threshold } = ctx;
-    const candidates = this.grid.query(point.x, point.y, threshold);
+  project(ownerId: string, x: number, y: number): IProjection | null {
+    const point = this.points.get(ownerId);
+    return point ? { x: point.x, y: point.y } : null;
+  }
 
-    for (const p of candidates) {
-      const dist = Math.hypot(point.x - p.x, point.y - p.y);
-      if (dist < threshold) {
-        return { type: 'POINT', id: p.id, priority: this.priority, data: p, label: p.label };
-      }
+  collectCandidate(ctx: IHitContext, out: IHitResult[]) {
+    const { point: targetedPoint, threshold } = ctx;
+    const thresholdSq = threshold * threshold;
+
+    for (const point of this.points.values()) {
+      const dx = targetedPoint.x - point.x;
+      const dy = targetedPoint.y - point.y;
+      const distanceSq = dx * dx + dy * dy;
+      if (distanceSq >= thresholdSq) continue;
+
+      out.push({
+        type: 'POINT',
+        id: point.id,
+        priority: this.priority,
+        distance: Math.sqrt(distanceSq),
+        data: point,
+        label: point.label,
+      });
     }
-    return null;
   }
 }

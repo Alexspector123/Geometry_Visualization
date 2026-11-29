@@ -3,7 +3,7 @@ import { ILine } from './Line';
 import { IPoint } from './Point';
 
 type type = 'POINT' | 'LINE' | 'GRAPH' | 'CIRCLE' | 'OTHER' | 'VARIABLE' | 'ARRAY';
-export type subType = 'RAY' | 'VECTOR' | 'PARALLEL';
+export type subType = 'RAY' | 'VECTOR' | 'PARALLEL' | 'PERPENDICULAR';
 
 export interface IGeoElement {
   id: string;

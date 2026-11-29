@@ -4,7 +4,6 @@ import { GRAPH_COLORS } from '@/constants/Color';
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
 import { createDefaultExpression } from '@/core/math/Expression';
 import { IGeoElement } from '@/interface';
-import { useCanvasStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
 import { debounce } from 'lodash';
 import { Plus } from 'lucide-react';
@@ -17,7 +16,6 @@ interface IExpressionPanel {
 }
 
 export const ExpressionBox = (props: IExpressionPanel) => {
-  const { is3D } = useCanvasStore();
   const { expressions, onChange } = props;
   const { addElement, removeElement, elements, updateElement } = useGeoStore();
 

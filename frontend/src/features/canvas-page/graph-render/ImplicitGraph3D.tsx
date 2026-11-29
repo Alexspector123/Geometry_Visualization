@@ -1,5 +1,5 @@
 import { CLIP_PLANES } from '@/components/common/grid/3DGrid/Grid3D.utils';
-import { IMeshChunk } from '@/core/algorithms/Meshing';
+import { IMeshChunk } from '@/interface/Meshing';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';

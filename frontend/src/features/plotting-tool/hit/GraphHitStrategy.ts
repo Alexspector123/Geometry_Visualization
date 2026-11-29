@@ -1,73 +1,103 @@
-import { getCompiled } from '@/core/solvers/compiledCache';
-import { IHitContext, IHitResult, IHitStrategy } from '@/interface/HitTest';
-import { subdivisionSolve } from '@/util/geometry';
-import RBush from 'rbush';
+import { FLOATS_PER_SEGMENT } from '@/constants';
+import { mainThreadEvaluators } from '@/core/solvers/mainThreadEngine';
+import { ISegmentBuffer, segmentCount } from '@/interface/GraphGeometry';
+import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
+import { closestPointOnSegment } from '@/util/math';
+
+interface INearest extends IProjection {
+  distanceSq: number;
+}
 
 export class GraphHitStrategy implements IHitStrategy {
   priority = 5;
   readonly supportedTypes = ['GRAPH'];
-  private tree = new RBush<any>();
+
+  private segmentsById = new Map<string, ISegmentBuffer>();
+
+  public getIndex(equationId: string) {
+    return this.segmentsById.get(equationId);
+  }
 
   updateIndex(equationId: string, data: any) {
-    const root = data.root;
-    if (!root) return;
-    const all = this.tree.all();
-    all.filter((item) => item.id === equationId).forEach((item) => this.tree.remove(item));
+    const segments: ISegmentBuffer | undefined = data?.segments;
 
-    const leaves: any[] = [];
-    const collect = (node: any) => {
-      const isLeaf = !node.children || node.children.length === 0;
-      if (isLeaf) {
-        leaves.push({
-          minX: node.x,
-          minY: node.x + node.size,
-          maxX: node.y,
-          maxY: node.y + node.size,
-          id: equationId,
-          leaf: node,
-        });
-      } else if (node.children) {
-        node.children.forEach(collect);
-      }
-    };
-    collect(root);
-    if (leaves.length > 0) {
-      this.tree.load(leaves);
+    if (!segments || segments.length === 0) {
+      this.segmentsById.delete(equationId);
+      return;
     }
+    this.segmentsById.set(equationId, segments);
   }
 
   removeFromIndex(id: string) {
-    const all = this.tree.all();
-    all.filter((item) => item.id === id).forEach((item) => this.tree.remove(item));
+    this.segmentsById.delete(id);
   }
 
-  hit(ctx: IHitContext): IHitResult | null {
-    const { point, threshold, quadtrees, elements } = ctx;
-    const searchArea = {
-      minX: point.x - threshold,
-      minY: point.y - threshold,
-      maxX: point.x + threshold,
-      maxY: point.y + threshold,
-    };
-    const candidates = this.tree.search(searchArea);
-    for (const cand of candidates) {
-      // The worker returns plain tree data, so the evaluator comes from the main-thread cache.
-      const compiledF = getCompiled(cand.id);
-      if (!quadtrees[cand.id] || !compiledF) continue;
-      const precise = subdivisionSolve(compiledF, cand.leaf, 15);
-      const dist = Math.hypot(point.x - precise.x, point.y - precise.y);
+  collectCandidate(ctx: IHitContext, out: IHitResult[]) {
+    const { point, threshold, elements } = ctx;
 
-      if (dist < threshold) {
-        const element = elements.get(cand.id);
-        return {
-          type: 'GRAPH',
-          id: cand.id,
-          priority: this.priority,
-          data: precise,
-          label: element?.label || '',
-        };
-      }
+    // One candidate per curve: the nearest point of its polyline
+    for (const [id, segments] of this.segmentsById) {
+      const nearest = this.nearestOnPolyline(segments, point.x, point.y, threshold * threshold);
+      if (!nearest) continue;
+
+      out.push({
+        type: 'GRAPH',
+        id,
+        priority: this.priority,
+        distance: Math.sqrt(nearest.distanceSq),
+        data: { x: nearest.x, y: nearest.y, z: 0 },
+        label: elements.get(id)?.label || '',
+      });
     }
-    return null;
+  }
+
+  project(ownerId: string, x: number, y: number): IProjection | null {
+    const segments = this.segmentsById.get(ownerId);
+    if (!segments) return null;
+
+    return this.nearestOnPolyline(segments, x, y, Infinity);
+  }
+
+  refine(ownerId: string, x: number, y: number, radius: number): IProjection | null {
+    const evaluator = mainThreadEvaluators.peek(ownerId);
+    if (!evaluator) return null;
+
+    const [rx, ry] = evaluator.refine_near(x, y, radius);
+    return { x: rx, y: ry };
+  }
+
+  private nearestOnPolyline(
+    segments: ISegmentBuffer,
+    px: number,
+    py: number,
+    maxDistanceSq: number,
+  ): INearest | null {
+    const count = segmentCount(segments);
+
+    let finalDistanceSq = maxDistanceSq;
+    let x = 0;
+    let y = 0;
+    let found = false;
+
+    for (let i = 0; i < count; i++) {
+      const offset = i * FLOATS_PER_SEGMENT;
+      const closest = closestPointOnSegment(
+        px,
+        py,
+        segments[offset],
+        segments[offset + 1],
+        segments[offset + 2],
+        segments[offset + 3],
+      );
+
+      if (closest.distanceSq >= finalDistanceSq) continue;
+
+      finalDistanceSq = closest.distanceSq;
+      x = closest.x;
+      y = closest.y;
+      found = true;
+    }
+
+    return found ? { x, y, distanceSq: finalDistanceSq } : null;
   }
 }

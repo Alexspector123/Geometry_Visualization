@@ -1,9 +1,6 @@
-import { THRESHOLD } from '@/constants/Threshold';
-import { BaseTool, InteractionContext } from '@/interface/Tool';
-import { useToolStore } from '@/stores';
-import { getSmartPoint } from '@/util';
+import { BaseTool, InteractionContext, PreviewElement } from '@/interface/Tool';
+import { getSmartPoint, setCursor } from '@/util';
 import { addPoint } from '../addPoint';
-import { hitManager } from '../hit/HitTestManager';
 
 export class CircleTool extends BaseTool {
   id = 'circle';
@@ -11,53 +8,51 @@ export class CircleTool extends BaseTool {
   private selectedPoints: { id: string; label: string }[] = [];
 
   onPointerDown(ctx: InteractionContext) {
-    const { actions, data, point } = ctx;
-    const { zoom, elements, quadtrees } = data;
+    const { actions } = ctx;
 
-    const hit = hitManager.hit({
-      point: point,
-      threshold: THRESHOLD / (zoom || 40),
-      quadtrees: quadtrees,
-      zoom: zoom || 40,
-      elements: elements,
-    });
+    const { currentPointId, currentPointLabel } = addPoint(ctx);
 
-    const addedPoint = addPoint(hit, ctx);
-    const { currentPointId, currentPointLabel, posForPreview } = addedPoint;
-
+    // Centre and rim point must differ, otherwise the radius is zero
     if (this.selectedPoints.length > 0 && this.selectedPoints[0].id === currentPointId) return;
 
     this.selectedPoints.push({ id: currentPointId, label: currentPointLabel });
 
-    if (this.selectedPoints.length === 1) {
-      useToolStore.getState().setPreview({ points: [posForPreview] });
-    } else if (this.selectedPoints.length === 2) {
-      const [A, B] = this.selectedPoints;
-      const newCircleLabel = actions.getNextAvailableLabel('CIRCLE');
+    if (this.selectedPoints.length === 1) return;
 
-      actions.addElement({
-        id: crypto.randomUUID(),
-        label: newCircleLabel,
-        definition: `Circle(${A.label}, ${B.label})`,
-        type: 'CIRCLE',
-        parents: [A.id, B.id],
-        params: undefined,
-        isVisible: true,
-        color: '#0000ff',
-        children: [],
-      });
+    const [center, rim] = this.selectedPoints;
 
-      this.selectedPoints = [];
-      useToolStore.getState().setPreview({ points: [] });
-    }
-  }
-  onPointerMove(ctx: InteractionContext): void {
-    const { pos, hit } = getSmartPoint(ctx, THRESHOLD);
-
-    useToolStore.getState().setPreview({
-      currentPoint: pos,
+    actions.addElement({
+      id: crypto.randomUUID(),
+      label: actions.getNextAvailableLabel('CIRCLE'),
+      definition: `Circle(${center.label}, ${rim.label})`,
+      type: 'CIRCLE',
+      color: '#0000ff',
+      isVisible: true,
+      parents: [center.id, rim.id],
+      children: [],
+      params: undefined,
     });
 
-    document.body.style.cursor = hit ? 'pointer' : 'default';
+    this.selectedPoints = [];
+  }
+
+  onPointerMove(ctx: InteractionContext): void {
+    setCursor(ctx.hit ? 'pointer' : 'default');
+  }
+
+  onDeactivate() {
+    this.selectedPoints = [];
+  }
+
+  getPreview(ctx: InteractionContext): PreviewElement {
+    const { pos } = getSmartPoint(ctx);
+
+    if (this.selectedPoints.length === 0) return { type: 'point', point: pos };
+
+    const center = ctx.data.elements.get(this.selectedPoints[0].id)?.params;
+    if (!center) return { type: 'point', point: pos };
+
+    const radius = Math.hypot(pos.x - center.x, pos.y - center.y);
+    return { type: 'circle', center: { x: center.x, y: center.y, z: center.z ?? 0 }, radius };
   }
 }

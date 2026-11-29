@@ -25,6 +25,7 @@ export const Grid2D = (props: {
   });
 
   const lastUpdateRef = useRef(0);
+  const lastViewRef = useRef({ x: NaN, y: NaN, zoom: NaN, width: 0, height: 0 });
 
   useFrame(({ clock }) => {
     if (viewportRef.current.command) {
@@ -34,22 +35,32 @@ export const Grid2D = (props: {
       } else if (type === 'HOME') {
         camera.position.set(0, 0, 5);
         camera.zoom = 40;
-        setGridConfig({
-          minX: -10,
-          maxX: 10,
-          minY: -10,
-          maxY: 10,
-          primaryStep: 1,
-          secondaryStep: 1,
-          edges: { left: -10, right: 10, bottom: -10, top: 10 },
-        });
       }
       camera.updateProjectionMatrix();
       delete viewportRef.current.command;
+      lastUpdateRef.current = -Infinity;
     }
 
     if (clock.elapsedTime - lastUpdateRef.current < 0.05) return; // Checking grid to avoid heavy CPU load
     lastUpdateRef.current = clock.elapsedTime;
+
+    const lastView = lastViewRef.current;
+    if (
+      lastView.x === camera.position.x &&
+      lastView.y === camera.position.y &&
+      lastView.zoom === camera.zoom &&
+      lastView.width === size.width &&
+      lastView.height === size.height
+    ) {
+      return;
+    }
+    lastViewRef.current = {
+      x: camera.position.x,
+      y: camera.position.y,
+      zoom: camera.zoom,
+      width: size.width,
+      height: size.height,
+    };
 
     const zoom = camera.zoom;
     const viewWidth = size.width / zoom;
@@ -65,8 +76,7 @@ export const Grid2D = (props: {
     };
 
     // Calculate Step for Grid (NICE SCALE ALGORITHM)
-    const targetPixelSpacing = 150;
-    const targetWorldSpacing = targetPixelSpacing / zoom;
+    const targetWorldSpacing = 150 / zoom; // PixelSpacing per zoom
     const power = Math.pow(10, Math.floor(Math.log10(targetWorldSpacing)));
     const normalized = targetWorldSpacing / power;
     let step = power;
@@ -93,6 +103,7 @@ export const Grid2D = (props: {
       height: maxY - minY,
       zoom,
       initialSize: Math.max(maxX - minX, maxY - minY),
+      step,
     };
 
     // Update State for Grid rendering
