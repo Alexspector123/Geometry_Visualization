@@ -1,5 +1,6 @@
 import { CircleTool } from './CircleTool';
 import { DeleteTool } from './DeleteTool';
+import { IntersectTool } from './IntersectTool';
 import { LineTool } from './LineTool';
 import { MidpointTool } from './MidpointTool';
 import { MoveTool } from './MoveTool';
@@ -17,6 +18,7 @@ export const TOOL_REGISTRY = {
   point: new PointTool(),
   delete: new DeleteTool(),
   midpoint: new MidpointTool(),
+  intersect: new IntersectTool(),
   line: new LineTool(),
   segment: new SegmentTool(),
   ray: new RayTool(),

@@ -1,14 +1,24 @@
 /* tslint:disable */
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
+export const __wbg_wasmcontourer_free: (a: number, b: number) => void;
 export const __wbg_wasmevaluator_free: (a: number, b: number) => void;
 export const __wbg_wasmmesher_free: (a: number, b: number) => void;
 export const check_system_ready: () => number;
 export const main_js: () => void;
+export const wasmcontourer_leaf_count: (a: number) => number;
+export const wasmcontourer_leaves_ptr: (a: number) => number;
+export const wasmcontourer_new: (a: number, b: number) => [number, number, number];
+export const wasmcontourer_segment_count: (a: number) => number;
+export const wasmcontourer_segments_ptr: (a: number) => number;
+export const wasmcontourer_set_grid: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+export const wasmcontourer_solve: (a: number, b: number) => number;
+export const wasmcontourer_truncated: (a: number) => number;
 export const wasmevaluator_eval_interval: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
 export const wasmevaluator_eval_point: (a: number, b: number, c: number, d: number) => number;
 export const wasmevaluator_get_interval_result: (a: number) => number;
 export const wasmevaluator_new: (a: number, b: number) => [number, number, number];
+export const wasmevaluator_refine_near: (a: number, b: number, c: number, d: number) => [number, number];
 export const wasmmesher_index_count: (a: number) => number;
 export const wasmmesher_indices_ptr: (a: number) => number;
 export const wasmmesher_new: (a: number, b: number) => [number, number, number];

@@ -93,14 +93,14 @@ pub const fn build(mask: u8, polarity: u8) -> TopoCell {
             i += 1;
         }
         if ncross == 2 {
-            let mut firstEdge = 12usize;
+            let mut first_edge = 12usize;
             let mut i = 0;
             while i < 4 {
                 if x[i] {
-                    if firstEdge == 12 {
-                        firstEdge = edge[i]
+                    if first_edge == 12 {
+                        first_edge = edge[i]
                     } else {
-                        part = union(part, firstEdge, edge[i])
+                        part = union(part, first_edge, edge[i])
                     }
                 }
                 i += 1;
@@ -274,5 +274,5 @@ mod tests {
             }
         }
         assert!(pairs > 0);
- }
+    }
 }

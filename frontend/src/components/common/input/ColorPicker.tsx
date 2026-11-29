@@ -270,11 +270,14 @@ export function ColorPicker({ color, onChange }: ColorPickerProps) {
   }
 
   return (
-    <div className='bg-primary-foreground text-primary w-full space-y-4 rounded-lg p-4'>
+    <div className='text-foreground w-full space-y-3 p-3'>
+      <h2 className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.16em] uppercase'>
+        Colour
+      </h2>
       {/* Color panel */}
       <div
         ref={colorPanelRef}
-        className='relative h-48 w-full cursor-crosshair touch-none rounded-md'
+        className='border-border relative h-36 w-full cursor-crosshair touch-none rounded border'
         style={{
           backgroundColor: `hsl(${hue}, 100%, 50%)`,
           backgroundImage: `
@@ -286,7 +289,7 @@ export function ColorPicker({ color, onChange }: ColorPickerProps) {
       >
         {/* Color selector */}
         <div
-          className='pointer-events-none absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-md'
+          className='ring-background pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2'
           style={{
             left: position.x,
             top: position.y,
@@ -298,7 +301,7 @@ export function ColorPicker({ color, onChange }: ColorPickerProps) {
       {/* Hue slider */}
       <div
         ref={hueSliderRef}
-        className='relative h-6 w-full cursor-pointer touch-none rounded-md'
+        className='border-border relative h-5 w-full cursor-pointer touch-none rounded border'
         style={{
           backgroundImage: `linear-gradient(to right, 
           #FF0000, #FFFF00, #00FF00, #00FFFF, #0000FF, #FF00FF, #FF0000)`,
@@ -307,7 +310,7 @@ export function ColorPicker({ color, onChange }: ColorPickerProps) {
       >
         {/* Hue selector */}
         <div
-          className='pointer-events-none absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-md'
+          className='ring-background pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2'
           style={{
             left: `${(hue / 360) * 100}%`,
             top: '50%',
@@ -317,7 +320,7 @@ export function ColorPicker({ color, onChange }: ColorPickerProps) {
       </div>
 
       {/* Hex input and tools */}
-      <div className='space-y-2'>
+      <div>
         <div className='flex items-center gap-2'>
           <Input
             type='text'
@@ -325,7 +328,8 @@ export function ColorPicker({ color, onChange }: ColorPickerProps) {
             onChange={handleHexChange}
             onBlur={handleHexBlur}
             onKeyDown={handleHexKeyDown}
-            className='flex-1 border border-neutral-300 px-3 py-5 text-sm text-neutral-900'
+            aria-label='Hex colour value'
+            className='border-border text-foreground h-8 flex-1 border px-2 font-mono text-xs uppercase'
             pattern='^#[0-9A-F]{6}$'
             maxLength={7}
           ></Input>
@@ -333,9 +337,9 @@ export function ColorPicker({ color, onChange }: ColorPickerProps) {
             variant='outline'
             size='icon'
             onClick={copyToClipboard}
-            className='border border-neutral-300 bg-neutral-100 hover:bg-neutral-200'
+            className='border-border text-muted-foreground hover:text-foreground hover:bg-muted size-8 cursor-pointer border'
           >
-            <Copy className='h-4 w-4' />
+            <Copy className='size-3.5' />
             <span className='sr-only'>Copy color</span>
           </Button>
         </div>

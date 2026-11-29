@@ -1,9 +1,7 @@
-import { THRESHOLD } from '@/constants/Threshold';
-import { BaseTool, InteractionContext } from '@/interface/Tool';
-import { useToolStore } from '@/stores';
-import { getSmartPoint } from '@/util';
+import { BaseTool, InteractionContext, PreviewElement } from '@/interface/Tool';
+import { getSmartPoint, setCursor } from '@/util';
 import { addPoint } from '../addPoint';
-import { hitManager } from '../hit/HitTestManager';
+import { vectorPreview } from '../preview/previewHelpers';
 
 export class VectorTool extends BaseTool {
   id = 'vector';
@@ -11,54 +9,43 @@ export class VectorTool extends BaseTool {
   private selectedPoints: { id: string; label: string }[] = [];
 
   onPointerDown(ctx: InteractionContext) {
-    const { actions, data, point } = ctx;
-    const { zoom, elements, quadtrees } = data;
+    const { actions } = ctx;
 
-    const hit = hitManager.hit({
-      point: point,
-      threshold: THRESHOLD / (zoom || 40),
-      quadtrees: quadtrees,
-      zoom: zoom || 40,
-      elements: elements,
-    });
-
-    const addedPoint = addPoint(hit, ctx);
-    const { currentPointId, currentPointLabel, posForPreview } = addedPoint;
+    const { currentPointId, currentPointLabel } = addPoint(ctx);
 
     if (this.selectedPoints.find((p) => p.id === currentPointId)) return;
 
     this.selectedPoints.push({ id: currentPointId, label: currentPointLabel });
 
-    if (this.selectedPoints.length === 1) {
-      useToolStore.getState().setPreview({ points: [posForPreview] });
-    } else if (this.selectedPoints.length === 2) {
-      const [p1, p2] = this.selectedPoints;
-      const newLineLabel = actions.getNextAvailableLabel('LINE');
+    if (this.selectedPoints.length === 1) return;
 
-      actions.addElement({
-        id: crypto.randomUUID(),
-        label: newLineLabel,
-        definition: `Vector(${p1.label}, ${p2.label})`,
-        type: 'LINE',
-        color: '#0000ff',
-        isVisible: true,
-        parents: [p1.id, p2.id],
-        children: [],
-        params: undefined,
-      });
+    const [p1, p2] = this.selectedPoints;
 
-      this.selectedPoints = [];
-      useToolStore.getState().setPreview({ points: [] });
-    }
+    actions.addElement({
+      id: crypto.randomUUID(),
+      label: actions.getNextAvailableLabel('LINE'),
+      definition: `Vector(${p1.label}, ${p2.label})`,
+      type: 'LINE',
+      color: '#0000ff',
+      isVisible: true,
+      parents: [p1.id, p2.id],
+      children: [],
+      params: undefined,
+    });
+
+    this.selectedPoints = [];
   }
 
   onPointerMove(ctx: InteractionContext): void {
-    const { pos, hit } = getSmartPoint(ctx, THRESHOLD);
+    setCursor(ctx.hit ? 'pointer' : 'default');
+  }
 
-    useToolStore.getState().setPreview({
-      currentPoint: pos,
-    });
+  onDeactivate() {
+    this.selectedPoints = [];
+  }
 
-    document.body.style.cursor = hit ? 'pointer' : 'default';
+  getPreview(ctx: InteractionContext): PreviewElement {
+    const { pos } = getSmartPoint(ctx);
+    return vectorPreview(this.selectedPoints, ctx.data.elements, pos);
   }
 }

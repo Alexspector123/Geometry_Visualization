@@ -3,7 +3,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { compileExpression } from '@/core/solvers/compiledCache';
 import { IGeoElement } from '@/interface';
 import { cn } from '@/lib';
-import { useCanvasStore } from '@/stores';
 import { normalizeToZeroForm, parseDefinition } from '@/util/labelHandler';
 import { Ban, Settings, Trash2 } from 'lucide-react';
 import { useCallback, useState } from 'react';
@@ -17,7 +16,6 @@ export const ExpressionInput = (props: {
   removeExpression: (id: string) => void;
 }) => {
   const { expression, index, updateExpression, removeExpression } = props;
-  const { is3D } = useCanvasStore();
   const [isSetting, setIsSetting] = useState(false);
   const [isError, setIsError] = useState(false);
 
@@ -38,14 +36,18 @@ export const ExpressionInput = (props: {
   return (
     <div
       className={cn(
-        'group hover:border-sidebar-border hover:bg-sidebar-accent/50 flex w-full items-center justify-between rounded-lg border border-transparent py-2 transition-colors',
+        'group hover:border-border hover:bg-muted/40 flex w-full items-center gap-2 rounded border border-transparent py-1.5 pr-1.5 transition-colors',
         !expression.isVisible && 'opacity-50',
+        isError && 'border-destructive/40',
       )}
     >
       <div className='flex min-w-0 flex-1 items-center gap-2'>
-        <Button
+        <button
+          type='button'
           onClick={() => updateExpression(expression.id, { isVisible: !expression.isVisible })}
-          className='size-6 cursor-pointer rounded-full transition'
+          aria-label={expression.isVisible ? 'Hide this object' : 'Show this object'}
+          aria-pressed={expression.isVisible}
+          className='flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition'
           style={{
             backgroundColor: expression.isVisible ? expression.color : 'transparent',
             border: `2px solid ${expression.color}`,
@@ -64,26 +66,40 @@ export const ExpressionInput = (props: {
           />
         </div>
       </div>
+
       <div
-        className={`flex items-center gap-1 ${isSetting ? 'opacity-100' : 'opacity-0'} transition-all group-hover:opacity-100`}
+        className={cn(
+          'flex shrink-0 items-center gap-1 transition-opacity group-hover:opacity-100 focus-within:opacity-100',
+          isSetting ? 'opacity-100' : 'opacity-0',
+        )}
       >
         <Popover open={isSetting} onOpenChange={setIsSetting}>
           <PopoverTrigger asChild>
-            <Button>
+            <button
+              type='button'
+              aria-label={`Settings for definition ${index + 1}`}
+              className='text-muted-foreground hover:text-foreground hover:bg-muted flex size-6 cursor-pointer items-center justify-center rounded transition-colors'
+            >
               <Settings className='size-3.5' />
-            </Button>
+            </button>
           </PopoverTrigger>
           <PopoverContent
             side='right'
             align='start'
-            className='border-border bg-background w-56 p-0 shadow-lg'
+            className='border-border bg-background w-56 overflow-hidden p-0'
           >
             <ExpressionSetting expression={expression} updateExpression={updateExpression} />
           </PopoverContent>
         </Popover>
-        <Button onClick={() => removeExpression(expression.id)}>
+
+        <button
+          type='button'
+          onClick={() => removeExpression(expression.id)}
+          aria-label={`Delete definition ${index + 1}`}
+          className='text-muted-foreground hover:text-destructive hover:bg-muted flex size-6 cursor-pointer items-center justify-center rounded transition-colors'
+        >
           <Trash2 className='size-3.5' />
-        </Button>
+        </button>
       </div>
     </div>
   );

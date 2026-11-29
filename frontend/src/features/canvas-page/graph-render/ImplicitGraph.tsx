@@ -1,5 +1,8 @@
 'use client';
-import { registerCompiled, unregisterCompiled } from '@/core/solvers/compiledCache';
+import {
+  releaseMainThreadEvaluator,
+  syncMainThreadEvaluator,
+} from '@/core/solvers/mainThreadEngine';
 import { useGraphWorker } from '@/hooks/useGraphWorker';
 import { IGeoElement } from '@/interface';
 import { useCanvasStore } from '@/stores';
@@ -15,8 +18,10 @@ interface Props {
 }
 
 export const ImplicitGraph = ({ viewportRef, element }: Props) => {
-  const { is3D, updateQuadtree } = useCanvasStore();
-  const { calculate, isPending } = useGraphWorker();
+  const is3D = useCanvasStore((state) => state.is3D);
+  const syncGraphGeometry = useCanvasStore((state) => state.syncGraphGeometry);
+  const removeGraphGeometry = useCanvasStore((state) => state.removeGraphGeometry);
+  const { calculate, isPendingRef } = useGraphWorker(element.id);
 
   const stream = useMemo(() => new ChunkStream(), []);
   const [linePositions, setLinePositions] = useState<Float32Array | null>(null);
@@ -27,29 +32,33 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
   // Relations (`x^2 + y^2 = 1`) only compile in their zero form
   const expression = element.expression || element.definition;
 
-  useEffect(() => {
-    registerCompiled(element.id, expression);
-  }, [element.id, expression]);
+  useEffect(() => () => removeGraphGeometry(element.id), [element.id, removeGraphGeometry]);
 
-  useEffect(() => () => unregisterCompiled(element.id), [element.id]);
+  useEffect(() => {
+    if (is3D || !expression || expression.trim() === '') return;
+    syncMainThreadEvaluator(element.id, expression);
+    return () => releaseMainThreadEvaluator(element.id);
+  }, [element.id, is3D, expression]);
 
   // Clear data on empty definition
   useEffect(() => {
     if (!expression || expression.trim() === '') {
       setLinePositions(null);
       stream.clear();
+      removeGraphGeometry(element.id);
       lastKeyRef.current = '';
     }
-  }, [expression, stream]);
+  }, [expression, stream, element.id, removeGraphGeometry]);
 
   useFrame(({ clock }) => {
-    if (isPending || !expression || !viewportRef.current) return;
+    if (isPendingRef.current || !expression || !viewportRef.current) return;
     if (clock.elapsedTime - lastUpdateRef.current < 0.15) return;
 
     const bounds = viewportRef.current;
     const finalBounds = is3D ? calculate3DBounds(bounds) : calculate2DBounds(bounds);
 
-    const key = `${is3D}_${expression}_${bounds.minX?.toFixed(3)}_${bounds.maxX?.toFixed(3)}_${bounds.step?.toFixed(4)}`;
+    const resolution = is3D ? (finalBounds as any).targetDepth : bounds.zoom;
+    const key = `${is3D}_${expression}_${finalBounds.minX.toFixed(3)}_${finalBounds.minY.toFixed(3)}_${finalBounds.initialSize.toFixed(3)}_${resolution}`;
 
     if (key === lastKeyRef.current) return;
 
@@ -58,7 +67,6 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
 
     calculate(
       {
-        type: is3D ? '3D' : '2D',
         definition: expression,
         is3D,
         bounds: finalBounds,
@@ -73,8 +81,8 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
             stream.finish(message.jobId);
             break;
           case '2D':
-            setLinePositions(message.data.lines);
-            updateQuadtree(element.id, message.data.root);
+            setLinePositions(message.data.segments);
+            syncGraphGeometry(element.id, message.data.segments);
             break;
         }
       },

@@ -15,7 +15,7 @@ export const GeometryRenderer = (props: {
 }) => {
   const { expressions, viewportRef } = props;
   const { elements } = useGeoStore();
-  const { selectedId } = useToolStore();
+  const selectedId = useToolStore((state) => state.selectedId);
 
   return (
     <group>

@@ -1,5 +1,6 @@
 import { Billboard, Segment, Segments, Text } from '@react-three/drei';
 import { useMemo } from 'react';
+import { useScenePalette } from '../scene-palette';
 import { BOX_HALF } from './Grid3D.utils';
 
 const BOX_CORNERS: [number, number, number][] = [
@@ -29,6 +30,7 @@ const BOX_EDGES = [
 ];
 
 export function BoundingBox() {
+  const palette = useScenePalette();
   const edges = useMemo(
     () => BOX_EDGES.map(([a, b]) => ({ start: BOX_CORNERS[a], end: BOX_CORNERS[b] })),
     [],
@@ -38,7 +40,7 @@ export function BoundingBox() {
     <group>
       <Segments limit={12} lineWidth={1.5} transparent opacity={0.7}>
         {edges.map((edge, i) => (
-          <Segment key={i} {...edge} color='#475569' />
+          <Segment key={i} {...edge} color={palette.boxEdge} />
         ))}
       </Segments>
       <StaticAxisLabels />
@@ -47,20 +49,22 @@ export function BoundingBox() {
 }
 
 function StaticAxisLabels() {
+  const palette = useScenePalette();
+
   return (
     <>
       <Billboard position={[BOX_HALF + 1, 0, 0]}>
-        <Text fontSize={1} color='#ef4444'>
+        <Text fontSize={1} color={palette.axisX}>
           X
         </Text>
       </Billboard>
       <Billboard position={[0, BOX_HALF + 1, 0]}>
-        <Text fontSize={1} color='#22c55e'>
+        <Text fontSize={1} color={palette.axisY}>
           Y
         </Text>
       </Billboard>
       <Billboard position={[0, 0, BOX_HALF + 1]}>
-        <Text fontSize={1} color='#4f46e5'>
+        <Text fontSize={1} color={palette.axisZ}>
           Z
         </Text>
       </Billboard>

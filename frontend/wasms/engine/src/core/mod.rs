@@ -1,10 +1,13 @@
 pub mod ast;
 pub mod cache;
+pub mod contourer;
 pub mod dual;
 pub mod dual_contouring;
 pub mod evaluator;
 pub mod interval;
+pub mod marching_squares;
 pub mod octree;
 pub mod parser;
 pub mod qef;
+pub mod quadtree;
 pub mod topology;

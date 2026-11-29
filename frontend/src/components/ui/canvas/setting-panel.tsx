@@ -1,6 +1,5 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useCanvasStore } from '@/stores';
@@ -18,6 +17,12 @@ interface ISettingPanelProps {
   mode: boolean;
 }
 
+const SNAP_VIEWS = [
+  { id: 'xy', label: 'XY' },
+  { id: 'xz', label: 'XZ' },
+  { id: 'yz', label: 'YZ' },
+] as const;
+
 export function SettingPanel(props: ISettingPanelProps) {
   const {
     open,
@@ -31,72 +36,78 @@ export function SettingPanel(props: ISettingPanelProps) {
     mode,
   } = props;
   const requestView = useCanvasStore((state) => state.requestView);
+
   if (!open) return null;
 
+  const toggles = [
+    { id: 'grid-toggle', label: 'Show grid', value: showGrid, onChange: onShowGridChange },
+    { id: 'axes-toggle', label: 'Show axes', value: showAxes, onChange: onShowAxesChange },
+    ...(mode
+      ? [
+          {
+            id: 'wireframe-toggle',
+            label: 'Wireframe',
+            value: wireframe,
+            onChange: onWireframeChange,
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <div className='border-border bg-toolbar/95 absolute top-3 right-3 z-10 w-56 rounded-xl border shadow-lg backdrop-blur-md'>
-      <div className='border-border flex items-center justify-between border-b px-3 py-2.5'>
+    <aside
+      aria-label='Canvas settings'
+      className='border-border bg-background/95 absolute top-3 right-14 z-20 w-60 overflow-hidden rounded-lg border backdrop-blur-md'
+    >
+      <header className='border-border flex items-center justify-between border-b px-3 py-2.5'>
         <div className='flex items-center gap-2'>
           <Settings className='text-muted-foreground size-3.5' />
-          <span className='text-foreground text-xs font-semibold'>Settings</span>
+          <span className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.16em] uppercase'>
+            Viewport
+          </span>
         </div>
-        <Button
-          variant='ghost'
-          size='icon-sm'
+        <button
+          type='button'
           onClick={onClose}
-          className='size-6'
           aria-label='Close settings'
+          className='text-muted-foreground hover:text-foreground flex size-6 cursor-pointer items-center justify-center rounded transition-colors'
         >
-          <X className='size-3' />
-        </Button>
-      </div>
-      <div className='flex flex-col gap-3 p-3'>
-        <div className='flex items-center justify-between'>
-          <Label htmlFor='grid-toggle' className='text-foreground text-xs'>
-            Show Grid
-          </Label>
-          <Switch id='grid-toggle' checked={showGrid} onCheckedChange={onShowGridChange} />
-        </div>
-        <div className='flex items-center justify-between'>
-          <Label htmlFor='axes-toggle' className='text-foreground text-xs'>
-            Show Axes
-          </Label>
-          <Switch id='axes-toggle' checked={showAxes} onCheckedChange={onShowAxesChange} />
-        </div>
+          <X className='size-3.5' />
+        </button>
+      </header>
+
+      <div className='divide-border divide-y'>
+        <section className='flex flex-col gap-3 p-3'>
+          {toggles.map((toggle) => (
+            <div key={toggle.id} className='flex items-center justify-between gap-3'>
+              <Label htmlFor={toggle.id} className='text-foreground font-mono text-xs'>
+                {toggle.label}
+              </Label>
+              <Switch id={toggle.id} checked={toggle.value} onCheckedChange={toggle.onChange} />
+            </div>
+          ))}
+        </section>
+
         {mode && (
-          <div className='flex items-center justify-between'>
-            <Label htmlFor='wireframe-toggle' className='text-foreground text-xs'>
-              Wireframe
-            </Label>
-            <Switch id='wireframe-toggle' checked={wireframe} onCheckedChange={onWireframeChange} />
-          </div>
+          <section className='flex flex-col gap-2 p-3'>
+            <h2 className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.16em] uppercase'>
+              Snap view
+            </h2>
+            <div className='grid grid-cols-3 gap-1.5'>
+              {SNAP_VIEWS.map((view) => (
+                <button
+                  key={view.id}
+                  type='button'
+                  onClick={() => requestView(view.id)}
+                  className='border-border text-muted-foreground cursor-pointer rounded border py-1.5 font-mono text-xs transition-colors hover:border-indigo-500/50 hover:bg-indigo-500/10 hover:text-indigo-700 dark:hover:text-indigo-300'
+                >
+                  {view.label}
+                </button>
+              ))}
+            </div>
+          </section>
         )}
       </div>
-      {mode && (
-        <div className='mt-4 flex flex-col gap-2'>
-          <p className='text-sm font-medium'>Snap View</p>
-          <div className='flex gap-2'>
-            <button
-              className='bg-secondary hover:bg-primary rounded px-3 py-1 hover:text-white'
-              onClick={() => requestView('xy')}
-            >
-              XY
-            </button>
-            <button
-              className='bg-secondary hover:bg-primary rounded px-3 py-1 hover:text-white'
-              onClick={() => requestView('xz')}
-            >
-              XZ
-            </button>
-            <button
-              className='bg-secondary hover:bg-primary rounded px-3 py-1 hover:text-white'
-              onClick={() => requestView('yz')}
-            >
-              YZ
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+    </aside>
   );
 }
