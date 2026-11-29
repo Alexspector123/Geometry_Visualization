@@ -11,6 +11,7 @@ pub enum Op {
     Pow,
     Sin,
     Cos,
+    Tan,
     Abs,
     Neg,
 }

@@ -30,7 +30,7 @@ impl Engine {
             let pops = match op {
                 Op::Const(_) | Op::VarX | Op::VarY | Op::VarZ => 0,
                 Op::Add | Op::Sub | Op::Mul | Op::Div | Op::Pow => 2,
-                Op::Sin | Op::Cos | Op::Abs | Op::Neg => 1,
+                Op::Sin | Op::Cos | Op::Tan | Op::Abs | Op::Neg => 1,
             };
             if depth < pops {
                 return Err(ParseError::StackUnderflow);
@@ -93,6 +93,9 @@ impl Engine {
                 }
                 Op::Cos => {
                     stack[sp - 1] = stack[sp - 1].cos();
+                }
+                Op::Tan => {
+                    stack[sp - 1] = stack[sp - 1].tan();
                 }
                 Op::Abs => {
                     stack[sp - 1] = stack[sp - 1].abs();
@@ -157,6 +160,9 @@ impl Engine {
                 }
                 Op::Cos => {
                     stack[sp - 1] = stack[sp - 1].cos();
+                }
+                Op::Tan => {
+                    stack[sp - 1] = stack[sp - 1].tan();
                 }
                 Op::Abs => {
                     stack[sp - 1] = stack[sp - 1].abs();
@@ -280,6 +286,18 @@ impl Engine {
                         dx: -sin_v * a.dx,
                         dy: -sin_v * a.dy,
                         dz: -sin_v * a.dz,
+                    };
+                }
+                Op::Tan => {
+                    let a = &stack[sp - 1];
+                    let tan_v = a.v.tan();
+                    // d/du tan(u) = sec^2(u) = 1 + tan^2(u)
+                    let sec_sq = 1.0 + tan_v * tan_v;
+                    stack[sp - 1] = Dual3 {
+                        v: tan_v,
+                        dx: sec_sq * a.dx,
+                        dy: sec_sq * a.dy,
+                        dz: sec_sq * a.dz,
                     };
                 }
                 Op::Abs => {

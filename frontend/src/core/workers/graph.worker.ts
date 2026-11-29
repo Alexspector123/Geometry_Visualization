@@ -45,6 +45,7 @@ class SolverCache<T extends IDisposable> {
     const entry = this.entries.get(ownerId);
     if (entry) {
       if (entry.expression === expression) return entry.solver;
+      this.entries.delete(ownerId);
       entry.solver.free();
     }
 
