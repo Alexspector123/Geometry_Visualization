@@ -1,11 +1,12 @@
-import { Input } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { compileExpression } from '@/core/solvers/compiledCache';
 import { IGeoElement } from '@/interface';
 import { cn } from '@/lib';
 import { normalizeToZeroForm, parseDefinition } from '@/util/labelHandler';
 import { Ban, Settings, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { MathField } from '../math-field';
 import { ExpressionSetting } from './ExpressionSetting';
 
 export const ExpressionInput = (props: {
@@ -18,16 +19,19 @@ export const ExpressionInput = (props: {
   const [isSetting, setIsSetting] = useState(false);
   const [isError, setIsError] = useState(false);
 
-  const handleChange = (val: string) => {
-    try {
-      const { content } = parseDefinition(val);
-      const probe = content ? normalizeToZeroForm(content) : '';
-      setIsError(!!probe && !compileExpression(probe));
-      updateExpression(expression.id, { definition: val });
-    } catch (e: any) {
-      console.error(`Error in ${index + 1}: ${e.message}`);
-    }
-  };
+  const handleChange = useCallback(
+    (val: string) => {
+      try {
+        const { content } = parseDefinition(val);
+        const probe = content ? normalizeToZeroForm(content) : '';
+        setIsError(!!probe && !compileExpression(probe));
+        updateExpression(expression.id, { definition: val });
+      } catch (e: any) {
+        console.error(`Error in ${index + 1}: ${e.message}`);
+      }
+    },
+    [expression.id, index, updateExpression],
+  );
 
   return (
     <div
@@ -49,21 +53,18 @@ export const ExpressionInput = (props: {
             border: `2px solid ${expression.color}`,
           }}
         >
-          {isError && <Ban className='text-destructive size-3' />}
-        </button>
-
-        <span className='text-muted-foreground/70 shrink-0 font-mono text-[11px] tabular-nums'>
-          {index + 1}
-        </span>
-
-        <Input
-          type='text'
-          value={expression.definition}
-          onChange={(e) => handleChange(e.target.value)}
-          aria-label={`Definition ${index + 1}`}
-          aria-invalid={isError}
-          className='focus-visible:border-ring min-w-0 rounded border-none bg-transparent px-1 py-1 font-mono text-sm shadow-none focus-visible:ring-0'
-        />
+          {isError && <Ban size={3.5} />}
+        </Button>
+        <div className='flex min-w-0 flex-1 items-center gap-1'>
+          <span className='text-muted-foreground font-mono text-xs'>
+            {is3D ? `${index + 1}.` : `${index + 1}.`}
+          </span>
+          <MathField
+            value={expression.definition}
+            onChange={handleChange}
+            outputFormat='ascii-math'
+          />
+        </div>
       </div>
 
       <div
