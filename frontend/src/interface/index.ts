@@ -5,5 +5,6 @@ export * from './GeoElement';
 export * from './GraphGeometry';
 export * from './HitTest';
 export * from './Line';
+export * from './Meshing';
 export * from './Point';
 export * from './Tool';
