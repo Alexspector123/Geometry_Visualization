@@ -1,4 +1,4 @@
-import { solveIntersection } from '@/core/intersect/main';
+import { solveIntersection } from '@/core/tool/intersect/main';
 import { IHitResult } from '@/interface/HitTest';
 import { BaseTool, InteractionContext, PreviewElement } from '@/interface/Tool';
 import { setCursor } from '@/util';

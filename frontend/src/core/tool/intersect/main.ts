@@ -1,4 +1,4 @@
-import { intersectCircleCircle, intersectCircleGraph } from './circle/';
+import { intersectCircleCircle, intersectCircleGraph } from './circle';
 import { dedupeNear } from './dedupe';
 import { graphSegments, intersectGraphGraph, refineAgainstGraph } from './graph';
 import { IRoot } from './interface';

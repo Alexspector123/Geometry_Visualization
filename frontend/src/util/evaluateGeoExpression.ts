@@ -1,5 +1,5 @@
-import { solveIntersection } from '@/core/intersect/main';
 import { customMath } from '@/core/math/customMath';
+import { solveIntersection } from '@/core/tool/intersect/main';
 import { IGeoElement, subType } from '@/interface/GeoElement';
 import { ElementType } from '@/util';
 import { identifyElementType } from './classifier';
