@@ -63,6 +63,16 @@ export class HitTestManager {
     return this.typeMap.get(ownerType)?.project(ownerId, x, y) ?? null;
   }
 
+  refine(
+    ownerId: string,
+    ownerType: string,
+    x: number,
+    y: number,
+    radius: number,
+  ): IProjection | null {
+    return this.typeMap.get(ownerType)?.refine?.(ownerId, x, y, radius) ?? null;
+  }
+
   /// Hit tests per second
   get queryCount(): number {
     return this.queries;

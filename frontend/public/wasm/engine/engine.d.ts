@@ -13,9 +13,6 @@ export class WasmContourer {
      * Throws if `depth` exceeds `MAX_DEPTH`.
      */
     set_grid(min_x: number, min_y: number, size: number, depth: number): void;
-    /**
-     * Traces the whole grid and returns the segment count (0 = no contour).
-     */
     solve(max_segments: number): number;
     truncated(): boolean;
 }
@@ -27,6 +24,12 @@ export class WasmEvaluator {
     eval_point(x: number, y: number, z: number): number;
     get_interval_result(): number;
     constructor(expression: string);
+    /**
+     * Newton-refines `(x0, y0)` onto the curve `f(x, y) = 0`, never leaving the disk of
+     * `radius` around the input. One boundary crossing per call; the loop runs entirely
+     * inside Rust. Returns `[x0, y0]` unchanged on non-convergence.
+     */
+    refine_near(x0: number, y0: number, radius: number): Float64Array;
 }
 
 export class WasmMesher {
@@ -40,7 +43,7 @@ export class WasmMesher {
     /**
      * Throws if `depth` exceeds `MAX_DEPTH`.
      */
-    set_grid(x: number, y: number, z: number, size: number, depth: number): void;
+    set_grid(min_x: number, min_y: number, min_z: number, size: number, depth: number): void;
     /**
      * Meshes cells [x0, x0 + span)^3 and returns the index count (0 = no surface).
      */
@@ -74,6 +77,7 @@ export interface InitOutput {
     readonly wasmevaluator_eval_point: (a: number, b: number, c: number, d: number) => number;
     readonly wasmevaluator_get_interval_result: (a: number) => number;
     readonly wasmevaluator_new: (a: number, b: number) => [number, number, number];
+    readonly wasmevaluator_refine_near: (a: number, b: number, c: number, d: number) => [number, number];
     readonly wasmmesher_index_count: (a: number) => number;
     readonly wasmmesher_indices_ptr: (a: number) => number;
     readonly wasmmesher_new: (a: number, b: number) => [number, number, number];

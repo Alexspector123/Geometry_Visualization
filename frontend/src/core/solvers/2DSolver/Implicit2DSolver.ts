@@ -1,7 +1,7 @@
 import { FLOATS_PER_SEGMENT } from '@/constants';
 import { ISegmentBuffer } from '@/interface/GraphGeometry';
-import { WasmContourer } from '../../../public/wasm/engine/engine';
-import { getWasmMemory } from './wasmMemory';
+import { WasmContourer } from '../../../../public/wasm/engine/engine';
+import { getWasmMemory } from '../wasmMemory';
 
 // Leaf size a cell displays on screen
 // The quadtree subdivision stops when cell reaches 2 pixels (node.size * zoom < 2)

@@ -1,4 +1,8 @@
 'use client';
+import {
+  releaseMainThreadEvaluator,
+  syncMainThreadEvaluator,
+} from '@/core/solvers/mainThreadEngine';
 import { useGraphWorker } from '@/hooks/useGraphWorker';
 import { IGeoElement } from '@/interface';
 import { useCanvasStore } from '@/stores';
@@ -29,6 +33,12 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
   const expression = element.expression || element.definition;
 
   useEffect(() => () => removeGraphGeometry(element.id), [element.id, removeGraphGeometry]);
+
+  useEffect(() => {
+    if (is3D || !expression || expression.trim() === '') return;
+    syncMainThreadEvaluator(element.id, expression);
+    return () => releaseMainThreadEvaluator(element.id);
+  }, [element.id, is3D, expression]);
 
   // Clear data on empty definition
   useEffect(() => {

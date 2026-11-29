@@ -1,5 +1,5 @@
+import { Implicit2DSolver } from '@/core/solvers/2DSolver/Implicit2DSolver';
 import { Implicit3DSolver, setWasmMemory } from '@/core/solvers/3DSolver';
-import { Implicit2DSolver } from '@/core/solvers/Implicit2DSolver';
 import initWasm from '../../../public/wasm/engine';
 
 // Max time spent meshing between event-loop yields; bounds how long a superseded job keeps running

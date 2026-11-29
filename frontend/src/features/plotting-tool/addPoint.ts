@@ -1,5 +1,6 @@
 import { InteractionContext } from '@/interface';
 import { getSmartPoint } from '@/util';
+import { hitManager } from './hit/HitTestManager';
 
 const ATTACHABLE_TYPES = new Set(['GRAPH', 'LINE', 'CIRCLE']);
 
@@ -23,9 +24,15 @@ export const addPoint = (ctx: InteractionContext) => {
 
   const host = hit?.label && ATTACHABLE_TYPES.has(hit.type) ? hit : null;
 
+  const refined =
+    host?.type === 'GRAPH'
+      ? hitManager.refine(host.id, host.type, pos.x, pos.y, ctx.pickRadius)
+      : null;
+  const finalPos = refined ? { ...pos, ...refined } : pos;
+
   const definition = host
-    ? `PointOn(${host.label}, ${pos.x}, ${pos.y})`
-    : `Point(${pos.x}, ${pos.y})`;
+    ? `PointOn(${host.label}, ${finalPos.x}, ${finalPos.y})`
+    : `Point(${finalPos.x}, ${finalPos.y})`;
 
   actions.addElement({
     id: currentPointId,
@@ -34,10 +41,10 @@ export const addPoint = (ctx: InteractionContext) => {
     type: 'POINT',
     color: '#696969',
     isVisible: true,
-    params: { ...pos },
+    params: { ...finalPos },
     parents: host ? [host.id] : [],
     children: [],
   });
 
-  return { currentPointId, currentPointLabel, posForPreview: { ...pos } };
+  return { currentPointId, currentPointLabel, posForPreview: { ...finalPos } };
 };

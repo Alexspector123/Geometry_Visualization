@@ -30,4 +30,5 @@ export interface IHitStrategy {
   project(ownerId: string, x: number, y: number): IProjection | null;
   updateIndex(id: string, data: any): void;
   removeFromIndex(id: string): void;
+  refine?(ownerId: string, x: number, y: number, radius: number): IProjection | null;
 }

@@ -4,6 +4,9 @@ use crate::core::interval::Interval;
 use crate::error::ParseError;
 
 const STACK_CAPACITY: usize = 64;
+const MAX_NEWTON_STEPS: usize = 8;
+const GRADIENT_EPS: f64 = 1e-12;
+const CONVERGE_EPS: f64 = 1e-12;
 
 #[inline(always)]
 pub fn sign(v: f64) -> f64 {
@@ -306,6 +309,37 @@ impl Engine {
             Dual3::ZERO
         }
     }
+
+    pub fn newton_refine(&self, x0: f64, y0: f64, radius: f64) -> (f64, f64) {
+        let mut x = x0;
+        let mut y = y0;
+
+        for _ in 0..MAX_NEWTON_STEPS {
+            let (dx, dy, dz) = Dual3::init(x, y, 0.0);
+            let result = self.eval_dual(dx, dy, dz);
+            let grad_sq = result.dx * result.dx + result.dy * result.dy;
+            if grad_sq < GRADIENT_EPS {
+                return (x0, y0);
+            }
+
+            let step = result.v / grad_sq;
+            let nx = x - step * result.dx;
+            let ny = y - step * result.dy;
+
+            if (nx - x0).hypot(ny - y0) > radius {
+                return (x0, y0);
+            }
+
+            let moved = (nx - x).hypot(ny - y);
+            x = nx;
+            y = ny;
+            if moved < CONVERGE_EPS {
+                return (x, y);
+            }
+        }
+
+        (x0, y0)
+    }
 }
 
 #[cfg(test)]
@@ -341,5 +375,33 @@ mod tests {
             })
         );
         assert!(engine("x^2 + y^2 + z^2 - 16").is_ok());
+    }
+
+    #[test]
+    fn newton_refine_converges_on_circle() {
+        let e = engine("x^2 + y^2 - 4").unwrap();
+        let (x, y) = e.newton_refine(2.1, 0.1, 1.0);
+        assert!(((x * x + y * y).sqrt() - 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn newton_refine_rejects_runaway_step() {
+        let e = engine("x^3").unwrap();
+        let (x, y) = e.newton_refine(0.5, 0.0, 0.1);
+        assert_eq!((x, y), (0.5, 0.0));
+    }
+
+    #[test]
+    fn newton_refine_returns_input_unchanged_on_flat_gradient() {
+        let e = engine("1").unwrap();
+        let (x, y) = e.newton_refine(3.0, -5.0, 10.0);
+        assert_eq!((x, y), (3.0, -5.0));
+    }
+
+    #[test]
+    fn newton_refine_stays_finite_near_a_pole() {
+        let e = engine("1 / x").unwrap();
+        let (x, y) = e.newton_refine(0.01, 0.0, 1.0);
+        assert!(x.is_finite() && y.is_finite());
     }
 }

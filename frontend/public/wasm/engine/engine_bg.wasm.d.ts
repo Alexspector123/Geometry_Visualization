@@ -18,6 +18,7 @@ export const wasmevaluator_eval_interval: (a: number, b: number, c: number, d: n
 export const wasmevaluator_eval_point: (a: number, b: number, c: number, d: number) => number;
 export const wasmevaluator_get_interval_result: (a: number) => number;
 export const wasmevaluator_new: (a: number, b: number) => [number, number, number];
+export const wasmevaluator_refine_near: (a: number, b: number, c: number, d: number) => [number, number];
 export const wasmmesher_index_count: (a: number) => number;
 export const wasmmesher_indices_ptr: (a: number) => number;
 export const wasmmesher_new: (a: number, b: number) => [number, number, number];

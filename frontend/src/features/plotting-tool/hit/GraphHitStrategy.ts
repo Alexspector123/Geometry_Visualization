@@ -1,4 +1,5 @@
 import { FLOATS_PER_SEGMENT } from '@/constants';
+import { mainThreadEvaluators } from '@/core/solvers/mainThreadEngine';
 import { ISegmentBuffer, segmentCount } from '@/interface/GraphGeometry';
 import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
 import { closestPointOnSegment } from '@/util/math';
@@ -51,6 +52,14 @@ export class GraphHitStrategy implements IHitStrategy {
     if (!segments) return null;
 
     return this.nearestOnPolyline(segments, x, y, Infinity);
+  }
+
+  refine(ownerId: string, x: number, y: number, radius: number): IProjection | null {
+    const evaluator = mainThreadEvaluators.peek(ownerId);
+    if (!evaluator) return null;
+
+    const [rx, ry] = evaluator.refine_near(x, y, radius);
+    return { x: rx, y: ry };
   }
 
   private nearestOnPolyline(

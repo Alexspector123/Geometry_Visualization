@@ -67,7 +67,6 @@ export class WasmContourer {
         }
     }
     /**
-     * Traces the whole grid and returns the segment count (0 = no contour).
      * @param {number} max_segments
      * @returns {number}
      */
@@ -138,6 +137,21 @@ export class WasmEvaluator {
         WasmEvaluatorFinalization.register(this, this.__wbg_ptr, this);
         return this;
     }
+    /**
+     * Newton-refines `(x0, y0)` onto the curve `f(x, y) = 0`, never leaving the disk of
+     * `radius` around the input. One boundary crossing per call; the loop runs entirely
+     * inside Rust. Returns `[x0, y0]` unchanged on non-convergence.
+     * @param {number} x0
+     * @param {number} y0
+     * @param {number} radius
+     * @returns {Float64Array}
+     */
+    refine_near(x0, y0, radius) {
+        const ret = wasm.wasmevaluator_refine_near(this.__wbg_ptr, x0, y0, radius);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
 }
 if (Symbol.dispose) WasmEvaluator.prototype[Symbol.dispose] = WasmEvaluator.prototype.free;
 
@@ -196,14 +210,14 @@ export class WasmMesher {
     }
     /**
      * Throws if `depth` exceeds `MAX_DEPTH`.
-     * @param {number} x
-     * @param {number} y
-     * @param {number} z
+     * @param {number} min_x
+     * @param {number} min_y
+     * @param {number} min_z
      * @param {number} size
      * @param {number} depth
      */
-    set_grid(x, y, z, size, depth) {
-        const ret = wasm.wasmmesher_set_grid(this.__wbg_ptr, x, y, z, size, depth);
+    set_grid(min_x, min_y, min_z, size, depth) {
+        const ret = wasm.wasmmesher_set_grid(this.__wbg_ptr, min_x, min_y, min_z, size, depth);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
@@ -308,12 +322,25 @@ const WasmMesherFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_wasmmesher_free(ptr, 1));
 
+function getArrayF64FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getFloat64ArrayMemory0().subarray(ptr / 8, ptr / 8 + len);
+}
+
 let cachedDataViewMemory0 = null;
 function getDataViewMemory0() {
     if (cachedDataViewMemory0 === null || cachedDataViewMemory0.buffer.detached === true || (cachedDataViewMemory0.buffer.detached === undefined && cachedDataViewMemory0.buffer !== wasm.memory.buffer)) {
         cachedDataViewMemory0 = new DataView(wasm.memory.buffer);
     }
     return cachedDataViewMemory0;
+}
+
+let cachedFloat64ArrayMemory0 = null;
+function getFloat64ArrayMemory0() {
+    if (cachedFloat64ArrayMemory0 === null || cachedFloat64ArrayMemory0.byteLength === 0) {
+        cachedFloat64ArrayMemory0 = new Float64Array(wasm.memory.buffer);
+    }
+    return cachedFloat64ArrayMemory0;
 }
 
 function getStringFromWasm0(ptr, len) {
@@ -406,6 +433,7 @@ function __wbg_finalize_init(instance, module) {
     wasm = instance.exports;
     wasmModule = module;
     cachedDataViewMemory0 = null;
+    cachedFloat64ArrayMemory0 = null;
     cachedUint8ArrayMemory0 = null;
     wasm.__wbindgen_start();
     return wasm;
