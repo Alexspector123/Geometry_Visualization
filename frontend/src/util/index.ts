@@ -1,4 +1,5 @@
 export * from './classifier';
+export * from './cursor';
 export * from './evaluateGeoExpression';
 export * from './geometry';
 export * from './labelGenerator';

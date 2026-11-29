@@ -34,6 +34,7 @@ export default function WorkspacePage() {
     height: 20,
     zoom: 40,
     initialSize: 20,
+    step: 1,
   });
 
   const handleExpressionsChange = useCallback((newExpressions: IGeoElement[]) => {

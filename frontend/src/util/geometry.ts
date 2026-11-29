@@ -1,106 +1,89 @@
-import { Interval } from '@/core/math/Interval';
-import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
+import type { IViewportData } from '@/components/common/grid/Grid';
 import { InteractionContext } from '@/interface';
-import * as THREE from 'three';
 import { snapToGrid } from './snap';
 
-export interface IRawQuadNode {
-  x: number;
-  y: number;
-  size: number;
-  children?: IRawQuadNode[];
-  segments?: [THREE.Vector3, THREE.Vector3][];
-}
+type Point2D = { x: number; y: number };
 
-export interface IRawOctreeNode {
-  x: number;
-  y: number;
-  z: number;
-  size: number;
-  children?: IRawOctreeNode[];
-  segments?: [THREE.Vector3, THREE.Vector3][];
-}
-
-export const findLeafRaw = (node: IRawQuadNode, tx: number, ty: number): IRawQuadNode | null => {
-  if (tx < node.x || tx > node.x + node.size || ty < node.y || ty > node.y + node.size) {
-    return null;
-  }
-  if (!node.children || node.children.length === 0) {
-    return node;
-  }
-  for (const child of node.children) {
-    const found = findLeafRaw(child, tx, ty);
-    if (found) return found;
-  }
-  return null;
-};
-
-export const subdivisionSolve = (
-  compiledF: any,
-  rect: { x: number; y: number; size: number },
-  iterations: number = 15,
-): { x: number; y: number } => {
-  let current = { ...rect };
-
-  for (let i = 0; i < iterations; i++) {
-    const s = current.size / 2;
-    const subRects = [
-      { x: current.x, y: current.y }, // BL
-      { x: current.x + s, y: current.y }, // BR
-      { x: current.x, y: current.y + s }, // TL
-      { x: current.x + s, y: current.y + s }, // TR
-    ];
-
-    let foundSub = false;
-    for (const r of subRects) {
-      const xI = new Interval(r.x, r.x + s);
-      const yI = new Interval(r.y, r.y + s);
-
-      try {
-        const res = compiledF.evaluate({ x: xI, y: yI });
-        if (res.min <= 0 && res.max >= 0) {
-          current = { ...r, size: s };
-          foundSub = true;
-          break;
-        }
-      } catch (e) {
-        continue;
-      }
-    }
-    if (!foundSub) break;
-  }
-
-  return {
-    x: current.x + current.size / 2,
-    y: current.y + current.size / 2,
-  };
-};
-
-export const getSmartPoint = (ctx: InteractionContext, threshold: number) => {
-  const { point, data } = ctx;
-
-  const hit = hitManager.hit({
-    point: point,
-    threshold: threshold / data.zoom,
-    quadtrees: data.quadtrees,
-    zoom: data.zoom,
-    elements: data.elements,
-  });
+export const getSmartPoint = (ctx: InteractionContext) => {
+  const { point, data, hit, pickRadius } = ctx;
 
   if (hit?.data) {
-    return { pos: { x: hit.data.x, y: hit.data.y, z: 0 }, hit };
+    return { pos: { x: hit.data.x, y: hit.data.y, z: hit.data.z ?? 0 }, hit };
   }
 
   const gx = snapToGrid(point.x, data.gridStep);
   const gy = snapToGrid(point.y, data.gridStep);
-  const distToGrid = Math.hypot(point.x - gx, point.y - gy);
 
-  if (distToGrid < threshold / data.zoom) {
+  if (Math.hypot(point.x - gx, point.y - gy) < pickRadius) {
     return { pos: { x: gx, y: gy, z: 0 }, hit: null };
   }
 
   return {
-    pos: { x: Math.round(point.x * 100) / 100, y: Math.round(point.y * 100) / 100, z: 0 },
+    pos: {
+      x: snapToGrid(point.x, 0.01),
+      y: snapToGrid(point.y, 0.01),
+      z: 0,
+    },
     hit: null,
   };
+};
+
+/// Unit direction vector of a line from its params
+export const lineDirectionFromParams = (params: any): { x: number; y: number } | null => {
+  if (!params) return null;
+
+  const { p1, p2, a, b } = params;
+
+  if (p1 && p2) {
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const len = Math.hypot(dx, dy);
+    return len > 0 ? { x: dx / len, y: dy / len } : null;
+  }
+
+  if (typeof a === 'number' && typeof b === 'number') {
+    const len = Math.hypot(a, b);
+    return len > 0 ? { x: -b / len, y: a / len } : null;
+  }
+
+  return null;
+};
+
+export const lineImplicitFromPoints = (
+  p1: Point2D,
+  p2: Point2D,
+): { a: number; b: number; c: number } => ({
+  a: p1.y - p2.y,
+  b: p2.x - p1.x,
+  c: p1.x * p2.y - p2.x * p1.y,
+});
+
+export const clipLineToViewport = (
+  a: number,
+  b: number,
+  c: number,
+  viewport: IViewportData | null | undefined,
+): [Point2D, Point2D] | null => {
+  if (!viewport) return null;
+
+  const { minX, minY } = viewport;
+  const maxX = viewport.maxX ?? minX;
+  const maxY = viewport.maxY ?? minY;
+
+  const pts: Point2D[] = [];
+
+  if (Math.abs(b) > 0.0001) {
+    const y1 = (-c - a * minX) / b;
+    if (y1 >= minY && y1 <= maxY) pts.push({ x: minX, y: y1 });
+    const y2 = (-c - a * maxX) / b;
+    if (y2 >= minY && y2 <= maxY) pts.push({ x: maxX, y: y2 });
+  }
+  if (Math.abs(a) > 0.0001) {
+    const x1 = (-c - b * minY) / a;
+    if (x1 >= minX && x1 <= maxX) pts.push({ x: x1, y: minY });
+    const x2 = (-c - b * maxY) / a;
+    if (x2 >= minX && x2 <= maxX) pts.push({ x: x2, y: maxY });
+  }
+
+  return pts.length >= 2 ? [pts[0], pts[1]] : null;
 };

@@ -1,8 +1,9 @@
-import { customMath } from '@/util/math';
+import { customMath } from '@/core/math/customMath';
 
 const MAX_CACHED_EXPRESSIONS = 64;
 
 const byExpression = new Map<string, any>();
+
 const byElement = new Map<string, any>();
 
 export const compileExpression = (expression: string): any | null => {
@@ -25,7 +26,6 @@ export const compileExpression = (expression: string): any | null => {
   byExpression.set(trimmed, compiled);
   return compiled;
 };
-
 export const registerCompiled = (id: string, expression: string): any | null => {
   const compiled = compileExpression(expression);
   if (compiled) byElement.set(id, compiled);

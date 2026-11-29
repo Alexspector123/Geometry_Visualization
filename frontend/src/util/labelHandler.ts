@@ -1,4 +1,5 @@
-import { customMath } from './math';
+
+import { customMath } from '@/core/math/customMath';
 
 export const RESERVED_LABELS = new Set([
   'x',

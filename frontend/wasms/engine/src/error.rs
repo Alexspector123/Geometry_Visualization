@@ -5,6 +5,7 @@ pub enum ParseError {
     UnclosedParen,
     StackUnderflow,
     StackOverflow { max: usize },
+    UnexpectedChar { char: char },
 }
 
 impl fmt::Display for ParseError {
@@ -14,6 +15,9 @@ impl fmt::Display for ParseError {
             ParseError::StackUnderflow => write!(f, "Missing operand"),
             ParseError::StackOverflow { max } => {
                 write!(f, "Expression too deeply nested (max {max} operands)")
+            }
+            ParseError::UnexpectedChar { char } => {
+                write!(f, "Invalid character: {char}")
             }
         }
     }

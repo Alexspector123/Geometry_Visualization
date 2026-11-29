@@ -3,8 +3,7 @@
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
 import { ScrollArea } from '@/components/ui';
 import { createDefaultExpression } from '@/core/math/Expression';
-import { Dimension, IGeoElement } from '@/interface';
-import { useCanvasStore } from '@/stores/canvasStore';
+import { IGeoElement } from '@/interface';
 import { useGeoStore } from '@/stores/geoStore';
 import { debounce } from 'lodash';
 import { Plus } from 'lucide-react';

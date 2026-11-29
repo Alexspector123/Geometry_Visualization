@@ -3,6 +3,7 @@ import { CustomGrid, IGridStatus, IViewportData } from '@/components/common/grid
 import { useScenePalette } from '@/components/common/grid/scene-palette';
 import { GeometryRenderer } from '@/features/plotting/GeometryRenderer';
 import { SceneController } from '@/features/plotting/ScreenController';
+import { ToolPreview } from '@/features/plotting-tool/preview/ToolPreview';
 import { IGeoElement } from '@/interface';
 import { Canvas } from '@react-three/fiber';
 
@@ -20,6 +21,7 @@ export const GraphCanvas = (props: {
       <SceneController />
       <CustomGrid viewportRef={viewport} gridStatus={gridStatus} />
       <GeometryRenderer expressions={expressions} viewportRef={viewport} />
+      <ToolPreview />
       <InteractiveGraph viewportRef={viewport} />
     </Canvas>
   );

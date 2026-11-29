@@ -1,4 +1,9 @@
-import { IHitContext, IHitResult, IHitStrategy } from '@/interface/HitTest';
+import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
+import { closestPointOnSegment } from '@/util/math';
+
+interface IFoot extends IProjection {
+  distance: number;
+}
 
 export class LineHitStrategy implements IHitStrategy {
   priority = 10;
@@ -13,62 +18,53 @@ export class LineHitStrategy implements IHitStrategy {
     this.lines.delete(id);
   }
 
-  hit(ctx: IHitContext): IHitResult | null {
+  collectCandidate(ctx: IHitContext, out: IHitResult[]) {
     const { point, threshold } = ctx;
 
     for (const [id, el] of this.lines.entries()) {
-      const params = el.params;
-      if (!params) continue;
+      const foot = this.footOf(el.params, point.x, point.y);
+      if (!foot || foot.distance >= threshold) continue;
 
-      let dist = Infinity;
-      let snapPoint = { x: 0, y: 0 };
-
-      if (params.isInfinite && params.a !== undefined && params.b !== undefined) {
-        const { a, b, c } = params;
-
-        // |ax + by + c| / sqrt(a^2 + b^2)
-        const denominator = Math.sqrt(a * a + b * b);
-        if (denominator === 0) continue;
-
-        dist = Math.abs(a * point.x + b * point.y + c) / denominator;
-
-        const d2 = a * a + b * b;
-        snapPoint.x = (b * (b * point.x - a * point.y) - a * c) / d2;
-        snapPoint.y = (a * (a * point.y - b * point.x) - b * c) / d2;
-      } else if (params.p1 && params.p2) {
-        dist = this.distToSegment(point, params.p1, params.p2);
-        snapPoint = this.getClosestPointOnSegment(point, params.p1, params.p2);
-      }
-      if (dist < threshold) {
-        return {
-          type: el.type,
-          id,
-          priority: this.priority,
-          data: snapPoint,
-          label: el.label,
-        };
-      }
+      out.push({
+        type: el.type,
+        id,
+        priority: this.priority,
+        distance: foot.distance,
+        data: { x: foot.x, y: foot.y, z: 0 },
+        label: el.label,
+      });
     }
+  }
+
+  project(ownerId: string, x: number, y: number): IProjection | null {
+    return this.footOf(this.lines.get(ownerId)?.params, x, y);
+  }
+
+  // Update to intersect
+  private footOf(params: any, px: number, py: number): IFoot | null {
+    if (!params) return null;
+
+    if (params.isInfinite && params.a !== undefined && params.b !== undefined) {
+      const { a, b, c } = params;
+
+      const normSq = a * a + b * b;
+      if (normSq === 0) return null;
+
+      return {
+        x: (b * (b * px - a * py) - a * c) / normSq,
+        y: (a * (a * py - b * px) - b * c) / normSq,
+        // |ax + by + c| / sqrt(a^2 + b^2)
+        distance: Math.abs(a * px + b * py + c) / Math.sqrt(normSq),
+      };
+    }
+
+    if (params.p1 && params.p2) {
+      const { p1, p2 } = params;
+      const closest = closestPointOnSegment(px, py, p1.x, p1.y, p2.x, p2.y);
+
+      return { x: closest.x, y: closest.y, distance: Math.sqrt(closest.distanceSq) };
+    }
+
     return null;
-  }
-
-  private distToSegment(p: any, a: any, b: any) {
-    if (!a || !b) return Infinity;
-
-    const l2 = Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2);
-    if (l2 === 0) return Math.hypot(p.x - a.x, p.y - a.y);
-
-    let t = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / l2;
-    t = Math.max(0, Math.min(1, t));
-
-    return Math.hypot(p.x - (a.x + t * (b.x - a.x)), p.y - (a.y + t * (b.y - a.y)));
-  }
-
-  private getClosestPointOnSegment(p: any, a: any, b: any) {
-    const l2 = Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2);
-    if (l2 === 0) return { x: a.x, y: a.y };
-    let t = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / l2;
-    t = Math.max(0, Math.min(1, t));
-    return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
   }
 }

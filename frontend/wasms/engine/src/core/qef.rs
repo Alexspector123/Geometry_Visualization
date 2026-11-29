@@ -101,7 +101,7 @@ pub fn solve_qef(hits: &[Intersection], min: Vec3, size: f64) -> Vec3 {
 }
 
 #[inline(always)]
-fn clamp_to_cell(p: Vec3, min: Vec3, size: f64) -> Vec3 {
+fn clamp_to_cell(position: Vec3, min: Vec3, size: f64) -> Vec3 {
     Vec3 {
         x: position.x.clamp(min.x, min.x + size),
         y: position.y.clamp(min.y, min.y + size),
@@ -161,12 +161,12 @@ mod tests {
     fn hit(p: [f64; 3], n: [f64; 3]) -> Intersection {
         let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
         Intersection {
-            p: Vec3 {
+            position: Vec3 {
                 x: p[0],
                 y: p[1],
                 z: p[2],
             },
-            n: Vec3 {
+            normal: Vec3 {
                 x: n[0] / len,
                 y: n[1] / len,
                 z: n[2] / len,
@@ -203,7 +203,7 @@ mod tests {
         assert!((sorted[1] - 3.0).abs() < 1e-12, "{sorted:?}");
         assert!((sorted[2] - 5.0).abs() < 1e-12, "{sorted:?}");
 
-        // V diag(lambda) V^T reproduces A 
+        // V diag(lambda) V^T reproduces A
         // Expect the eigenvectors match their eigenvalues
         for i in 0..3 {
             for j in 0..3 {
@@ -224,7 +224,7 @@ mod tests {
         assert_close(v, [0.25, 0.75, 0.6]);
     }
 
-    /// Rank 2: a crease. 
+    /// Rank 2: a crease.
     /// The determinant test rejected this case and rounded the edge off
     /// The vertex must now sit on the crease line (x = z = 0.25) and keep the mass point along it
     #[test]
@@ -255,20 +255,20 @@ mod tests {
     fn zero_normals_fall_back_to_the_mass_point() {
         let hits = [
             Intersection {
-                p: Vec3 {
+                position: Vec3 {
                     x: 0.2,
                     y: 0.4,
                     z: 0.6,
                 },
-                n: Vec3::ZERO,
+                normal: Vec3::ZERO,
             },
             Intersection {
-                p: Vec3 {
+                position: Vec3 {
                     x: 0.4,
                     y: 0.6,
                     z: 0.8,
                 },
-                n: Vec3::ZERO,
+                normal: Vec3::ZERO,
             },
         ];
         assert_close(solve(&hits), [0.3, 0.5, 0.7]);
@@ -317,12 +317,12 @@ mod tests {
         let v = solve(&[
             hit([0.3, 0.4, 0.5], [1.0, 0.0, 0.0]),
             Intersection {
-                p: Vec3 {
+                position: Vec3 {
                     x: 0.5,
                     y: 0.5,
                     z: 0.5,
                 },
-                n: Vec3 {
+                normal: Vec3 {
                     x: f64::NAN,
                     y: 0.0,
                     z: 1.0,

@@ -21,7 +21,7 @@ const CELL_EDGES: [(usize, usize, usize); 12] = [
     (3, 7, 2),
 ];
 
-/// Cell offsets of the 4 cells sharing that edge, in CCW order viewed from +axis. 
+/// Cell offsets of the 4 cells sharing that edge, in CCW order viewed from +axis.
 /// This order yields a +axis face normal when the min corner is inside
 const QUAD_RING: [[(i64, i64, i64); 4]; 3] = [
     [(0, -1, -1), (0, 0, -1), (0, 0, 0), (0, -1, 0)],
@@ -171,12 +171,12 @@ impl Mesher {
                 continue;
             }
 
-            for &(cornerA, cornerB, axis) in CELL_EDGES.iter() {
-                let inside = cell.mask >> cornerA & 1 == 1;
-                if inside == (cell.mask >> cornerB & 1 == 1) {
+            for &(corner_a, corner_b, axis) in CELL_EDGES.iter() {
+                let inside = cell.mask >> corner_a & 1 == 1;
+                if inside == (cell.mask >> corner_b & 1 == 1) {
                     continue;
                 }
-                let (ex, ey, ez) = corner_of(ix, iy, iz, cornerA);
+                let (ex, ey, ez) = corner_of(ix, iy, iz, corner_a);
                 // The edge is shared by two cells, so the max corner is exclusive. The min corner is inside the chunk
                 if ex >= x1 || ey >= y1 || ez >= z1 {
                     continue;
@@ -201,7 +201,7 @@ impl Mesher {
         }
         self.indices.len() as u32
     }
-    
+
     /// Returns the cell by creating one vertex per live component on first access
     /// Empty if the surface not cross it
     fn get_cell(&mut self, ix: i64, iy: i64, iz: i64) -> Cell {
@@ -231,12 +231,12 @@ impl Mesher {
             0usize,
         ); 4];
 
-        for (edge_idx, &(cornerA, cornerB, axis)) in CELL_EDGES.iter().enumerate() {
-            if (values[cornerA] < 0.0) == (values[cornerB] < 0.0) {
+        for (edge_idx, &(corner_a, corner_b, axis)) in CELL_EDGES.iter().enumerate() {
+            if (values[corner_a] < 0.0) == (values[corner_b] < 0.0) {
                 continue;
             }
-            let (ex, ey, ez) = corner_of(ix, iy, iz, cornerA);
-            if let Some(hit) = self.edge_intersection(ex, ey, ez, axis, values[cornerA]) {
+            let (ex, ey, ez) = corner_of(ix, iy, iz, corner_a);
+            if let Some(hit) = self.edge_intersection(ex, ey, ez, axis, values[corner_a]) {
                 let comp_id = topo.edge_comp[edge_idx] as usize;
                 comp_hits[comp_id].0[comp_hits[comp_id].1] = hit;
                 comp_hits[comp_id].1 += 1;
@@ -258,8 +258,10 @@ impl Mesher {
             let vertex = solve_qef(&comp_hits[comp].0[..count], origin, self.grid.voxel);
             let normal = self.calculate_normal(vertex);
 
-            self.positions.extend_from_slice(&[vertex.x as f32, vertex.y as f32, vertex.z as f32]);
-            self.normals.extend_from_slice(&[normal.x as f32, normal.y as f32, normal.z as f32]);
+            self.positions
+                .extend_from_slice(&[vertex.x as f32, vertex.y as f32, vertex.z as f32]);
+            self.normals
+                .extend_from_slice(&[normal.x as f32, normal.y as f32, normal.z as f32]);
 
             #[cfg(test)]
             self.vertex_ids.push((key, comp as u8));
@@ -321,12 +323,12 @@ impl Mesher {
         let mut inside_mask = 0u8;
         for corner in 0..8 {
             // Return the corner value in each axis
-            let (cornerX, cornerY, cornerZ) = corner_of(ix, iy, iz, corner);
-            values[c] = self
-                .cache
-                .corner_value(&self.engine, &self.grid, cornerX, cornerY, cornerZ);
-            if values[c] < 0.0 {
-                inside_mask |= 1 << c;
+            let (corner_x, corner_y, corner_z) = corner_of(ix, iy, iz, corner);
+            values[corner] =
+                self.cache
+                    .corner_value(&self.engine, &self.grid, corner_x, corner_y, corner_z);
+            if values[corner] < 0.0 {
+                inside_mask |= 1 << corner;
             }
         }
         (values, inside_mask)
@@ -499,8 +501,8 @@ mod tests {
         (weldedMesh.verts, weldedMesh.tris)
     }
 
-    /// Meshes the full grid chunk by chunk, welding by `(grid_key, component)` 
-    /// Position cannot be the key: two components of one cell may legitimately coincide 
+    /// Meshes the full grid chunk by chunk, welding by `(grid_key, component)`
+    /// Position cannot be the key: two components of one cell may legitimately coincide
     /// A vertex seen from two chunks must be bit-identical -> seam wouldn't crack
     fn mesh_welded(m: &mut Mesher, depth: u32, chunks_per_axis: u32) -> Welded {
         let span = (1u32 << depth) / chunks_per_axis;
