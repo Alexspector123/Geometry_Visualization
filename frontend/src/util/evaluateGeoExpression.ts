@@ -1,3 +1,4 @@
+
 import { customMath } from '@/core/math/customMath';
 import { solveIntersection } from '@/core/tool/intersect/main';
 import { IGeoElement, subType } from '@/interface/GeoElement';

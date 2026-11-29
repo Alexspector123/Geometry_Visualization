@@ -1,8 +1,8 @@
 'use client';
 
-import { Button } from '@/components/ui';
 import { IGeoElement } from '@/interface';
-import { Calculator, Radius } from 'lucide-react';
+import { cn } from '@/lib';
+import { Calculator, PanelLeftClose, PanelLeftOpen, Radius } from 'lucide-react';
 import { useState } from 'react';
 import { ExpressionBox } from './ExpressionBox';
 import { Toolbar } from './Toolbar';
@@ -10,9 +10,13 @@ import { Toolbar } from './Toolbar';
 interface ITab {
   id: string;
   label: string;
-  icon: React.ReactNode;
-  content: React.ReactNode;
+  icon: React.ComponentType<{ className?: string }>;
 }
+
+const TABS: ITab[] = [
+  { id: 'expressionInput', label: 'Expression', icon: Calculator },
+  { id: 'tools', label: 'Tools', icon: Radius },
+];
 
 interface ISidebarProps {
   expressions: IGeoElement[];
@@ -21,60 +25,99 @@ interface ISidebarProps {
 
 export default function ToolSection(props: ISidebarProps) {
   const { expressions, onExpressionsChange } = props;
-  const [activeTab, setActiveTab] = useState('expressionInput');
+  const [activeTab, setActiveTab] = useState(TABS[0].id);
+  const [collapsed, setCollapsed] = useState(false);
 
-  const tabs: ITab[] = [
-    {
-      id: 'expressionInput',
-      label: 'Expression',
-      icon: <Calculator />,
-      content: <ExpressionBox expressions={expressions} onChange={onExpressionsChange} />,
-    },
-    {
-      id: 'tools',
-      label: 'Tools',
-      icon: <Radius />,
-      content: <Toolbar />,
-    },
-  ];
+  const active = TABS.find((t) => t.id === activeTab) ?? TABS[0];
 
-  const activeContent = tabs.find((t) => t.id === activeTab)?.content;
-
-  return (
-    <div className='bg-background flex h-full w-92 flex-col border-r border-zinc-800 p-3'>
-      <aside className='bg-background flex items-center gap-4'>
-        {tabs.map((tab) => (
-          <Button
+  if (collapsed) {
+    return (
+      <aside className='border-border bg-background flex h-full flex-col items-center gap-2 border-r p-2'>
+        <button
+          type='button'
+          onClick={() => setCollapsed(false)}
+          aria-label='Expand panel'
+          className='border-border text-muted-foreground hover:text-foreground hover:border-foreground/25 flex size-8 cursor-pointer items-center justify-center rounded border transition-colors'
+        >
+          <PanelLeftOpen className='size-4' />
+        </button>
+        {TABS.map((tab) => (
+          <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex min-h-14 w-14 flex-col items-center justify-center gap-1 rounded-lg py-2 transition-all duration-200 ${
-              activeTab === tab.id
-                ? 'bg-background hover:bg-background/90 scale-105 shadow-md'
-                : 'bg-background hover:cursor-pointer hover:bg-white/90'
-            }`}
+            type='button'
+            onClick={() => {
+              setActiveTab(tab.id);
+              setCollapsed(false);
+            }}
+            aria-label={tab.label}
+            className={cn(
+              'flex size-8 cursor-pointer items-center justify-center rounded border transition-colors',
+              tab.id === activeTab
+                ? 'border-indigo-500/50 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300'
+                : 'border-border text-muted-foreground hover:text-foreground',
+            )}
           >
-            <span
-              className={`text-lg transition-colors duration-200 ${
-                activeTab === tab.id ? 'text-slate-700' : 'text-slate-400'
-              }`}
-            >
-              {tab.icon}
-            </span>
-
-            <span
-              className={`text-[9px] leading-none font-medium transition-colors duration-200 ${
-                activeTab === tab.id ? 'text-slate-700' : 'text-slate-400'
-              }`}
-            >
-              {tab.label}
-            </span>
-          </Button>
+            <tab.icon className='size-4' />
+          </button>
         ))}
       </aside>
+    );
+  }
 
-      <main className='mt-4 min-h-0 flex-1 overflow-hidden'>
-        <div className='custom-scrollbar h-full overflow-y-auto pr-2'>{activeContent}</div>
-      </main>
-    </div>
+  return (
+    <aside className='border-border bg-background flex h-full w-72 shrink-0 flex-col border-r lg:w-92'>
+      {/* Panel header */}
+      <header className='border-border flex items-center justify-between gap-2 border-b px-3 py-2'>
+        <span className='text-foreground truncate text-sm font-semibold tracking-tight'>
+          {active.label}
+        </span>
+        <div className='flex shrink-0 items-center gap-2'>
+          <button
+            type='button'
+            onClick={() => setCollapsed(true)}
+            aria-label='Collapse panel'
+            className='text-muted-foreground hover:text-foreground hover:bg-muted flex size-7 cursor-pointer items-center justify-center rounded transition-colors'
+          >
+            <PanelLeftClose className='size-4' />
+          </button>
+        </div>
+      </header>
+
+      {/* Mode selector */}
+      <nav
+        aria-label='Authoring mode'
+        className='border-border flex items-center gap-1 border-b p-2'
+      >
+        {TABS.map((tab) => {
+          const isActive = tab.id === activeTab;
+          return (
+            <button
+              key={tab.id}
+              type='button'
+              onClick={() => setActiveTab(tab.id)}
+              aria-current={isActive ? 'page' : undefined}
+              className={cn(
+                'flex flex-1 cursor-pointer items-center justify-center gap-2 rounded border py-1.5 font-mono text-xs transition-colors',
+                isActive
+                  ? 'border-indigo-500/50 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'
+                  : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/40',
+              )}
+            >
+              <tab.icon className='size-3.5' />
+              {tab.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Active panel */}
+      <div className='min-h-0 flex-1 overflow-hidden'>
+        {activeTab === 'expressionInput' ? (
+          <ExpressionBox expressions={expressions} onChange={onExpressionsChange} />
+        ) : (
+          <Toolbar />
+        )}
+      </div>
+    </aside>
   );
 }
