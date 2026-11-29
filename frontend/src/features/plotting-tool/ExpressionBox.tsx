@@ -1,5 +1,4 @@
 'use client';
-import { GRAPH_COLORS } from '@/constants/Color';
 
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
 import { createDefaultExpression } from '@/core/math/Expression';
@@ -75,15 +74,6 @@ export const ExpressionBox = (props: IExpressionPanel) => {
       removeElement(id);
     },
     [expressions, onChange, removeElement],
-  );
-
-  const cycleColor = useCallback(
-    (id: string, currentColor: string) => {
-      const currentIndex = GRAPH_COLORS.indexOf(currentColor);
-      const nextIndex = (currentIndex + 1) % GRAPH_COLORS.length;
-      updateExpression(id, { color: GRAPH_COLORS[nextIndex] });
-    },
-    [updateExpression],
   );
 
   return (

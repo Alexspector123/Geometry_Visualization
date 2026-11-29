@@ -138,9 +138,6 @@ export class WasmEvaluator {
         return this;
     }
     /**
-     * Newton-refines `(x0, y0)` onto the curve `f(x, y) = 0`, never leaving the disk of
-     * `radius` around the input. One boundary crossing per call; the loop runs entirely
-     * inside Rust. Returns `[x0, y0]` unchanged on non-convergence.
      * @param {number} x0
      * @param {number} y0
      * @param {number} radius

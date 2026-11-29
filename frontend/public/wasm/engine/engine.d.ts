@@ -24,11 +24,6 @@ export class WasmEvaluator {
     eval_point(x: number, y: number, z: number): number;
     get_interval_result(): number;
     constructor(expression: string);
-    /**
-     * Newton-refines `(x0, y0)` onto the curve `f(x, y) = 0`, never leaving the disk of
-     * `radius` around the input. One boundary crossing per call; the loop runs entirely
-     * inside Rust. Returns `[x0, y0]` unchanged on non-convergence.
-     */
     refine_near(x0: number, y0: number, radius: number): Float64Array;
 }
 
