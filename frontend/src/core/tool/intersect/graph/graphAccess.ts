@@ -17,3 +17,18 @@ export const refineAgainstGraph = (seeds: ISeed[], graphId: string): IRoot[] => 
     return { x: rx, y: ry };
   });
 };
+
+export const refinePairAgainstGraph = (
+  seeds: ISeed[],
+  graphIdA: string,
+  graphIdB: string,
+): IRoot[] => {
+  const evaluatorA = mainThreadEvaluators.peek(graphIdA);
+  const evaluatorB = mainThreadEvaluators.peek(graphIdB);
+  if (!evaluatorA || !evaluatorB) return seeds; // fall back to chord accuracy
+
+  return seeds.map((s) => {
+    const [rx, ry] = evaluatorA.refine_pair_near(evaluatorB, s.x, s.y, Math.max(s.radius, EPS));
+    return { x: rx, y: ry };
+  });
+};

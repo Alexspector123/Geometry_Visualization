@@ -25,6 +25,12 @@ export class WasmEvaluator {
     get_interval_result(): number;
     constructor(expression: string);
     refine_near(x0: number, y0: number, radius: number): Float64Array;
+    /**
+     * Refines a GRAPH×GRAPH crossing seed onto the simultaneous zero set of `self`
+     * and `other`. Returns the seed unchanged (not an error) on non-convergence or
+     * a tangent/rank-deficient Jacobian.
+     */
+    refine_pair_near(other: WasmEvaluator, x0: number, y0: number, radius: number): Float64Array;
 }
 
 export class WasmMesher {
@@ -73,6 +79,7 @@ export interface InitOutput {
     readonly wasmevaluator_get_interval_result: (a: number) => number;
     readonly wasmevaluator_new: (a: number, b: number) => [number, number, number];
     readonly wasmevaluator_refine_near: (a: number, b: number, c: number, d: number) => [number, number];
+    readonly wasmevaluator_refine_pair_near: (a: number, b: number, c: number, d: number, e: number) => [number, number];
     readonly wasmmesher_index_count: (a: number) => number;
     readonly wasmmesher_indices_ptr: (a: number) => number;
     readonly wasmmesher_new: (a: number, b: number) => [number, number, number];

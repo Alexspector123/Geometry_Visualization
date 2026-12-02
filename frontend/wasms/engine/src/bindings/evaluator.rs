@@ -51,4 +51,12 @@ impl WasmEvaluator {
         let (x, y) = self.engine.newton_refine(x0, y0, radius);
         vec![x, y]
     }
+
+    /// Refines a GRAPH×GRAPH crossing seed onto the simultaneous zero set of `self`
+    /// and `other`. Returns the seed unchanged (not an error) on non-convergence or
+    /// a tangent/rank-deficient Jacobian.
+    pub fn refine_pair_near(&self, other: &WasmEvaluator, x0: f64, y0: f64, radius: f64) -> Vec<f64> {
+        let (x, y) = self.engine.newton_refine_pair(&other.engine, x0, y0, radius);
+        vec![x, y]
+    }
 }

@@ -149,6 +149,23 @@ export class WasmEvaluator {
         wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
         return v1;
     }
+    /**
+     * Refines a GRAPH×GRAPH crossing seed onto the simultaneous zero set of `self`
+     * and `other`. Returns the seed unchanged (not an error) on non-convergence or
+     * a tangent/rank-deficient Jacobian.
+     * @param {WasmEvaluator} other
+     * @param {number} x0
+     * @param {number} y0
+     * @param {number} radius
+     * @returns {Float64Array}
+     */
+    refine_pair_near(other, x0, y0, radius) {
+        _assertClass(other, WasmEvaluator);
+        const ret = wasm.wasmevaluator_refine_pair_near(this.__wbg_ptr, other.__wbg_ptr, x0, y0, radius);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
 }
 if (Symbol.dispose) WasmEvaluator.prototype[Symbol.dispose] = WasmEvaluator.prototype.free;
 
@@ -318,6 +335,12 @@ const WasmEvaluatorFinalization = (typeof FinalizationRegistry === 'undefined')
 const WasmMesherFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_wasmmesher_free(ptr, 1));
+
+function _assertClass(instance, klass) {
+    if (!(instance instanceof klass)) {
+        throw new Error(`expected instance of ${klass.name}`);
+    }
+}
 
 function getArrayF64FromWasm0(ptr, len) {
     ptr = ptr >>> 0;

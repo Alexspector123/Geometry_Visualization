@@ -37,7 +37,10 @@ export class MoveTool extends BaseTool {
     }
   }
 
-  onPointerUp() {
+  onPointerUp(ctx: InteractionContext) {
+    if (this.draggingId) {
+      ctx.actions.moveElement(this.draggingId, { x: 0, y: 0, z: 0 }, undefined, true);
+    }
     this.draggingId = null;
     this.lastMousePos = null;
     setCursor('default');

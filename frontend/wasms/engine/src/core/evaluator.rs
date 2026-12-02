@@ -7,6 +7,7 @@ const STACK_CAPACITY: usize = 64;
 const MAX_NEWTON_STEPS: usize = 8;
 const GRADIENT_EPS: f64 = 1e-12;
 const CONVERGE_EPS: f64 = 1e-12;
+const JACOBIAN_DET_EPS: f64 = 1e-12;
 
 #[inline(always)]
 pub fn sign(v: f64) -> f64 {
@@ -328,6 +329,7 @@ impl Engine {
         }
     }
 
+    /// Refine a single equation using Newton's method
     pub fn newton_refine(&self, x0: f64, y0: f64, radius: f64) -> (f64, f64) {
         let mut x = x0;
         let mut y = y0;
@@ -343,6 +345,39 @@ impl Engine {
             let step = result.v / grad_sq;
             let nx = x - step * result.dx;
             let ny = y - step * result.dy;
+
+            if (nx - x0).hypot(ny - y0) > radius {
+                return (x0, y0);
+            }
+
+            let moved = (nx - x).hypot(ny - y);
+            x = nx;
+            y = ny;
+            if moved < CONVERGE_EPS {
+                return (x, y);
+            }
+        }
+
+        (x0, y0)
+    }
+
+    /// Refine a pair of equations using Newton's method by solving the linear system
+    pub fn newton_refine_pair(&self, other: &Engine, x0: f64, y0: f64, radius: f64) -> (f64, f64) {
+        let mut x = x0;
+        let mut y = y0;
+
+        for _ in 0..MAX_NEWTON_STEPS {
+            let (dx, dy, dz) = Dual3::init(x, y, 0.0);
+            let f = self.eval_dual(dx, dy, dz);
+            let g = other.eval_dual(dx, dy, dz);
+
+            let det = f.dx * g.dy - f.dy * g.dx;
+            if det.abs() < JACOBIAN_DET_EPS {
+                return (x0, y0);
+            }
+
+            let nx = x - (g.dy * f.v - f.dy * g.v) / det;
+            let ny = y + (g.dx * f.v - f.dx * g.v) / det;
 
             if (nx - x0).hypot(ny - y0) > radius {
                 return (x0, y0);
@@ -421,5 +456,30 @@ mod tests {
         let e = engine("1 / x").unwrap();
         let (x, y) = e.newton_refine(0.01, 0.0, 1.0);
         assert!(x.is_finite() && y.is_finite());
+    }
+
+    #[test]
+    fn newton_refine_pair_converges_on_two_circles() {
+        let f = engine("x^2 + y^2 - 4").unwrap();
+        let g = engine("(x - 3)^2 + y^2 - 4").unwrap();
+        let (x, y) = f.newton_refine_pair(&g, 1.4, 1.2, 1.0);
+        assert!((x - 1.5).abs() < 1e-9);
+        assert!((y - 1.75_f64.sqrt()).abs() < 1e-9);
+    }
+
+    #[test]
+    fn newton_refine_pair_rejects_runaway_step() {
+        let f = engine("x^2 + y^2 - 4").unwrap();
+        let g = engine("(x - 3)^2 + y^2 - 4").unwrap();
+        let (x, y) = f.newton_refine_pair(&g, 1.4, 1.2, 1e-6);
+        assert_eq!((x, y), (1.4, 1.2));
+    }
+
+    #[test]
+    fn newton_refine_pair_returns_input_unchanged_on_tangency() {
+        let f = engine("x^2 + y^2 - 4").unwrap();
+        let g = engine("(x - 4)^2 + y^2 - 4").unwrap();
+        let (x, y) = f.newton_refine_pair(&g, 2.0, 0.0, 1.0);
+        assert_eq!((x, y), (2.0, 0.0));
     }
 }

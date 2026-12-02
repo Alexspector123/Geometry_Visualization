@@ -11,17 +11,22 @@ interface IGeoState {
   getLabelById: (id: string) => string | undefined;
   getNextAvailableLabel: (type: ElementType, skipId?: string) => string;
   addElement: (el: IGeoElement) => any;
-  updateElement: (id: string, newParams: any) => void;
+  updateElement: (id: string, newParams: any, commit?: boolean) => void;
   moveElement: (
     id: string,
     delta: { x: number; y: number; z: number },
     cursor?: { x: number; y: number },
+    commit?: boolean,
   ) => void;
   removeElement: (id: string) => void;
   syncElement: (id: string) => void;
 }
 
-const recomputeDescendants = (rootId: string, elements: Map<string, IGeoElement>) => {
+const recomputeDescendants = (
+  rootId: string,
+  elements: Map<string, IGeoElement>,
+  commit = true,
+) => {
   const visited = new Set<string>([rootId]);
   const queue = [...(elements.get(rootId)?.children ?? [])];
 
@@ -33,7 +38,7 @@ const recomputeDescendants = (rootId: string, elements: Map<string, IGeoElement>
     const child = elements.get(childId);
     if (!child) continue;
 
-    const result = evaluateGeoExpression(child.definition, elements, child.params);
+    const result = evaluateGeoExpression(child.definition, elements, child.params, commit);
     if (!result.error && result.params) {
       const updated = { ...child, params: result.params, parents: result.parentIds };
       elements.set(childId, updated);
@@ -141,7 +146,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
     });
     return uiResult;
   },
-  updateElement: (id: string, updates: Partial<IGeoElement>) => {
+  updateElement: (id: string, updates: Partial<IGeoElement>, commit = true) => {
     const { elements } = get();
 
     const newElements = new Map(elements);
@@ -165,7 +170,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
       el.children.forEach((childId) => {
         const child = newElements.get(childId);
         if (child) {
-          const result = evaluateGeoExpression(child.definition, newElements, child.params);
+          const result = evaluateGeoExpression(child.definition, newElements, child.params, commit);
           if (!result.error && result.params) {
             internalUpdate(childId, { params: result.params });
           }
@@ -183,6 +188,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
     id: string,
     delta: { x: number; y: number; z: number },
     cursor?: { x: number; y: number },
+    commit = false,
   ) => {
     const { elements } = get();
     const el = elements.get(id);
@@ -200,18 +206,26 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
 
         if (!projected) return;
 
-        get().updateElement(id, {
-          definition: `PointOn(${host.label}, ${projected.x}, ${projected.y})`,
-          params: { x: projected.x, y: projected.y, z: 0 },
-        });
+        get().updateElement(
+          id,
+          {
+            definition: `PointOn(${host.label}, ${projected.x}, ${projected.y})`,
+            params: { x: projected.x, y: projected.y, z: 0 },
+          },
+          commit,
+        );
         return;
       }
 
       if (el.parents.length === 0 || el.definition.startsWith('Point(')) {
-        get().updateElement(id, {
-          definition: `Point(${movedX}, ${movedY})`,
-          params: { x: movedX, y: movedY, z: 0 },
-        });
+        get().updateElement(
+          id,
+          {
+            definition: `Point(${movedX}, ${movedY})`,
+            params: { x: movedX, y: movedY, z: 0 },
+          },
+          commit,
+        );
         return;
       }
     }
@@ -220,7 +234,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
       el.parents.forEach((parentId) => {
         const parent = elements.get(parentId);
         if (parent && parent.type === 'POINT') {
-          get().moveElement(parentId, delta);
+          get().moveElement(parentId, delta, undefined, commit);
         }
       });
     }

@@ -31,6 +31,7 @@ export const evaluateGeoExpression = (
   definition: string,
   elementsMap: Map<string, IGeoElement>,
   previousParams?: any,
+  commit = true,
 ): EvaluationResult => {
   const parsed = parseDefinition(definition);
   const { content } = parsed;
@@ -102,7 +103,7 @@ export const evaluateGeoExpression = (
 
             parentIds.push(el1.id, el2.id);
 
-            const roots = solveIntersection(el1, el2);
+            const roots = solveIntersection(el1, el2, { commit });
             if (roots.length === 0) throw new Error('No intersection at that index.');
 
             const root =

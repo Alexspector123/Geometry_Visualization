@@ -1,6 +1,6 @@
 import { FLOATS_PER_SEGMENT } from '@/constants';
 import { ISegmentBuffer, segmentCount } from '@/interface/GraphGeometry';
-import { IRoot } from '../interface';
+import { ISeed } from '../interface';
 import { EPS } from '../shared';
 
 const segmentSegmentIntersection = (
@@ -12,7 +12,7 @@ const segmentSegmentIntersection = (
   by1: number,
   bx2: number,
   by2: number,
-): IRoot | null => {
+): ISeed | null => {
   // Vector segment A
   const rx = ax2 - ax1;
   const ry = ay2 - ay1;
@@ -26,11 +26,14 @@ const segmentSegmentIntersection = (
   const u = ((bx1 - ax1) * ry - (by1 - ay1) * rx) / denom;
   if (t < -EPS || t > 1 + EPS || u < -EPS || u > 1 + EPS) return null;
 
-  return { x: ax1 + t * rx, y: ay1 + t * ry };
+  // Radius is the distance from the intersection point to either segment endpoint
+  const radius = Math.max(Math.hypot(rx, ry), Math.hypot(sx, sy));
+
+  return { x: ax1 + t * rx, y: ay1 + t * ry, radius };
 };
 
-export const intersectGraphGraph = (a: ISegmentBuffer, b: ISegmentBuffer): IRoot[] => {
-  const roots: IRoot[] = [];
+export const intersectGraphGraph = (a: ISegmentBuffer, b: ISegmentBuffer): ISeed[] => {
+  const roots: ISeed[] = [];
   const countA = segmentCount(a);
   const countB = segmentCount(b);
 

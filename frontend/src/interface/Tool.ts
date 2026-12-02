@@ -26,11 +26,13 @@ export interface InteractionContext {
   actions: {
     getNextAvailableLabel(type: ElementType): string;
     addElement(arg0: IGeoElement): unknown;
-    updateElement: (id: string, newParams: any) => void;
+    // commit is true when the user has released the mouse button, false for intermediate drag updates
+    updateElement: (id: string, newParams: any, commit?: boolean) => void;
     moveElement: (
       id: string,
       delta: { x: number; y: number; z: number },
       cursor?: { x: number; y: number },
+      commit?: boolean,
     ) => void;
     removeElement: (id: string) => void;
     selectObject: (id: string | null) => void;
