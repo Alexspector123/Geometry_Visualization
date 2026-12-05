@@ -1,5 +1,6 @@
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
 import { IGeoElement } from '@/interface/GeoElement';
+import { useCanvasStore } from '@/stores/canvasStore';
 import { ElementType } from '@/util';
 import { evaluateGeoExpression } from '@/util/evaluateGeoExpression';
 import { getNextAvailableLabel } from '@/util/labelGenerator';
@@ -42,7 +43,7 @@ const recomputeDescendants = (
     if (!result.error && result.params) {
       const updated = { ...child, params: result.params, parents: result.parentIds };
       elements.set(childId, updated);
-      hitManager.unlink(childId, child.type);
+      hitManager.unlink(childId, child.type, child.dimension ?? '2D');
       hitManager.sync(childId, updated);
     }
     queue.push(...child.children);
@@ -107,6 +108,8 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
         params: result.params ?? (result.error ? (oldElement?.params ?? el.params) : null),
         parents: result.parentIds,
         children: oldElement?.children ?? el.children ?? [],
+        dimension:
+          oldElement?.dimension ?? el.dimension ?? (useCanvasStore.getState().is3D ? '3D' : '2D'),
       };
 
       uiResult = {
@@ -115,7 +118,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
         fullDisplay: formatDefinition(label, result.definition, result.isImplicit),
       };
 
-      hitManager.unlink(finalEl.id, el.type);
+      hitManager.unlink(finalEl.id, el.type, oldElement?.dimension ?? finalEl.dimension);
 
       (oldElement?.parents ?? []).forEach((parentId) => {
         if (finalEl.parents.includes(parentId)) return;
@@ -154,7 +157,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
       const el = newElements.get(targetId);
       if (!el) return;
 
-      hitManager.unlink(targetId, el.type);
+      hitManager.unlink(targetId, el.type, el.dimension ?? '2D');
 
       const updated = {
         ...el,
@@ -202,7 +205,13 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
 
       if (host) {
         const probe = cursor ?? { x: movedX, y: movedY };
-        const projected = hitManager.project(host.id, host.type, probe.x, probe.y);
+        const projected = hitManager.project(
+          host.id,
+          host.type,
+          host.dimension ?? '2D',
+          probe.x,
+          probe.y,
+        );
 
         if (!projected) return;
 
@@ -246,7 +255,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
 
       const collectChildren = (targetId: string) => {
         const el = newElements.get(targetId);
-        if (el) hitManager.unlink(targetId, el.type);
+        if (el) hitManager.unlink(targetId, el.type, el.dimension ?? '2D');
         el?.children.forEach((childId) => {
           if (toDelete.has(childId)) return;
           toDelete.add(childId);

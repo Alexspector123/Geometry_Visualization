@@ -43,6 +43,7 @@ export interface InteractionContext {
     elements: Map<string, IGeoElement>;
     viewport: React.RefObject<IViewportData>['current'];
   };
+  ray: THREE.Ray | undefined;
 }
 
 export abstract class BaseTool {

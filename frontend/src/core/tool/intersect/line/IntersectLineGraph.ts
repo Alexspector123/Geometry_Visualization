@@ -1,7 +1,7 @@
 import { FLOATS_PER_SEGMENT } from '@/constants';
 import { ISegmentBuffer, segmentCount } from '@/interface/GraphGeometry';
 import { ISeed } from '../interface';
-import { clampToLineExtent, EPS, sign } from '../shared';
+import { clampToLineExtent, EPS, sign } from '../util';
 
 export const intersectLineGraph = (segments: ISegmentBuffer, line: any): ISeed[] => {
   const { a, b, c } = line;

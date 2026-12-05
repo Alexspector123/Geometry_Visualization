@@ -1,12 +1,12 @@
 import { mainThreadEvaluators } from '@/core/solvers/mainThreadEngine';
-import { GraphHitStrategy } from '@/features/plotting-tool/hit/GraphHitStrategy';
+import { Graph2DHitStrategy } from '@/features/plotting-tool/hit/Graph2DHitStrategy';
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
 import { ISegmentBuffer } from '@/interface/GraphGeometry';
 import { IRoot, ISeed } from '../interface';
-import { EPS } from '../shared';
+import { EPS } from '../util';
 
 export const graphSegments = (graphId: string): ISegmentBuffer | undefined =>
-  hitManager.getStrategy<GraphHitStrategy>('GRAPH')?.getIndex(graphId);
+  hitManager.getStrategy<Graph2DHitStrategy>('GRAPH')?.getIndex(graphId);
 
 export const refineAgainstGraph = (seeds: ISeed[], graphId: string): IRoot[] => {
   const evaluator = mainThreadEvaluators.peek(graphId);

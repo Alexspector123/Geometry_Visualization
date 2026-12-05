@@ -7,6 +7,7 @@ interface IOnRim extends IProjection {
 export class CircleHitStrategy implements IHitStrategy {
   priority = 10;
   readonly supportedTypes = ['CIRCLE'];
+  readonly dimension = '2D' as const;
   private circles = new Map<string, any>();
 
   updateIndex(id: string, data: any) {

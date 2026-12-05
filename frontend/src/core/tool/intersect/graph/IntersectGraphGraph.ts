@@ -1,7 +1,7 @@
 import { FLOATS_PER_SEGMENT } from '@/constants';
 import { ISegmentBuffer, segmentCount } from '@/interface/GraphGeometry';
 import { ISeed } from '../interface';
-import { EPS } from '../shared';
+import { EPS } from '../util';
 
 const segmentSegmentIntersection = (
   ax1: number,

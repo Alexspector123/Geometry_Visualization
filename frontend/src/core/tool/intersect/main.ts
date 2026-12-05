@@ -8,7 +8,7 @@ import {
 } from './graph';
 import { IRoot } from './interface';
 import { intersectLineCircle, intersectLineGraph, intersectLineLine } from './line';
-import { byXThenY } from './shared';
+import { byXThenY } from './util';
 
 export interface ISolveOptions {
   commit?: boolean;

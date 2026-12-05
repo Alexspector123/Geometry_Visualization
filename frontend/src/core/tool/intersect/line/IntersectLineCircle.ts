@@ -1,5 +1,5 @@
 import { IRoot } from '../interface';
-import { byXThenY, clampToLineExtent, EPS } from '../shared';
+import { byXThenY, clampToLineExtent, EPS } from '../util';
 
 export const intersectLineCircle = (line: any, circle: any): IRoot[] => {
   const { a, b, c } = line;

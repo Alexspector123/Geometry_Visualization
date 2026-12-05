@@ -8,9 +8,10 @@ interface INearest extends IProjection {
   distanceSq: number;
 }
 
-export class GraphHitStrategy implements IHitStrategy {
+export class Graph2DHitStrategy implements IHitStrategy {
   priority = 5;
   readonly supportedTypes = ['GRAPH'];
+  readonly dimension = '2D' as const;
 
   private segmentsById = new Map<string, ISegmentBuffer>();
 

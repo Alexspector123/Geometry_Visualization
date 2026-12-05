@@ -8,6 +8,7 @@ interface IIndexedPoint extends IPoint {
 export class PointHitStrategy implements IHitStrategy {
   priority = 1;
   readonly supportedTypes = ['POINT'];
+  readonly dimension = '2D' as const;
 
   private points = new Map<string, IIndexedPoint>();
 

@@ -1,5 +1,5 @@
 import { IRoot } from '../interface';
-import { clampToLineExtent, EPS } from '../shared';
+import { clampToLineExtent, EPS } from '../util';
 
 export const intersectLineLine = (lineA: any, lineB: any): IRoot[] => {
   const det = lineA.a * lineB.b - lineB.a * lineA.b;

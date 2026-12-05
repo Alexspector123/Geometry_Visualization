@@ -100,6 +100,7 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
         color={element.color}
         visible={element.isVisible}
         viewportRef={viewportRef}
+        ownerId={element.id}
       />
     );
   }

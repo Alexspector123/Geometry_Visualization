@@ -8,6 +8,7 @@ interface IFoot extends IProjection {
 export class LineHitStrategy implements IHitStrategy {
   priority = 10;
   readonly supportedTypes = ['LINE', 'SEGMENT', 'RAY', 'VECTOR'];
+  readonly dimension = '2D' as const;
   private lines = new Map<string, any>();
 
   updateIndex(id: string, data: any) {
