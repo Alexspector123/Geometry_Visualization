@@ -1,5 +1,6 @@
 import { mainThreadEvaluators } from '@/core/solvers/mainThreadEngine';
 import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
+import * as THREE from 'three';
 import { picker3D } from '../Picker3D';
 
 export class Graph3DHitStrategy implements IHitStrategy {
@@ -34,9 +35,17 @@ export class Graph3DHitStrategy implements IHitStrategy {
     });
   }
 
-  project(_ownerId: string, x: number, y: number, z: number = 0): IProjection | null {
-    // Dragging a 3D point along its host surface is not implemented in this pass
-    return { x, y, z };
+  project(
+    ownerId: string,
+    x: number,
+    y: number,
+    z: number = 0,
+    ray?: THREE.Ray,
+  ): IProjection | null {
+    const point =
+      (ray && picker3D.raycastOwner(ownerId, ray)) ||
+      picker3D.nearestVertexOnOwnerMesh(ownerId, x, y, z);
+    return point ? { x: point.x, y: point.y, z: point.z } : null;
   }
 
   refine(

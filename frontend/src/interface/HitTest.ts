@@ -39,7 +39,7 @@ export interface IHitStrategy {
   readonly supportedTypes: string[];
   readonly dimension: Dimension;
   collectCandidate(ctx: IHitContext, out: IHitResult[]): void;
-  project(ownerId: string, x: number, y: number, z?: number): IProjection | null;
+  project(ownerId: string, x: number, y: number, z?: number, ray?: THREE.Ray): IProjection | null;
   updateIndex(id: string, data: any): void;
   removeFromIndex(id: string): void;
   refine?(

@@ -1,12 +1,18 @@
 import { Dimension } from '@/interface/GeoElement';
 import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
+import * as THREE from 'three';
 import {
   Circle2DHitStrategy,
   Graph2DHitStrategy,
   Line2DHitStrategy,
   Point2DHitStrategy,
 } from './2DHandler/strategy';
-import { Graph3DHitStrategy, Point3DHitStrategy } from './3DHandler/strategy';
+import {
+  Circle3DHitStrategy,
+  Graph3DHitStrategy,
+  Line3DHitStrategy,
+  Point3DHitStrategy,
+} from './3DHandler/strategy';
 
 // Find the nearest and priority candidate
 const isBetterCandidate = (candidate: IHitResult, best: IHitResult): boolean =>
@@ -70,7 +76,6 @@ export class HitTestManager {
     return candidates.sort((a, b) => (isBetterCandidate(a, b) ? -1 : 1));
   }
 
-  // Closest position on one named owner
   project(
     ownerId: string,
     ownerType: string,
@@ -78,8 +83,9 @@ export class HitTestManager {
     x: number,
     y: number,
     z?: number,
+    ray?: THREE.Ray,
   ): IProjection | null {
-    return this.typeMap.get(typeKey(ownerType, dimension))?.project(ownerId, x, y, z) ?? null;
+    return this.typeMap.get(typeKey(ownerType, dimension))?.project(ownerId, x, y, z, ray) ?? null;
   }
 
   refine(
@@ -120,4 +126,6 @@ export const hitManager = new HitTestManager([
   new Circle2DHitStrategy(),
   new Graph3DHitStrategy(),
   new Point3DHitStrategy(),
+  new Line3DHitStrategy(),
+  new Circle3DHitStrategy(),
 ]);

@@ -144,19 +144,71 @@ class Picker3D {
     const ownerId = this.pickOwnerId(gl, camera, clientX, clientY);
     if (!ownerId) return null;
 
+    const point = this.raycastOwner(ownerId, ray, camera);
+    if (!point) return null;
+
+    return { ownerId, point };
+  }
+
+  raycastOwner(ownerId: string, ray: THREE.Ray, camera?: THREE.Camera): THREE.Vector3 | null {
     const ownerMeshes = this.meshes.filter((m) => m.visible && this.ownerByMesh.get(m) === ownerId);
     if (ownerMeshes.length === 0) return null;
 
-    // Raycast against the owner's meshes to find the exact surface point
     const hasNearFar =
       camera instanceof THREE.PerspectiveCamera || camera instanceof THREE.OrthographicCamera;
     this.raycaster.ray.copy(ray);
     this.raycaster.near = hasNearFar ? camera.near : 0.01;
     this.raycaster.far = hasNearFar ? camera.far : 5000;
     const hits = this.raycaster.intersectObjects(ownerMeshes, false);
-    if (hits.length === 0) return null;
+    return hits.length > 0 ? hits[0].point : null;
+  }
 
-    return { ownerId, point: hits[0].point };
+  nearestVertexOnOwnerMesh(ownerId: string, x: number, y: number, z: number): THREE.Vector3 | null {
+    const ownerMeshes = this.meshes.filter(
+      (m) => m.visible && m.geometry.drawRange.count > 0 && this.ownerByMesh.get(m) === ownerId,
+    );
+    if (ownerMeshes.length === 0) return null;
+
+    const target = new THREE.Vector3(x, y, z);
+    const localTarget = new THREE.Vector3();
+    // Scratch variables to avoid allocations in the inner loop
+    const invMatrix = new THREE.Matrix4();
+    const vertex = new THREE.Vector3();
+    let bestVertex: THREE.Vector3 | null = null;
+    let bestMesh: THREE.Mesh | null = null;
+    let bestDistSq = Infinity;
+
+    for (const mesh of ownerMeshes) {
+      const position = mesh.geometry.getAttribute('position');
+      if (!position) continue;
+      const index = mesh.geometry.getIndex();
+
+      // Transform the target point into the local space of the mesh
+      invMatrix.copy(mesh.matrixWorld).invert();
+      localTarget.copy(target).applyMatrix4(invMatrix);
+
+      const { start, count } = mesh.geometry.drawRange;
+      const end = index
+        ? Math.min(start + count, index.count)
+        : Math.min(start + count, position.count);
+      const checkedVertex = index ? new Set<number>() : null;
+
+      for (let i = start; i < end; i++) {
+        const vertexIndex = index ? index.getX(i) : i;
+        if (checkedVertex?.has(vertexIndex)) continue;
+        checkedVertex?.add(vertexIndex);
+
+        vertex.fromBufferAttribute(position, vertexIndex);
+        const distSq = vertex.distanceToSquared(localTarget);
+        if (distSq < bestDistSq) {
+          bestDistSq = distSq;
+          bestVertex = vertex.clone();
+          bestMesh = mesh;
+        }
+      }
+    }
+
+    return bestVertex && bestMesh ? bestVertex.applyMatrix4(bestMesh.matrixWorld) : null;
   }
 }
 

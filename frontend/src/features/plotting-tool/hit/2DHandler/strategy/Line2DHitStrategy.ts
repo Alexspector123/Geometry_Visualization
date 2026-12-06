@@ -1,5 +1,5 @@
+import { closestPointOnSegment } from '@/features/plotting-tool/hit/2DHandler/strategy/util';
 import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
-import { closestPointOnSegment } from '@/util/math';
 
 interface IFoot extends IProjection {
   distance: number;

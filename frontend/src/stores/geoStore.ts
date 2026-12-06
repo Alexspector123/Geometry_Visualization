@@ -5,6 +5,7 @@ import { ElementType } from '@/util';
 import { evaluateGeoExpression } from '@/util/evaluateGeoExpression';
 import { getNextAvailableLabel } from '@/util/labelGenerator';
 import { formatDefinition, isValidLabel, renameLabel } from '@/util/labelHandler';
+import * as THREE from 'three';
 import { create } from 'zustand';
 
 interface IGeoState {
@@ -17,6 +18,7 @@ interface IGeoState {
     id: string,
     delta: { x: number; y: number; z: number },
     cursor?: { x: number; y: number },
+    ray?: THREE.Ray,
     commit?: boolean,
   ) => void;
   removeElement: (id: string) => void;
@@ -191,6 +193,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
     id: string,
     delta: { x: number; y: number; z: number },
     cursor?: { x: number; y: number },
+    ray?: THREE.Ray,
     commit = false,
   ) => {
     const { elements } = get();
@@ -200,10 +203,12 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
     if (el.type === 'POINT') {
       const movedX = el.params.x + delta.x;
       const movedY = el.params.y + delta.y;
+      const movedZ = (el.params.z ?? 0) + delta.z;
 
       const host = el.definition.startsWith('PointOn(') ? elements.get(el.parents[0]) : undefined;
 
       if (host) {
+        const is3D = (host.dimension ?? '2D') === '3D';
         const probe = cursor ?? { x: movedX, y: movedY };
         const projected = hitManager.project(
           host.id,
@@ -211,15 +216,31 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
           host.dimension ?? '2D',
           probe.x,
           probe.y,
+          is3D ? movedZ : undefined,
+          ray,
         );
 
         if (!projected) return;
 
+        const finalPosition = commit
+          ? (hitManager.refine(
+              host.id,
+              host.type,
+              host.dimension ?? '2D',
+              projected.x,
+              projected.y,
+              is3D ? (projected.z ?? 0) : null,
+              0.1,
+            ) ?? projected)
+          : projected;
+
         get().updateElement(
           id,
           {
-            definition: `PointOn(${host.label}, ${projected.x}, ${projected.y})`,
-            params: { x: projected.x, y: projected.y, z: 0 },
+            definition: is3D
+              ? `PointOn(${host.label}, ${projected.x}, ${projected.y}, ${projected.z ?? 0})`
+              : `PointOn(${host.label}, ${projected.x}, ${projected.y})`,
+            params: { x: finalPosition.x, y: finalPosition.y, z: finalPosition.z ?? 0 },
           },
           commit,
         );
@@ -227,11 +248,14 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
       }
 
       if (el.parents.length === 0 || el.definition.startsWith('Point(')) {
+        const is3D = (el.dimension ?? '2D') === '3D';
         get().updateElement(
           id,
           {
-            definition: `Point(${movedX}, ${movedY})`,
-            params: { x: movedX, y: movedY, z: 0 },
+            definition: is3D
+              ? `Point(${movedX}, ${movedY}, ${movedZ})`
+              : `Point(${movedX}, ${movedY})`,
+            params: { x: movedX, y: movedY, z: is3D ? movedZ : 0 },
           },
           commit,
         );
@@ -243,7 +267,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
       el.parents.forEach((parentId) => {
         const parent = elements.get(parentId);
         if (parent && parent.type === 'POINT') {
-          get().moveElement(parentId, delta, undefined, commit);
+          get().moveElement(parentId, delta, undefined, ray, commit);
         }
       });
     }

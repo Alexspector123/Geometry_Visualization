@@ -32,6 +32,7 @@ export interface InteractionContext {
       id: string,
       delta: { x: number; y: number; z: number },
       cursor?: { x: number; y: number },
+      ray?: THREE.Ray,
       commit?: boolean,
     ) => void;
     removeElement: (id: string) => void;
