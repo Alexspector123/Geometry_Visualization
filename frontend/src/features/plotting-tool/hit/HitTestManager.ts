@@ -75,8 +75,9 @@ export class HitTestManager {
     dimension: Dimension,
     x: number,
     y: number,
+    z?: number,
   ): IProjection | null {
-    return this.typeMap.get(typeKey(ownerType, dimension))?.project(ownerId, x, y) ?? null;
+    return this.typeMap.get(typeKey(ownerType, dimension))?.project(ownerId, x, y, z) ?? null;
   }
 
   refine(
@@ -85,9 +86,12 @@ export class HitTestManager {
     dimension: Dimension,
     x: number,
     y: number,
+    z: number | null,
     radius: number,
   ): IProjection | null {
-    return this.typeMap.get(typeKey(ownerType, dimension))?.refine?.(ownerId, x, y, radius) ?? null;
+    return (
+      this.typeMap.get(typeKey(ownerType, dimension))?.refine?.(ownerId, x, y, z, radius) ?? null
+    );
   }
 
   /// Hit tests per second

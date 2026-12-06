@@ -59,11 +59,11 @@ export class Graph2DHitStrategy implements IHitStrategy {
     return this.nearestOnPolyline(segments, x, y, Infinity);
   }
 
-  refine(ownerId: string, x: number, y: number, radius: number): IProjection | null {
+  refine(ownerId: string, x: number, y: number, _z: number | null, radius: number): IProjection | null {
     const evaluator = mainThreadEvaluators.peek(ownerId);
     if (!evaluator) return null;
 
-    const [rx, ry] = evaluator.refine_near(x, y, radius);
+    const [rx, ry] = evaluator.refine_near(x, y, undefined, radius);
     return { x: rx, y: ry };
   }
 

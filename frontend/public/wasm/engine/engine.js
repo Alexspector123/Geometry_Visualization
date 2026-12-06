@@ -140,28 +140,27 @@ export class WasmEvaluator {
     /**
      * @param {number} x0
      * @param {number} y0
+     * @param {number | null | undefined} z0
      * @param {number} radius
      * @returns {Float64Array}
      */
-    refine_near(x0, y0, radius) {
-        const ret = wasm.wasmevaluator_refine_near(this.__wbg_ptr, x0, y0, radius);
+    refine_near(x0, y0, z0, radius) {
+        const ret = wasm.wasmevaluator_refine_near(this.__wbg_ptr, x0, y0, !isLikeNone(z0), isLikeNone(z0) ? 0 : z0, radius);
         var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
         wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
         return v1;
     }
     /**
-     * Refines a GRAPH×GRAPH crossing seed onto the simultaneous zero set of `self`
-     * and `other`. Returns the seed unchanged (not an error) on non-convergence or
-     * a tangent/rank-deficient Jacobian.
      * @param {WasmEvaluator} other
      * @param {number} x0
      * @param {number} y0
+     * @param {number | null | undefined} z0
      * @param {number} radius
      * @returns {Float64Array}
      */
-    refine_pair_near(other, x0, y0, radius) {
+    refine_pair_near(other, x0, y0, z0, radius) {
         _assertClass(other, WasmEvaluator);
-        const ret = wasm.wasmevaluator_refine_pair_near(this.__wbg_ptr, other.__wbg_ptr, x0, y0, radius);
+        const ret = wasm.wasmevaluator_refine_pair_near(this.__wbg_ptr, other.__wbg_ptr, x0, y0, !isLikeNone(z0), isLikeNone(z0) ? 0 : z0, radius);
         var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
         wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
         return v1;
@@ -373,6 +372,10 @@ function getUint8ArrayMemory0() {
         cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);
     }
     return cachedUint8ArrayMemory0;
+}
+
+function isLikeNone(x) {
+    return x === undefined || x === null;
 }
 
 function passStringToWasm0(arg, malloc, realloc) {

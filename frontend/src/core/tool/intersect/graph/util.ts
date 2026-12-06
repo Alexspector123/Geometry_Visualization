@@ -13,7 +13,7 @@ export const refineAgainstGraph = (seeds: ISeed[], graphId: string): IRoot[] => 
   if (!evaluator) return seeds; // fall back to chord accuracy
 
   return seeds.map((s) => {
-    const [rx, ry] = evaluator.refine_near(s.x, s.y, Math.max(s.radius, EPS));
+    const [rx, ry] = evaluator.refine_near(s.x, s.y, undefined, Math.max(s.radius, EPS));
     return { x: rx, y: ry };
   });
 };
@@ -28,7 +28,13 @@ export const refinePairAgainstGraph = (
   if (!evaluatorA || !evaluatorB) return seeds; // fall back to chord accuracy
 
   return seeds.map((s) => {
-    const [rx, ry] = evaluatorA.refine_pair_near(evaluatorB, s.x, s.y, Math.max(s.radius, EPS));
+    const [rx, ry] = evaluatorA.refine_pair_near(
+      evaluatorB,
+      s.x,
+      s.y,
+      undefined,
+      Math.max(s.radius, EPS),
+    );
     return { x: rx, y: ry };
   });
 };

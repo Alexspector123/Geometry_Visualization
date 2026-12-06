@@ -37,7 +37,7 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
   useEffect(() => () => removeGraphGeometry(element.id), [element.id, removeGraphGeometry]);
 
   useEffect(() => {
-    if (is3D || !expression || expression.trim() === '') return;
+    if (!expression || expression.trim() === '') return;
     syncMainThreadEvaluator(element.id, expression);
     return () => releaseMainThreadEvaluator(element.id);
   }, [element.id, is3D, expression]);
