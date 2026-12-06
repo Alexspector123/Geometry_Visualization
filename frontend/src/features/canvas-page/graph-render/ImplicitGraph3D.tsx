@@ -1,5 +1,5 @@
 import { CLIP_PLANES } from '@/components/common/grid/3DGrid/Grid3D.utils';
-import { picker3D } from '@/features/plotting-tool/hit/graph3d/Picker3D';
+import { picker3D } from '@/features/plotting-tool/hit/3DHandler/Picker3D';
 import { IMeshChunk } from '@/interface/Meshing';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';

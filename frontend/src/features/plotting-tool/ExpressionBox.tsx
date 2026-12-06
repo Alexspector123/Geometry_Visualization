@@ -1,13 +1,13 @@
 'use client';
 
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
+import { Button, ScrollArea } from '@/components/ui';
 import { createDefaultExpression } from '@/core/math/Expression';
 import { IGeoElement } from '@/interface';
 import { useGeoStore } from '@/stores/geoStore';
 import { debounce } from 'lodash';
 import { Plus } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
-import { Button, ScrollArea } from '../../components/ui';
 
 interface IExpressionPanel {
   expressions: IGeoElement[];

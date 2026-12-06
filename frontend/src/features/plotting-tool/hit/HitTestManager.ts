@@ -1,10 +1,12 @@
 import { Dimension } from '@/interface/GeoElement';
 import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
-import { CircleHitStrategy } from './CircleHitStrategy';
-import { Graph2DHitStrategy } from './Graph2DHitStrategy';
-import { Graph3DHitStrategy } from './Graph3DHitStrategy';
-import { LineHitStrategy } from './LineHitStrategy';
-import { PointHitStrategy } from './PointHitStrategy';
+import {
+  CircleHitStrategy,
+  Graph2DHitStrategy,
+  LineHitStrategy,
+  PointHitStrategy,
+} from './2DHandler/strategy';
+import { Graph3DHitStrategy } from './3DHandler/strategy/Graph3DHitStrategy';
 
 // Find the nearest and priority candidate
 const isBetterCandidate = (candidate: IHitResult, best: IHitResult): boolean =>
