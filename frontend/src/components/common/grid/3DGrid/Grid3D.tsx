@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { IGridStatus } from '../Grid';
 import { AxisCylinders } from './AxisCylinder';
 import { BoundingBox } from './BoundingBox';
+import { GridPlanes } from './GridPlanes';
+import { LabelPool } from './LabelPool';
 import {
   BOX_HALF,
   BOX_WORLD_SIZE,
@@ -14,9 +16,7 @@ import {
   makeLabelRef,
   MAX_LABELS,
   updateAxis,
-} from './Grid3D.utils';
-import { GridPlanes } from './GridPlanes';
-import { LabelPool } from './LabelPool';
+} from './utils';
 
 export const Grid3D = ({
   viewportRef,

@@ -7,6 +7,7 @@ import {
   Line2DHitStrategy,
   Point2DHitStrategy,
 } from './2DHandler/strategy';
+import { picker3D } from './3DHandler/Picker3D';
 import {
   Circle3DHitStrategy,
   Graph3DHitStrategy,
@@ -110,6 +111,8 @@ export class HitTestManager {
   private collectInto(out: IHitResult[], ctx: IHitContext): IHitResult[] {
     out.length = 0;
     this.queries++;
+    // One GPU id-pick readback per hit-test pass to share strategy
+    picker3D.invalidate();
     const dimension: Dimension = ctx.is3D ? '3D' : '2D';
     for (const strategy of this.strategies) {
       if (strategy.dimension !== dimension) continue;

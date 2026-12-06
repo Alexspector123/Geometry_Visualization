@@ -45,6 +45,8 @@ export interface InteractionContext {
     viewport: React.RefObject<IViewportData>['current'];
   };
   ray: THREE.Ray | undefined;
+  // Apply raycasting near/far bounds and support perspective/orthographic view picking
+  camera?: THREE.Camera;
 }
 
 export abstract class BaseTool {

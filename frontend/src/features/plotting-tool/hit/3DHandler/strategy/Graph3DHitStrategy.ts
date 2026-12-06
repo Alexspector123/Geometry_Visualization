@@ -23,7 +23,7 @@ export class Graph3DHitStrategy implements IHitStrategy {
     if (!renderer || !ray || !screenPoint || picker3D.meshCount === 0) return;
 
     const hit = picker3D.pickPoint(renderer.gl, renderer.camera, screenPoint.x, screenPoint.y, ray);
-    if (!hit) return;
+    if (!hit || !this.labelById.has(hit.ownerId)) return;
 
     out.push({
       type: 'GRAPH',

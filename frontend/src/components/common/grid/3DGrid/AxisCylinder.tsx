@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { AXIS_RADIUS, BOX_WORLD_SIZE, CLIP_PLANES } from './Grid3D.utils';
+import { AXIS_RADIUS, BOX_WORLD_SIZE, CLIP_PLANES } from './utils';
 
 const AXIS_CONFIGS = [
   { rot: [0, 0, Math.PI / 2] as [number, number, number], color: '#AAAAAA' }, // X-axis

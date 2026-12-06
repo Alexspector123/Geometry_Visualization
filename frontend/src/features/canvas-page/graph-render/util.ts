@@ -1,4 +1,4 @@
-import { BOX_WORLD_SIZE } from '@/components/common/grid/3DGrid/Grid3D.utils';
+import { BOX_WORLD_SIZE } from '@/components/common/grid/3DGrid/utils';
 
 export interface IViewportBounds {
   minX: number;

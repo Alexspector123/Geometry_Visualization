@@ -41,7 +41,7 @@ export class Point3DHitStrategy implements IHitStrategy {
     if (!renderer || !ray || !screenPoint || picker3D.meshCount === 0) return;
 
     const hit = picker3D.pickPoint(renderer.gl, renderer.camera, screenPoint.x, screenPoint.y, ray);
-    if (!hit) return;
+    if (!hit || !this.points.has(hit.ownerId)) return;
 
     out.push({
       type: 'POINT',

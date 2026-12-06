@@ -1,6 +1,6 @@
 import { Grid } from '@react-three/drei';
 import { useMemo } from 'react';
-import { BOX_WORLD_SIZE, CLIP_PLANES } from './Grid3D.utils';
+import { BOX_WORLD_SIZE, CLIP_PLANES } from './utils';
 
 interface IGridPlanesProps {
   primary: number;

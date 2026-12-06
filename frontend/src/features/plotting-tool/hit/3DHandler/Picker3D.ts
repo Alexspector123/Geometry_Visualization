@@ -15,6 +15,15 @@ class Picker3D {
   private readonly scratchScene = new THREE.Scene();
   private readonly raycaster = new THREE.Raycaster();
 
+  // Valid only within one synchronous hit-test pass: HitTestManager.collectInto() calls
+  // invalidate() once per hit()/hitAll() call, so every strategy sharing a pixel reuses one
+  // GPU readback instead of each triggering its own offscreen render.
+  private cache: { px: number; py: number; ownerId: string | null } | null = null;
+
+  invalidate() {
+    this.cache = null;
+  }
+
   registerMesh(ownerId: string, mesh: THREE.Mesh) {
     if (!this.idByOwner.has(ownerId)) {
       const id = this.nextId++;
@@ -81,6 +90,8 @@ class Picker3D {
     const py = Math.floor(((clientY - boundingRect.top) / boundingRect.height) * framebufferHeight);
     if (px < 0 || py < 0 || px >= framebufferWidth || py >= framebufferHeight) return null;
 
+    if (this.cache && this.cache.px === px && this.cache.py === py) return this.cache.ownerId;
+
     const prevTarget = gl.getRenderTarget();
     const prevColorSpace = gl.outputColorSpace;
     const prevToneMapping = gl.toneMapping;
@@ -129,8 +140,9 @@ class Picker3D {
       gl.autoClear = prevAutoClear;
     }
 
-    if (decodedId === 0) return null;
-    return this.ownerById.get(decodedId) ?? null;
+    const ownerId = decodedId === 0 ? null : this.ownerById.get(decodedId) ?? null;
+    this.cache = { px, py, ownerId };
+    return ownerId;
   }
 
   // Full pick: owner id + the exact surface point, via a CPU raycast bounded to one owner's meshes
