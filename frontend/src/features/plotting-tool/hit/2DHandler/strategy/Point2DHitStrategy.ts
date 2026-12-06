@@ -5,7 +5,7 @@ interface IIndexedPoint extends IPoint {
   label: string;
 }
 
-export class PointHitStrategy implements IHitStrategy {
+export class Point2DHitStrategy implements IHitStrategy {
   priority = 1;
   readonly supportedTypes = ['POINT'];
   readonly dimension = '2D' as const;

@@ -1,4 +1,4 @@
-export * from './CircleHitStrategy';
+export * from './Circle2DHitStrategy';
 export * from './Graph2DHitStrategy';
-export * from './LineHitStrategy';
-export * from './PointHitStrategy';
+export * from './Line2DHitStrategy';
+export * from './Point2DHitStrategy';

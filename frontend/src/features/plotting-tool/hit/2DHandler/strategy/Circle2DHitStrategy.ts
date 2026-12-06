@@ -4,7 +4,7 @@ interface IOnRim extends IProjection {
   distance: number;
 }
 
-export class CircleHitStrategy implements IHitStrategy {
+export class Circle2DHitStrategy implements IHitStrategy {
   priority = 10;
   readonly supportedTypes = ['CIRCLE'];
   readonly dimension = '2D' as const;

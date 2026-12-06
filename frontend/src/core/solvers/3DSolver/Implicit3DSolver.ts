@@ -1,5 +1,5 @@
+import { IMeshChunk } from '@/interface/Meshing';
 import { WasmMesher } from '../../../../public/wasm/engine/engine';
-import { IMeshChunk } from '../../../interface/Meshing';
 import { getWasmMemory } from '../wasmMemory';
 import { Bounds } from './types';
 

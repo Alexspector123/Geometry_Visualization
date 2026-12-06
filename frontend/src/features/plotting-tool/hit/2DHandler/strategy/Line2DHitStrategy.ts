@@ -5,7 +5,7 @@ interface IFoot extends IProjection {
   distance: number;
 }
 
-export class LineHitStrategy implements IHitStrategy {
+export class Line2DHitStrategy implements IHitStrategy {
   priority = 10;
   readonly supportedTypes = ['LINE', 'SEGMENT', 'RAY', 'VECTOR'];
   readonly dimension = '2D' as const;

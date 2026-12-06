@@ -1,5 +1,5 @@
 import { mainThreadEvaluators } from '@/core/solvers/mainThreadEngine';
-import { Graph2DHitStrategy } from '@/features/plotting-tool/hit/Graph2DHitStrategy';
+import { Graph2DHitStrategy } from '@/features/plotting-tool/hit/2DHandler/strategy/Graph2DHitStrategy';
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
 import { ISegmentBuffer } from '@/interface/GraphGeometry';
 import { IRoot, ISeed } from '../interface';

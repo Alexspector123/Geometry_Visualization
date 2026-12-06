@@ -1,12 +1,12 @@
 import { Dimension } from '@/interface/GeoElement';
 import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
 import {
-  CircleHitStrategy,
+  Circle2DHitStrategy,
   Graph2DHitStrategy,
-  LineHitStrategy,
-  PointHitStrategy,
+  Line2DHitStrategy,
+  Point2DHitStrategy,
 } from './2DHandler/strategy';
-import { Graph3DHitStrategy } from './3DHandler/strategy/Graph3DHitStrategy';
+import { Graph3DHitStrategy, Point3DHitStrategy } from './3DHandler/strategy';
 
 // Find the nearest and priority candidate
 const isBetterCandidate = (candidate: IHitResult, best: IHitResult): boolean =>
@@ -114,9 +114,10 @@ export class HitTestManager {
 }
 
 export const hitManager = new HitTestManager([
-  new PointHitStrategy(),
+  new Point2DHitStrategy(),
   new Graph2DHitStrategy(),
-  new LineHitStrategy(),
-  new CircleHitStrategy(),
+  new Line2DHitStrategy(),
+  new Circle2DHitStrategy(),
   new Graph3DHitStrategy(),
+  new Point3DHitStrategy(),
 ]);
