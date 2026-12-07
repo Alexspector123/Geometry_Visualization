@@ -1,6 +1,7 @@
 'use client';
 
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
+import type { MoveOutDirection } from '@/components/common/math-field';
 import { ScrollArea } from '@/components/ui';
 import { createDefaultExpression } from '@/core/math/Expression';
 import { Dimension, IGeoElement } from '@/interface';
@@ -8,7 +9,8 @@ import { useCanvasStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
 import { debounce } from 'lodash';
 import { Plus } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import type { MathfieldElement } from 'mathlive';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const SYNTAX_REFERENCE = [
   { token: '+ - * /', meaning: 'arithmetic' },
@@ -37,10 +39,37 @@ export const ExpressionBox = (props: IExpressionPanel) => {
   );
   const hiddenCount = expressions.length - visibleExpressions.length;
 
+  // One live math field per row
+  const fieldsRef = useRef(new Map<string, MathfieldElement>());
+  const pendingFocusRef = useRef<string | null>(null);
+
+  const registerField = useCallback(
+    (id: string) => (mathfield: MathfieldElement | null) => {
+      if (mathfield) fieldsRef.current.set(id, mathfield);
+      else fieldsRef.current.delete(id);
+    },
+    [],
+  );
+
+  const focusRow = useCallback((id: string | undefined) => {
+    if (!id) return false;
+    const mathfield = fieldsRef.current.get(id);
+    if (!mathfield) return false;
+    mathfield.focus();
+    return true;
+  }, []);
+
   const addExpression = useCallback(() => {
     const newExpression = createDefaultExpression(expressions.length, mode);
     onChange([...expressions, newExpression]);
+    return newExpression.id;
   }, [expressions, mode, onChange]);
+
+  useEffect(() => {
+    const pendingId = pendingFocusRef.current;
+    if (!pendingId) return;
+    if (focusRow(pendingId)) pendingFocusRef.current = null;
+  }, [visibleExpressions, focusRow]);
 
   const debouncedSyncToStore = useMemo(
     () =>
@@ -96,6 +125,31 @@ export const ExpressionBox = (props: IExpressionPanel) => {
     [expressions, onChange, removeElement],
   );
 
+  const handleRowEnter = useCallback(() => {
+    pendingFocusRef.current = addExpression();
+  }, [addExpression]);
+
+  const handleRowDeleteEmpty = useCallback(
+    (index: number) => {
+      if (visibleExpressions.length <= 1) return;
+
+      const row = visibleExpressions[index];
+      const neighbour = visibleExpressions[index - 1] ?? visibleExpressions[index + 1];
+      removeExpression(row.id);
+      if (!focusRow(neighbour?.id)) pendingFocusRef.current = neighbour?.id ?? null;
+    },
+    [visibleExpressions, removeExpression, focusRow],
+  );
+
+  const handleRowMoveOut = useCallback(
+    (index: number, direction: MoveOutDirection) => {
+      const target =
+        direction === 'upward' ? visibleExpressions[index - 1] : visibleExpressions[index + 1];
+      focusRow(target?.id);
+    },
+    [visibleExpressions, focusRow],
+  );
+
   return (
     <div className='flex h-full flex-col'>
       <ScrollArea className='min-h-0 flex-1'>
@@ -108,6 +162,10 @@ export const ExpressionBox = (props: IExpressionPanel) => {
                 updateExpression={updateExpression}
                 removeExpression={removeExpression}
                 readOnly={readOnly}
+                onMount={registerField(expression.id)}
+                onEnter={readOnly ? undefined : handleRowEnter}
+                onDeleteEmpty={readOnly ? undefined : () => handleRowDeleteEmpty(index)}
+                onMoveOut={(direction) => handleRowMoveOut(index, direction)}
               />
             </li>
           ))}

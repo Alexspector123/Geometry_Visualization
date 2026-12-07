@@ -4,8 +4,9 @@ import { IGeoElement } from '@/interface';
 import { cn } from '@/lib';
 import { normalizeToZeroForm, parseDefinition } from '@/util/labelHandler';
 import { Ban, Settings, Trash2 } from 'lucide-react';
+import type { MathfieldElement } from 'mathlive';
 import { useCallback, useState } from 'react';
-import { MathField } from '../math-field';
+import { MathField, type MoveOutDirection } from '../math-field';
 import { ExpressionSetting } from './ExpressionSetting';
 
 export const ExpressionInput = (props: {
@@ -14,8 +15,22 @@ export const ExpressionInput = (props: {
   updateExpression: (id: string, updates: Partial<IGeoElement>) => void;
   removeExpression: (id: string) => void;
   readOnly?: boolean;
+  onMount?: (mathfield: MathfieldElement | null) => void;
+  onEnter?: () => void;
+  onDeleteEmpty?: () => void;
+  onMoveOut?: (direction: MoveOutDirection) => void;
 }) => {
-  const { expression, index, updateExpression, removeExpression, readOnly } = props;
+  const {
+    expression,
+    index,
+    updateExpression,
+    removeExpression,
+    readOnly,
+    onMount,
+    onEnter,
+    onDeleteEmpty,
+    onMoveOut,
+  } = props;
   const [isSetting, setIsSetting] = useState(false);
   const [isError, setIsError] = useState(false);
 
@@ -27,6 +42,8 @@ export const ExpressionInput = (props: {
         setIsError(!!probe && !compileExpression(probe));
         updateExpression(expression.id, { definition: val });
       } catch (e: any) {
+        // The definition could not even be parsed, so the row is in error too.
+        setIsError(true);
         console.error(`Error in ${index + 1}: ${e.message}`);
       }
     },
@@ -52,9 +69,7 @@ export const ExpressionInput = (props: {
             backgroundColor: expression.isVisible ? expression.color : 'transparent',
             border: `2px solid ${expression.color}`,
           }}
-        >
-          {isError && <Ban size={3.5} />}
-        </button>
+        />
         <div className='flex min-w-0 flex-1 items-center gap-1'>
           <span className='text-muted-foreground font-mono text-xs'>{`${index + 1}.`}</span>
           <MathField
@@ -62,8 +77,21 @@ export const ExpressionInput = (props: {
             onChange={handleChange}
             outputFormat='ascii-math'
             readOnly={readOnly}
+            onMount={onMount}
+            onEnter={onEnter}
+            onDeleteEmpty={onDeleteEmpty}
+            onMoveOut={onMoveOut}
           />
         </div>
+        {isError && (
+          <span
+            role='status'
+            className='text-destructive flex shrink-0 items-center gap-1 pr-1 font-mono text-[10px] tracking-[0.16em] uppercase'
+          >
+            <Ban className='size-3' aria-hidden='true' />
+            Equation error
+          </span>
+        )}
       </div>
 
       {!readOnly && (
