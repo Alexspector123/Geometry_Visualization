@@ -1,24 +1,22 @@
 'use client';
-import { GRAPH_COLORS } from '@/constants/Color';
 
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
+import { Button, ScrollArea } from '@/components/ui';
 import { createDefaultExpression } from '@/core/math/Expression';
 import { IGeoElement } from '@/interface';
-import { useCanvasStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
 import { debounce } from 'lodash';
 import { Plus } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
-import { Button, ScrollArea } from '../../components/ui';
 
 interface IExpressionPanel {
   expressions: IGeoElement[];
   onChange: (expressions: IGeoElement[]) => void;
+  readOnly?: boolean;
 }
 
 export const ExpressionBox = (props: IExpressionPanel) => {
-  const { is3D } = useCanvasStore();
-  const { expressions, onChange } = props;
+  const { expressions, onChange, readOnly } = props;
   const { addElement, removeElement, elements, updateElement } = useGeoStore();
 
   const addExpression = useCallback(() => {
@@ -79,15 +77,6 @@ export const ExpressionBox = (props: IExpressionPanel) => {
     [expressions, onChange, removeElement],
   );
 
-  const cycleColor = useCallback(
-    (id: string, currentColor: string) => {
-      const currentIndex = GRAPH_COLORS.indexOf(currentColor);
-      const nextIndex = (currentIndex + 1) % GRAPH_COLORS.length;
-      updateExpression(id, { color: GRAPH_COLORS[nextIndex] });
-    },
-    [updateExpression],
-  );
-
   return (
     <div>
       <ScrollArea className='flex-1'>
@@ -99,21 +88,24 @@ export const ExpressionBox = (props: IExpressionPanel) => {
               index={index}
               updateExpression={updateExpression}
               removeExpression={removeExpression}
+              readOnly={readOnly}
             />
           ))}
         </div>
       </ScrollArea>
-      <div className='border-sidebar-border border-t p-2'>
-        <Button
-          variant='ghost'
-          size='sm'
-          onClick={addExpression}
-          className='text-muted-foreground w-full justify-start gap-2'
-        >
-          <Plus className='size-4' />
-          Add Expression
-        </Button>
-      </div>
+      {!readOnly && (
+        <div className='border-sidebar-border border-t p-2'>
+          <Button
+            variant='ghost'
+            size='sm'
+            onClick={addExpression}
+            className='text-muted-foreground w-full justify-start gap-2'
+          >
+            <Plus className='size-4' />
+            Add Expression
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

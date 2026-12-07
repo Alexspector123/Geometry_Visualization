@@ -17,10 +17,11 @@ interface ITab {
 interface ISidebarProps {
   expressions: IGeoElement[];
   onExpressionsChange: (expressions: IGeoElement[]) => void;
+  readOnly?: boolean;
 }
 
 export default function ToolSection(props: ISidebarProps) {
-  const { expressions, onExpressionsChange } = props;
+  const { expressions, onExpressionsChange, readOnly } = props;
   const [activeTab, setActiveTab] = useState('expressionInput');
 
   const tabs: ITab[] = [
@@ -28,7 +29,13 @@ export default function ToolSection(props: ISidebarProps) {
       id: 'expressionInput',
       label: 'Expression',
       icon: <Calculator />,
-      content: <ExpressionBox expressions={expressions} onChange={onExpressionsChange} />,
+      content: (
+        <ExpressionBox
+          expressions={expressions}
+          onChange={onExpressionsChange}
+          readOnly={readOnly}
+        />
+      ),
     },
     {
       id: 'tools',

@@ -27,7 +27,7 @@ export function HeroSection() {
         </p>
         <div className='mt-10 flex flex-wrap items-center justify-center gap-3'>
           <Button size='lg' asChild className='h-12 px-8 text-base'>
-            <Link href='/workspace'>
+            <Link href='/2d'>
               Start Graphing
               <ArrowRight className='ml-1 size-4' />
             </Link>

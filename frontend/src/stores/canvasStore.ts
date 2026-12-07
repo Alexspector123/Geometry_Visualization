@@ -9,7 +9,8 @@ interface ICanvasState {
   viewRequest: 'xy' | 'xz' | 'yz' | null;
   quadtrees: Record<string, IRawQuadNode>;
   octrees: Record<string, IRawOctreeNode>;
-  toggleD: () => void;
+  toggleDimension: () => void;
+  setDimension: (is3D: boolean) => void;
   setGridStep: (step: number) => void;
   updateQuadtree: (id: string, tree: IRawQuadNode) => void;
   removeQuadtree: (id: string) => void;
@@ -27,7 +28,8 @@ export const useCanvasStore = create<ICanvasState>()((set, get) => ({
   viewRequest: null,
   // --------------------------------------------------------------
   setGridStep: (step) => set({ gridStep: step }),
-  toggleD: () => set((state) => ({ is3D: !state.is3D })),
+  toggleDimension: () => set((state) => ({ is3D: !state.is3D })),
+  setDimension: (is3D) => set({ is3D }),
   // --------------------------------------------------------------
   updateQuadtree: (id, tree) =>
     set((state) => {

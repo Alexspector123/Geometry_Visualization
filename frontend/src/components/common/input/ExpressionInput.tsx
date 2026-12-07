@@ -14,8 +14,9 @@ export const ExpressionInput = (props: {
   index: number;
   updateExpression: (id: string, updates: Partial<IGeoElement>) => void;
   removeExpression: (id: string) => void;
+  readOnly?: boolean;
 }) => {
-  const { expression, index, updateExpression, removeExpression } = props;
+  const { expression, index, updateExpression, removeExpression, readOnly } = props;
   const { is3D } = useCanvasStore();
   const [isSetting, setIsSetting] = useState(false);
   const [isError, setIsError] = useState(false);
@@ -57,31 +58,34 @@ export const ExpressionInput = (props: {
             value={expression.definition}
             onChange={(e) => handleChange(e.target.value)}
             placeholder=''
+            disabled={readOnly}
             className='rounded-md border-none bg-transparent p-2 px-1 font-mono text-sm shadow-none focus:border-2 focus:border-black'
           />
         </div>
       </div>
-      <div
-        className={`flex items-center gap-1 ${isSetting ? 'opacity-100' : 'opacity-0'} transition-all group-hover:opacity-100`}
-      >
-        <Popover open={isSetting} onOpenChange={setIsSetting}>
-          <PopoverTrigger asChild>
-            <Button>
-              <Settings className='size-3.5' />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            side='right'
-            align='start'
-            className='border-border bg-background w-56 p-0 shadow-lg'
-          >
-            <ExpressionSetting expression={expression} updateExpression={updateExpression} />
-          </PopoverContent>
-        </Popover>
-        <Button onClick={() => removeExpression(expression.id)}>
-          <Trash2 className='size-3.5' />
-        </Button>
-      </div>
+      {!readOnly && (
+        <div
+          className={`flex items-center gap-1 ${isSetting ? 'opacity-100' : 'opacity-0'} transition-all group-hover:opacity-100`}
+        >
+          <Popover open={isSetting} onOpenChange={setIsSetting}>
+            <PopoverTrigger asChild>
+              <Button>
+                <Settings className='size-3.5' />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              side='right'
+              align='start'
+              className='border-border bg-background w-56 p-0 shadow-lg'
+            >
+              <ExpressionSetting expression={expression} updateExpression={updateExpression} />
+            </PopoverContent>
+          </Popover>
+          <Button onClick={() => removeExpression(expression.id)}>
+            <Trash2 className='size-3.5' />
+          </Button>
+        </div>
+      )}
     </div>
   );
 };
