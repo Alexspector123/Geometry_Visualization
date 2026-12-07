@@ -7,6 +7,7 @@ import { WorkspaceShell } from '@/features/workspace/WorkspaceShell';
 import { loadSavedCanvas, useWorkspacePersistence } from '@/hooks/useWorkspacePersistence';
 import { ApiError, CanvasDto, canvasApi } from '@/lib/api';
 import { useCanvasStore } from '@/stores';
+import { notify } from '@/util';
 import { useAuth } from '@clerk/nextjs';
 import { Link as LinkIcon } from 'lucide-react';
 import { useParams, useSearchParams } from 'next/navigation';
@@ -22,7 +23,6 @@ export default function SavedWorkspacePage() {
   const { is3D, setDimension } = useCanvasStore();
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [canvas, setCanvas] = useState<CanvasDto | null>(null);
-  const [shareCopied, setShareCopied] = useState(false);
 
   const dimension = params.dimension;
   const requestedMode = searchParams.get('mode') === 'edit' ? 'edit' : 'view';
@@ -92,13 +92,20 @@ export default function SavedWorkspacePage() {
 
   const handleShare = useCallback(async () => {
     if (!canvas) return;
-    const token = await getToken();
-    const result = await canvasApi.share(canvas.id, token as string);
-    const url = `${window.location.origin}/${dimension}/${canvas.id}?mode=view&token=${result.shareToken}`;
-    await navigator.clipboard.writeText(url);
-    setCanvas(result);
-    setShareCopied(true);
-    setTimeout(() => setShareCopied(false), 2000);
+    try {
+      const token = await getToken();
+      const result = await canvasApi.share(canvas.id, token as string);
+      const url = `${window.location.origin}/${dimension}/${canvas.id}?mode=view&token=${result.shareToken}`;
+      await navigator.clipboard.writeText(url);
+      setCanvas(result);
+      notify.success('Share link copied', {
+        description: 'Anyone with the link can view this sheet.',
+      });
+    } catch {
+      notify.error('Could not create share link', {
+        description: 'Check your connection and try again.',
+      });
+    }
   }, [canvas, dimension, getToken]);
 
   const { saveStatus, isAnonymous } = useWorkspacePersistence(
@@ -146,7 +153,7 @@ export default function SavedWorkspacePage() {
         isOwner ? (
           <Button variant='outline' size='sm' onClick={handleShare} className='gap-1.5'>
             <LinkIcon className='size-3.5' />
-            {shareCopied ? 'Link copied' : 'Share'}
+            Share
           </Button>
         ) : null
       }

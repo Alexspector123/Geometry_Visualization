@@ -1,3 +1,4 @@
+import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { ThemeProvider } from '@/providers';
@@ -34,6 +35,7 @@ export default function RootLayout({
         <ClerkCustomProvider>
           <ThemeProvider>
             <TooltipProvider>{children}</TooltipProvider>
+            <Toaster position='top-center' offset={12} gap={8} visibleToasts={3} />
           </ThemeProvider>
         </ClerkCustomProvider>
       </body>

@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Button, Input } from '@/components/ui';
+import { notify } from '@/util';
 import { Copy } from 'lucide-react';
-import { toast } from 'sonner';
 
 interface ColorPickerProps {
   color: string;
@@ -261,12 +261,13 @@ export function ColorPicker({ color, onChange }: ColorPickerProps) {
   }
 
   // Copy color to clipboard
-  function copyToClipboard() {
-    navigator.clipboard.writeText(hexValue);
-    toast('Copied!', {
-      description: `${hexValue} copied to clipboard`,
-      duration: 2000,
-    });
+  async function copyToClipboard() {
+    try {
+      await navigator.clipboard.writeText(hexValue);
+      notify.success('Copied', { description: `${hexValue} copied to clipboard` });
+    } catch {
+      notify.error('Clipboard blocked', { description: 'Copy the hex value manually.' });
+    }
   }
 
   return (
