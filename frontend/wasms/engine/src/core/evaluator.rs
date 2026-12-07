@@ -7,6 +7,7 @@ const STACK_CAPACITY: usize = 64;
 const MAX_NEWTON_STEPS: usize = 8;
 const GRADIENT_EPS: f64 = 1e-12;
 const CONVERGE_EPS: f64 = 1e-12;
+const JACOBIAN_DET_EPS: f64 = 1e-12;
 
 #[inline(always)]
 pub fn sign(v: f64) -> f64 {
@@ -30,7 +31,7 @@ impl Engine {
             let pops = match op {
                 Op::Const(_) | Op::VarX | Op::VarY | Op::VarZ => 0,
                 Op::Add | Op::Sub | Op::Mul | Op::Div | Op::Pow => 2,
-                Op::Sin | Op::Cos | Op::Abs | Op::Neg => 1,
+                Op::Sin | Op::Cos | Op::Tan | Op::Abs | Op::Neg => 1,
             };
             if depth < pops {
                 return Err(ParseError::StackUnderflow);
@@ -93,6 +94,9 @@ impl Engine {
                 }
                 Op::Cos => {
                     stack[sp - 1] = stack[sp - 1].cos();
+                }
+                Op::Tan => {
+                    stack[sp - 1] = stack[sp - 1].tan();
                 }
                 Op::Abs => {
                     stack[sp - 1] = stack[sp - 1].abs();
@@ -157,6 +161,9 @@ impl Engine {
                 }
                 Op::Cos => {
                     stack[sp - 1] = stack[sp - 1].cos();
+                }
+                Op::Tan => {
+                    stack[sp - 1] = stack[sp - 1].tan();
                 }
                 Op::Abs => {
                     stack[sp - 1] = stack[sp - 1].abs();
@@ -282,6 +289,18 @@ impl Engine {
                         dz: -sin_v * a.dz,
                     };
                 }
+                Op::Tan => {
+                    let a = &stack[sp - 1];
+                    let tan_v = a.v.tan();
+                    // d/du tan(u) = sec^2(u) = 1 + tan^2(u)
+                    let sec_sq = 1.0 + tan_v * tan_v;
+                    stack[sp - 1] = Dual3 {
+                        v: tan_v,
+                        dx: sec_sq * a.dx,
+                        dy: sec_sq * a.dy,
+                        dz: sec_sq * a.dz,
+                    };
+                }
                 Op::Abs => {
                     let a = &stack[sp - 1];
                     let sign_v = sign(a.v);
@@ -310,35 +329,89 @@ impl Engine {
         }
     }
 
-    pub fn newton_refine(&self, x0: f64, y0: f64, radius: f64) -> (f64, f64) {
+    /// Refine a single equation using Newton's method
+    pub fn newton_refine(&self, x0: f64, y0: f64, z0: Option<f64>, radius: f64) -> (f64, f64, f64) {
         let mut x = x0;
         let mut y = y0;
+        let mut z = z0.unwrap_or(0.0);
 
         for _ in 0..MAX_NEWTON_STEPS {
-            let (dx, dy, dz) = Dual3::init(x, y, 0.0);
+            let (dx, dy, dz) = Dual3::init(x, y, z);
             let result = self.eval_dual(dx, dy, dz);
-            let grad_sq = result.dx * result.dx + result.dy * result.dy;
+            let grad_sq = result.dx * result.dx + result.dy * result.dy + result.dz * result.dz;
             if grad_sq < GRADIENT_EPS {
-                return (x0, y0);
+                return (x0, y0, z0.unwrap_or(0.0));
             }
 
             let step = result.v / grad_sq;
             let nx = x - step * result.dx;
             let ny = y - step * result.dy;
+            let nz = z - step * result.dz;
 
-            if (nx - x0).hypot(ny - y0) > radius {
-                return (x0, y0);
+            if (nx - x0).hypot(ny - y0).hypot(nz - z0.unwrap_or(0.0)) > radius {
+                return (x0, y0, z0.unwrap_or(0.0));
             }
 
-            let moved = (nx - x).hypot(ny - y);
+            let moved = (nx - x).hypot(ny - y).hypot(nz - z);
             x = nx;
             y = ny;
+            z= nz;
             if moved < CONVERGE_EPS {
-                return (x, y);
+                return (x, y, z);
             }
         }
 
-        (x0, y0)
+        (x0, y0, z0.unwrap_or(0.0))
+    }
+
+    pub fn newton_refine_pair(
+        &self,
+        other: &Engine,
+        x0: f64,
+        y0: f64,
+        z0: Option<f64>,
+        radius: f64,
+    ) -> (f64, f64, f64) {
+        let mut x = x0;
+        let mut y = y0;
+        let mut z = z0.unwrap_or(0.0);
+
+        for _ in 0..MAX_NEWTON_STEPS {
+            let (dx, dy, dz) = Dual3::init(x, y, z);
+            let f = self.eval_dual(dx, dy, dz);
+            let g = other.eval_dual(dx, dy, dz);
+
+            // Gram matrix of the 2x3 Jacobian (J * J^T)
+            let m00 = f.dx * f.dx + f.dy * f.dy + f.dz * f.dz;
+            let m01 = f.dx * g.dx + f.dy * g.dy + f.dz * g.dz;
+            let m11 = g.dx * g.dx + g.dy * g.dy + g.dz * g.dz;
+            let det = m00 * m11 - m01 * m01;
+
+            if det.abs() < JACOBIAN_DET_EPS {
+                return (x0, y0, z0.unwrap_or(0.0));
+            }
+
+            let lambda0 = (m11 * f.v - m01 * g.v) / det;
+            let lambda1 = (m00 * g.v - m01 * f.v) / det;
+
+            let nx = x - (lambda0 * f.dx + lambda1 * g.dx);
+            let ny = y - (lambda0 * f.dy + lambda1 * g.dy);
+            let nz = z - (lambda0 * f.dz + lambda1 * g.dz);
+
+            if (nx - x0).hypot(ny - y0).hypot(nz - z0.unwrap_or(0.0)) > radius {
+                return (x0, y0, z0.unwrap_or(0.0));
+            }
+
+            let moved = (nx - x).hypot(ny - y).hypot(nz - z);
+            x = nx;
+            y = ny;
+            z = nz;
+            if moved < CONVERGE_EPS {
+                return (x, y, z);
+            }
+        }
+
+        (x0, y0, z0.unwrap_or(0.0))
     }
 }
 
@@ -380,28 +453,70 @@ mod tests {
     #[test]
     fn newton_refine_converges_on_circle() {
         let e = engine("x^2 + y^2 - 4").unwrap();
-        let (x, y) = e.newton_refine(2.1, 0.1, 1.0);
-        assert!(((x * x + y * y).sqrt() - 2.0).abs() < 1e-9);
+        let (x, y, z) = e.newton_refine(2.1, 0.1, None, 1.0);
+        assert!(((x * x + y * y + z*z).sqrt() - 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn newton_refine_converges_on_sphere_in_3d() {
+        let e = engine("x^2 + y^2 + z^2 - 4").unwrap();
+        let (x, y, z) = e.newton_refine(1.1, 1.1, Some(1.1), 1.0);
+        assert!(((x * x + y * y + z * z).sqrt() - 2.0).abs() < 1e-9);
     }
 
     #[test]
     fn newton_refine_rejects_runaway_step() {
         let e = engine("x^3").unwrap();
-        let (x, y) = e.newton_refine(0.5, 0.0, 0.1);
-        assert_eq!((x, y), (0.5, 0.0));
+        let (x, y, z) = e.newton_refine(0.5, 0.0, None, 0.1);
+        assert_eq!((x, y, z), (0.5, 0.0, 0.0));
     }
 
     #[test]
     fn newton_refine_returns_input_unchanged_on_flat_gradient() {
         let e = engine("1").unwrap();
-        let (x, y) = e.newton_refine(3.0, -5.0, 10.0);
-        assert_eq!((x, y), (3.0, -5.0));
+        let (x, y, z) = e.newton_refine(3.0, -5.0, Some(10.0), 10.0);
+        assert_eq!((x, y, z), (3.0, -5.0, 10.0));
     }
 
     #[test]
     fn newton_refine_stays_finite_near_a_pole() {
         let e = engine("1 / x").unwrap();
-        let (x, y) = e.newton_refine(0.01, 0.0, 1.0);
-        assert!(x.is_finite() && y.is_finite());
+        let (x, y, z) = e.newton_refine(0.01, 0.0, None, 1.0);
+        assert!(x.is_finite() && y.is_finite() && z.is_finite());
+    }
+
+    #[test]
+    fn newton_refine_pair_converges_on_two_circles() {
+        let f = engine("x^2 + y^2 - 4").unwrap();
+        let g = engine("(x - 3)^2 + y^2 - 4").unwrap();
+        let (x, y, z) = f.newton_refine_pair(&g, 1.4, 1.2, Some(1.0), 1.0);
+        assert!((x - 1.5).abs() < 1e-9);
+        assert!((y - 1.75_f64.sqrt()).abs() < 1e-9);
+        assert_eq!(z, 1.0);
+    }
+
+    #[test]
+    fn newton_refine_pair_converges_in_3d_on_sphere_and_plane() {
+        let f = engine("x^2 + y^2 + z^2 - 4").unwrap();
+        let g = engine("z - 1").unwrap();
+        let (x, y, z) = f.newton_refine_pair(&g, 1.6, 0.9, Some(1.3), 2.0);
+        assert!((z - 1.0).abs() < 1e-9);
+        assert!((x * x + y * y + z * z - 4.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn newton_refine_pair_rejects_runaway_step() {
+        let f = engine("x^2 + y^2 - 4").unwrap();
+        let g = engine("(x - 3)^2 + y^2 - 4").unwrap();
+        let (x, y, z) = f.newton_refine_pair(&g, 1.4, 1.2, Some(0.5), 1e-6);
+        assert_eq!((x, y, z), (1.4, 1.2, 0.5));
+    }
+
+    #[test]
+    fn newton_refine_pair_returns_input_unchanged_on_tangency() {
+        let f = engine("x^2 + y^2 - 4").unwrap();
+        let g = engine("(x - 4)^2 + y^2 - 4").unwrap();
+        let (x, y, z) = f.newton_refine_pair(&g, 2.0, 0.0, Some(1.0), 2.0);
+        assert_eq!((x, y, z), (2.0, 0.0, 1.0));
     }
 }

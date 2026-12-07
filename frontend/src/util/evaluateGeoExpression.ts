@@ -32,6 +32,7 @@ export const evaluateGeoExpression = (
   definition: string,
   elementsMap: Map<string, IGeoElement>,
   previousParams?: any,
+  commit = true,
 ): EvaluationResult => {
   const parsed = parseDefinition(definition);
   const { content } = parsed;
@@ -80,7 +81,7 @@ export const evaluateGeoExpression = (
 
         switch (funcName) {
           case 'Point':
-            return { type: 'POINT', x: args[0], y: args[1], z: 0 };
+            return { type: 'POINT', x: args[0], y: args[1], z: args[2] ?? 0 };
           case 'Midpoint':
             return {
               type: 'POINT',
@@ -103,7 +104,7 @@ export const evaluateGeoExpression = (
 
             parentIds.push(el1.id, el2.id);
 
-            const roots = solveIntersection(el1, el2);
+            const roots = solveIntersection(el1, el2, { commit });
             if (roots.length === 0) throw new Error('No intersection at that index.');
 
             const root =
@@ -123,10 +124,11 @@ export const evaluateGeoExpression = (
           case 'PointOn': {
             const x = args[1];
             const y = args[2];
+            const z = args[3] ?? 0;
             if (!Number.isFinite(x) || !Number.isFinite(y)) {
               throw new Error('PointOn requires coordinates.');
             }
-            return { type: 'POINT', x, y, z: 0 };
+            return { type: 'POINT', x, y, z };
           }
           case 'Circle': {
             const center = args[0];

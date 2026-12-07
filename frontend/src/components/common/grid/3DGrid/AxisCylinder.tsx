@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+
 import { useScenePalette } from '../scene-palette';
-import { AXIS_RADIUS, BOX_WORLD_SIZE, CLIP_PLANES } from './Grid3D.utils';
+import { AXIS_RADIUS, BOX_WORLD_SIZE, CLIP_PLANES } from './utils';
 
 const AXIS_ROTATIONS: [number, number, number][] = [
   [0, 0, Math.PI / 2], // X-axis

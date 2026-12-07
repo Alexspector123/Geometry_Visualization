@@ -47,25 +47,25 @@ export function updateAxis(
   offset: number,
   pos: (v: number, o: number) => [number, number, number],
 ) {
-  let idx = 0;
-  for (let v = start; v <= half + step * 0.01 && idx < MAX_LABELS; v += step) {
+  let index = 0;
+  for (let v = start; v <= half + step * 0.01 && index < MAX_LABELS; v += step) {
     if (Math.abs(v) < step * 0.01) continue;
-    const { groupRef, textRef } = pool[idx];
-    const g = groupRef.current;
-    if (g) {
-      g.visible = true;
+    const { groupRef, textRef } = pool[index];
+    const group = groupRef.current;
+    if (group) {
+      group.visible = true;
       const [px, py, pz] = pos(v, offset);
-      g.position.set(px, py, pz);
+      group.position.set(px, py, pz);
     }
-    const t = textRef.current;
-    if (t) {
-      t.fontSize = fontSize;
-      if (t.text !== undefined) t.text = String(roundNum(v));
+    const text = textRef.current;
+    if (text) {
+      text.fontSize = fontSize;
+      if (text.text !== undefined) text.text = String(roundNum(v));
     }
-    idx++;
+    index++;
   }
-  for (; idx < MAX_LABELS; idx++) {
-    const g = pool[idx].groupRef.current;
-    if (g) g.visible = false;
+  for (; index < MAX_LABELS; index++) {
+    const group = pool[index].groupRef.current;
+    if (group) group.visible = false;
   }
 }

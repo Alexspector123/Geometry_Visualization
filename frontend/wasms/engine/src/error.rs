@@ -6,6 +6,7 @@ pub enum ParseError {
     StackUnderflow,
     StackOverflow { max: usize },
     UnexpectedChar { char: char },
+    UnknownFunction { name: String },
 }
 
 impl fmt::Display for ParseError {
@@ -18,6 +19,9 @@ impl fmt::Display for ParseError {
             }
             ParseError::UnexpectedChar { char } => {
                 write!(f, "Invalid character: {char}")
+            }
+            ParseError::UnknownFunction { name } => {
+                write!(f, "Unknown function or name: {name}")
             }
         }
     }

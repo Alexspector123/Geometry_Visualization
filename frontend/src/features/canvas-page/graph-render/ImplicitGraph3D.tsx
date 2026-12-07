@@ -1,4 +1,5 @@
-import { CLIP_PLANES } from '@/components/common/grid/3DGrid/Grid3D.utils';
+import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
+import { picker3D } from '@/features/plotting-tool/hit/3DHandler/Picker3D';
 import { IMeshChunk } from '@/interface/Meshing';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
@@ -6,8 +7,7 @@ import * as THREE from 'three';
 import { isValidBuffer } from './util';
 
 // Max vertices uploaded to the GPU per frame (~6MB pos+normal)
-// Spreads a large job over several frames so no single frame stalls the GPU (TDR)
-// At least one chunk is uploaded per frame
+// One chunk is uploaded per frame
 const UPLOAD_BUDGET_VERTICES = 250_000;
 const MIN_VERTEX_CAPACITY = 1 << 12;
 
@@ -100,8 +100,9 @@ export const ImplicitGraph3D = (props: {
   color: string;
   visible: boolean;
   viewportRef: React.RefObject<any>;
+  ownerId: string;
 }) => {
-  const { stream, color, visible, viewportRef } = props;
+  const { stream, color, visible, viewportRef, ownerId } = props;
   const groupRef = useRef<THREE.Group>(null);
   const slotsRef = useRef<Slot[]>([]);
   const usedSlotsRef = useRef(0);
@@ -121,11 +122,15 @@ export const ImplicitGraph3D = (props: {
 
   useEffect(
     () => () => {
-      for (const slot of slotsRef.current) slot.mesh.geometry.dispose();
+      for (const slot of slotsRef.current) {
+        picker3D.unregisterMesh(slot.mesh);
+        slot.mesh.geometry.dispose();
+      }
+      picker3D.unregisterOwner(ownerId);
       slotsRef.current = [];
       material.dispose();
     },
-    [material],
+    [material, ownerId],
   );
 
   useFrame(() => {
@@ -154,6 +159,7 @@ export const ImplicitGraph3D = (props: {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         group.add(mesh);
+        picker3D.registerMesh(ownerId, mesh);
         slot = { mesh, vertexCapacity: MIN_VERTEX_CAPACITY, indexCapacity: MIN_VERTEX_CAPACITY };
         slots.push(slot);
       }

@@ -1,6 +1,4 @@
-import { ICircle } from './Circle';
-import { ILine } from './Line';
-import { IPoint } from './Point';
+import { ICircle, ILine, IPoint } from './elements';
 
 type type = 'POINT' | 'LINE' | 'GRAPH' | 'CIRCLE' | 'OTHER' | 'VARIABLE' | 'ARRAY';
 export type subType = 'RAY' | 'VECTOR' | 'PARALLEL' | 'PERPENDICULAR';
@@ -20,4 +18,5 @@ export interface IGeoElement {
   params: IPoint | ILine | ICircle | any;
   parents: string[];
   children: string[];
+  dimension?: Dimension;
 }

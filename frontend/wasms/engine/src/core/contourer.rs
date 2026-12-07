@@ -72,9 +72,7 @@ impl Contourer {
             self.leaves
                 .extend_from_slice(&[leaf.x as f32, leaf.y as f32, leaf.size as f32]);
 
-            if !self.truncated
-                && !extract_leaf_segments(&self.engine, leaf, max_segments, &mut self.segments)
-            {
+            if !extract_leaf_segments(&self.engine, leaf, max_segments, &mut self.segments) {
                 self.truncated = true;
                 break;
             }
@@ -152,6 +150,36 @@ mod tests {
 
         assert!(c.solve(4) <= 4);
         assert!(c.truncated);
+    }
+
+    /// Hitting the leaf budget bounds how much of the curve is found; it used to
+    /// skip extraction entirely, so a dense curve rendered as nothing at all
+    #[test]
+    fn leaf_budget_still_yields_a_partial_contour() {
+        let mut c = contourer("sin(x) - cos(y)");
+        c.set_grid(-14.0, -14.0, 28.0, 13).unwrap();
+        let count = c.solve(usize::MAX);
+
+        assert!(c.truncated, "expected the leaf budget to trip");
+        assert!(count > 0, "a truncated contour must still render");
+        assert_eq!(c.segments.len(), count * FLOATS_PER_SEGMENT);
+    }
+
+    #[test]
+    fn tan_is_evaluated_as_tan() {
+        let mut c = contourer("y - tan(x)");
+        c.set_grid(-1.0, -1.0, 2.0, 7).unwrap();
+        assert!(c.solve(usize::MAX) > 0);
+
+        // Every endpoint must satisfy y = tan(x) to within a cell
+        let tolerance = 2.0 / 128.0;
+        for point in c.segments.chunks_exact(2) {
+            let (x, y) = (point[0] as f64, point[1] as f64);
+            assert!(
+                (y - x.tan()).abs() < tolerance * 4.0,
+                "endpoint off tan: ({x}, {y})"
+            );
+        }
     }
 
     #[test]

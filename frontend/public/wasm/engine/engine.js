@@ -138,16 +138,29 @@ export class WasmEvaluator {
         return this;
     }
     /**
-     * Newton-refines `(x0, y0)` onto the curve `f(x, y) = 0`, never leaving the disk of
-     * `radius` around the input. One boundary crossing per call; the loop runs entirely
-     * inside Rust. Returns `[x0, y0]` unchanged on non-convergence.
      * @param {number} x0
      * @param {number} y0
+     * @param {number | null | undefined} z0
      * @param {number} radius
      * @returns {Float64Array}
      */
-    refine_near(x0, y0, radius) {
-        const ret = wasm.wasmevaluator_refine_near(this.__wbg_ptr, x0, y0, radius);
+    refine_near(x0, y0, z0, radius) {
+        const ret = wasm.wasmevaluator_refine_near(this.__wbg_ptr, x0, y0, !isLikeNone(z0), isLikeNone(z0) ? 0 : z0, radius);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
+     * @param {WasmEvaluator} other
+     * @param {number} x0
+     * @param {number} y0
+     * @param {number | null | undefined} z0
+     * @param {number} radius
+     * @returns {Float64Array}
+     */
+    refine_pair_near(other, x0, y0, z0, radius) {
+        _assertClass(other, WasmEvaluator);
+        const ret = wasm.wasmevaluator_refine_pair_near(this.__wbg_ptr, other.__wbg_ptr, x0, y0, !isLikeNone(z0), isLikeNone(z0) ? 0 : z0, radius);
         var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
         wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
         return v1;
@@ -322,6 +335,12 @@ const WasmMesherFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_wasmmesher_free(ptr, 1));
 
+function _assertClass(instance, klass) {
+    if (!(instance instanceof klass)) {
+        throw new Error(`expected instance of ${klass.name}`);
+    }
+}
+
 function getArrayF64FromWasm0(ptr, len) {
     ptr = ptr >>> 0;
     return getFloat64ArrayMemory0().subarray(ptr / 8, ptr / 8 + len);
@@ -353,6 +372,10 @@ function getUint8ArrayMemory0() {
         cachedUint8ArrayMemory0 = new Uint8Array(wasm.memory.buffer);
     }
     return cachedUint8ArrayMemory0;
+}
+
+function isLikeNone(x) {
+    return x === undefined || x === null;
 }
 
 function passStringToWasm0(arg, malloc, realloc) {

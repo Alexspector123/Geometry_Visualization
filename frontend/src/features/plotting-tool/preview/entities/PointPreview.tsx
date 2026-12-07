@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import * as THREE from 'three';
+import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
 import { GEOMETRY_STYLE, PREVIEW_STYLE } from '@/features/plotting/style/geometryStyle';
 import { previewState } from '../previewState';
 
@@ -44,6 +45,7 @@ export const PointPreview = () => {
         transparent
         opacity={PREVIEW_STYLE.pointOpacity}
         depthWrite={false}
+        clippingPlanes={CLIP_PLANES}
       />
     </mesh>
   );

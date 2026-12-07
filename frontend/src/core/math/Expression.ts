@@ -1,4 +1,7 @@
 import { GRAPH_COLORS } from '@/constants';
+import { isSymbolNode, MathNode } from 'mathjs';
+import { customMath } from './customMath';
+
 import { Dimension, IGeoElement } from '@/interface';
 
 export function createDefaultExpression(index: number, dimension: Dimension): IGeoElement {
@@ -16,18 +19,21 @@ export function createDefaultExpression(index: number, dimension: Dimension): IG
   };
 }
 
-export function buildExpression(raw: string, is3D: boolean): string {
-  const expr = raw.replace(/\s+/g, '');
+// Follow implicit format
+export function buildExpression(expression: string, isImplicit: boolean, is3D: boolean): string {
+  const expr = expression?.trim();
+  if (!expr || isImplicit) return expr ?? '';
 
-  if (expr.includes('=')) {
-    const [lhs, rhs] = expr.split('=');
-    return `(${lhs}) - (${rhs})`;
+  const dependent = is3D ? 'z' : 'y';
+  let parsedExpression = null;
+
+  try {
+    const node = customMath.parse(expression);
+    parsedExpression =
+      node.filter((n: MathNode) => isSymbolNode(n) && n.name === dependent).length > 0;
+  } catch {
+    parsedExpression = expression.includes(dependent);
   }
-  if (is3D) {
-    return `(z) - (${expr})`;
-  }
-  if (!is3D && !expr.includes('y') && expr.includes('x')) {
-    return `(y) - (${expr})`;
-  }
-  return expr;
+
+  return parsedExpression ? expr : `(${dependent}) - (${expr})`;
 }

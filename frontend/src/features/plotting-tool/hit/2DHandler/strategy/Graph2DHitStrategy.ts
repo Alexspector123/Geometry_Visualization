@@ -1,17 +1,18 @@
 
 import { FLOATS_PER_SEGMENT } from '@/constants';
 import { mainThreadEvaluators } from '@/core/solvers/mainThreadEngine';
+import { closestPointOnSegment } from '@/features/plotting-tool/hit/2DHandler/strategy/util';
 import { ISegmentBuffer, segmentCount } from '@/interface/GraphGeometry';
 import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
-import { closestPointOnSegment } from '@/util/math';
 
 interface INearest extends IProjection {
   distanceSq: number;
 }
 
-export class GraphHitStrategy implements IHitStrategy {
+export class Graph2DHitStrategy implements IHitStrategy {
   priority = 5;
   readonly supportedTypes = ['GRAPH'];
+  readonly dimension = '2D' as const;
 
   private segmentsById = new Map<string, ISegmentBuffer>();
 
@@ -59,11 +60,17 @@ export class GraphHitStrategy implements IHitStrategy {
     return this.nearestOnPolyline(segments, x, y, Infinity);
   }
 
-  refine(ownerId: string, x: number, y: number, radius: number): IProjection | null {
+  refine(
+    ownerId: string,
+    x: number,
+    y: number,
+    _z: number | null,
+    radius: number,
+  ): IProjection | null {
     const evaluator = mainThreadEvaluators.peek(ownerId);
     if (!evaluator) return null;
 
-    const [rx, ry] = evaluator.refine_near(x, y, radius);
+    const [rx, ry] = evaluator.refine_near(x, y, undefined, radius);
     return { x: rx, y: ry };
   }
 

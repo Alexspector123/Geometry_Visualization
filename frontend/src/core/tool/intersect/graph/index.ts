@@ -1,2 +1,2 @@
-export * from './graphAccess';
 export * from './IntersectGraphGraph';
+export * from './util';

@@ -1,13 +1,14 @@
+import { closestPointOnSegment } from '@/features/plotting-tool/hit/2DHandler/strategy/util';
 import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
-import { closestPointOnSegment } from '@/util/math';
 
 interface IFoot extends IProjection {
   distance: number;
 }
 
-export class LineHitStrategy implements IHitStrategy {
+export class Line2DHitStrategy implements IHitStrategy {
   priority = 10;
   readonly supportedTypes = ['LINE', 'SEGMENT', 'RAY', 'VECTOR'];
+  readonly dimension = '2D' as const;
   private lines = new Map<string, any>();
 
   updateIndex(id: string, data: any) {

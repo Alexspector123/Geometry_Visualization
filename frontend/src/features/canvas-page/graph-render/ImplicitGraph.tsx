@@ -1,4 +1,5 @@
 'use client';
+import { buildExpression } from '@/core/math/Expression';
 import {
   releaseMainThreadEvaluator,
   syncMainThreadEvaluator,
@@ -28,14 +29,15 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
 
   const lastUpdateRef = useRef(0);
   const lastKeyRef = useRef('');
-
-  // Relations (`x^2 + y^2 = 1`) only compile in their zero form
-  const expression = element.expression || element.definition;
+  const expression = useMemo(
+    () => buildExpression(element.expression || element.definition, !!element.isImplicit, is3D),
+    [element.expression, element.definition, element.isImplicit, is3D],
+  );
 
   useEffect(() => () => removeGraphGeometry(element.id), [element.id, removeGraphGeometry]);
 
   useEffect(() => {
-    if (is3D || !expression || expression.trim() === '') return;
+    if (!expression || expression.trim() === '') return;
     syncMainThreadEvaluator(element.id, expression);
     return () => releaseMainThreadEvaluator(element.id);
   }, [element.id, is3D, expression]);
@@ -98,6 +100,7 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
         color={element.color}
         visible={element.isVisible}
         viewportRef={viewportRef}
+        ownerId={element.id}
       />
     );
   }
