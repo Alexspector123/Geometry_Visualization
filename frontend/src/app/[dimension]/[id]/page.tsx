@@ -1,7 +1,11 @@
 'use client';
 
-import { IViewportData } from '@/components/common';
-import { WorkspaceErrorState } from '@/components/common/WorkspaceErrorState';
+import {
+  IViewportData,
+  StatusScreen,
+  statusActionPrimary,
+  statusActionSecondary,
+} from '@/components/common';
 import { Button } from '@/components/ui';
 import { WorkspaceShell } from '@/features/workspace/WorkspaceShell';
 import { loadSavedCanvas, useWorkspacePersistence } from '@/hooks/useWorkspacePersistence';
@@ -9,8 +13,9 @@ import { ApiError, CanvasDto, canvasApi } from '@/lib/api';
 import { useCanvasStore } from '@/stores';
 import { notify } from '@/util';
 import { useAuth } from '@clerk/nextjs';
-import { Link as LinkIcon } from 'lucide-react';
-import { useParams, useSearchParams } from 'next/navigation';
+import { ArrowRight, Link as LinkIcon } from 'lucide-react';
+import Link from 'next/link';
+import { notFound, useParams, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'invalid-dimension' | 'forbidden';
@@ -114,27 +119,26 @@ export default function SavedWorkspacePage() {
     dimension === '3d' ? '3d' : '2d',
   );
 
-  if (loadState === 'invalid-dimension') {
-    return (
-      <WorkspaceErrorState
-        title="That workspace doesn't exist"
-        message="The link you followed doesn't point to a valid 2D or 3D workspace."
-      />
-    );
-  }
+  if (loadState === 'invalid-dimension' || loadState === 'not-found') notFound();
+
   if (loadState === 'forbidden') {
     return (
-      <WorkspaceErrorState
-        title="You can't edit this one"
-        message='This workspace is view-only for you. Ask the owner to share edit access, or open your own workspace.'
-      />
-    );
-  }
-  if (loadState === 'not-found') {
-    return (
-      <WorkspaceErrorState
-        title="We couldn't find that workspace"
-        message='It may have been deleted, made private, or the link is incorrect.'
+      <StatusScreen
+        code='403'
+        eyebrow='No access'
+        title='You cannot edit this sheet'
+        message='This sheet is view-only for you. Ask the owner to share edit access, or open your own sheet.'
+        actions={
+          <>
+            <Link href='/2d' className={statusActionPrimary}>
+              Open a sheet
+              <ArrowRight className='size-4 transition-transform group-hover:translate-x-0.5' />
+            </Link>
+            <Link href='/library' className={statusActionSecondary}>
+              Your library
+            </Link>
+          </>
+        }
       />
     );
   }
