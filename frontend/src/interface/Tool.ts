@@ -54,6 +54,10 @@ export abstract class BaseTool {
 
   onDeactivate(): void {}
 
+  hint(): string | null {
+    return null;
+  }
+
   getPreview(ctx: InteractionContext): PreviewElement | null {
     return null;
   }

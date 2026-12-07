@@ -10,6 +10,10 @@ export class IntersectTool extends BaseTool {
   label = 'Intersect';
   private selected: IHitResult[] = [];
 
+  hint() {
+    return this.selected.length === 0 ? 'Click the first object' : 'Click the second object';
+  }
+
   onPointerDown(ctx: InteractionContext) {
     const { hitAll, actions, data } = ctx;
 

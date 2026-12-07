@@ -14,6 +14,12 @@ export abstract class AnchoredLineTool extends BaseTool {
   private selectedPoint: { id: string; label: string } | null = null;
   private selectedLine: { id: string; label: string } | null = null;
 
+  hint() {
+    if (this.selectedLine) return 'Click the point the new line goes through';
+    if (this.selectedPoint) return 'Click the line to build from';
+    return 'Click a line, then a point';
+  }
+
   onPointerDown(ctx: InteractionContext) {
     const { actions, hit } = ctx;
 

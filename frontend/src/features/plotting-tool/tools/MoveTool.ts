@@ -7,6 +7,10 @@ export class MoveTool extends BaseTool {
   private draggingId: string | null = null;
   private lastMousePos: { x: number; y: number; z: number } | null = null;
 
+  hint() {
+    return 'Drag an object to move it';
+  }
+
   onPointerDown(ctx: InteractionContext) {
     const { point, hit, event } = ctx;
     if (!hit) return;

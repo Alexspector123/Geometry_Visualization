@@ -1,10 +1,13 @@
-
 import { BaseTool, InteractionContext } from '@/interface/Tool';
 import { setCursor } from '@/util';
 
 export class DeleteTool extends BaseTool {
   id = 'delete';
   label = 'Delete';
+
+  hint() {
+    return 'Click an object to delete it';
+  }
 
   onPointerDown(ctx: InteractionContext) {
     const { hit, actions } = ctx;

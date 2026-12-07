@@ -1,4 +1,3 @@
-
 import { FLOATS_PER_SEGMENT } from '@/constants';
 import { mainThreadEvaluators } from '@/core/solvers/mainThreadEngine';
 import { ISegmentBuffer, segmentCount } from '@/interface/GraphGeometry';

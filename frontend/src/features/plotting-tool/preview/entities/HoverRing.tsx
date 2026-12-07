@@ -1,7 +1,7 @@
+import { GEOMETRY_STYLE } from '@/features/plotting/style/geometryStyle';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { GEOMETRY_STYLE } from '@/features/plotting/style/geometryStyle';
 import { previewState } from '../previewState';
 
 const SEGMENTS = 32;
@@ -42,7 +42,12 @@ export const HoverRing = () => {
 
   return (
     <lineLoop ref={lineRef} geometry={geometry} visible={false}>
-      <lineBasicMaterial color={GEOMETRY_STYLE.selectedColor} transparent opacity={0.7} depthWrite={false} />
+      <lineBasicMaterial
+        color={GEOMETRY_STYLE.selectedColor}
+        transparent
+        opacity={0.7}
+        depthWrite={false}
+      />
     </lineLoop>
   );
 };

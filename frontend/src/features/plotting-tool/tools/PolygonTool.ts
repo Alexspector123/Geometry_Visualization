@@ -9,6 +9,12 @@ export class PolygonTool extends BaseTool {
   private points: { id: string; label: string }[] = [];
   private segments: { id: string; label: string }[] = [];
 
+  hint() {
+    if (this.points.length === 0) return 'Click the first corner';
+    if (this.points.length < 3) return 'Click the next corner';
+    return 'Click the next corner, or the first corner to close the shape';
+  }
+
   onPointerDown(ctx: InteractionContext) {
     const { actions, hit } = ctx;
 
