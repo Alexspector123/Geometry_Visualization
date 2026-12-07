@@ -1,6 +1,12 @@
 'use client';
 
 import { MonoChip, Section, SectionHeader } from '@/components/landing';
+import {
+  appearOnceViewport,
+  fadeInRight,
+  fadeUp,
+  staggerContainer,
+} from '@/components/landing/motion-variants';
 import { cn } from '@/lib/utils';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Compass, Keyboard, type LucideIcon } from 'lucide-react';
@@ -75,15 +81,22 @@ export function InputModalitiesSection() {
 
       <div className='grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-8'>
         {/* Selector */}
-        <div className='flex flex-col gap-4'>
+        <motion.div
+          className='flex flex-col gap-4'
+          initial='hidden'
+          whileInView='visible'
+          viewport={appearOnceViewport}
+          variants={staggerContainer(0.12)}
+        >
           {modalities.map((m) => {
             const isActive = m.id === active;
             return (
-              <button
+              <motion.button
                 key={m.id}
                 type='button'
                 onClick={() => setActive(m.id)}
                 aria-pressed={isActive}
+                variants={fadeUp}
                 className={cn(
                   'relative cursor-pointer rounded border p-5 text-left transition-colors',
                   isActive
@@ -140,13 +153,19 @@ export function InputModalitiesSection() {
                     </div>
                   </div>
                 </div>
-              </button>
+              </motion.button>
             );
           })}
-        </div>
+        </motion.div>
 
         {/* Trace panel */}
-        <div className='border-border bg-background flex flex-col overflow-hidden rounded border'>
+        <motion.div
+          className='border-border bg-background flex flex-col overflow-hidden rounded border'
+          initial='hidden'
+          whileInView='visible'
+          viewport={appearOnceViewport}
+          variants={fadeInRight}
+        >
           <div className='border-border flex items-center justify-between border-b px-4 py-2.5'>
             <span className='text-muted-foreground font-mono text-[11px] tracking-wide'>
               {current.id === 'symbolic' ? 'parse → prune → mesh' : 'construct → constrain → infer'}
@@ -178,21 +197,31 @@ export function InputModalitiesSection() {
               ))}
             </motion.ol>
           </AnimatePresence>
-        </div>
+        </motion.div>
       </div>
 
-      <div className='mt-6 max-w-full sm:max-w-1/2'>
+      <motion.div
+        className='mt-6 max-w-full sm:max-w-1/2'
+        initial='hidden'
+        whileInView='visible'
+        viewport={appearOnceViewport}
+        variants={staggerContainer(0.08)}
+      >
         <dl className='border-border bg-border hidden w-full grid-cols-2 gap-px overflow-hidden rounded border lg:grid lg:grid-cols-3'>
           {metrics.map((m) => (
-            <div key={m.label} className='bg-background/90 flex flex-col gap-1 px-3 py-3'>
+            <motion.div
+              key={m.label}
+              variants={fadeUp}
+              className='bg-background/90 flex flex-col gap-1 px-3 py-3'
+            >
               <dt className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.16em] uppercase'>
                 {m.label}
               </dt>
               <dd className='text-foreground/90 font-mono text-[11px] leading-snug'>{m.value}</dd>
-            </div>
+            </motion.div>
           ))}
         </dl>
-      </div>
+      </motion.div>
     </Section>
   );
 }

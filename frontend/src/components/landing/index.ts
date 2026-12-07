@@ -9,6 +9,7 @@ export * from './galleryDemo';
 export * from './galleryDemo2D';
 export * from './galleryDemo3D';
 export * from './monoChip';
+export * from './motion-variants';
 export { default as PipelineDemo } from './pipeline-demo';
 export * from './section';
 export * from './sectionHeader';

@@ -1,4 +1,6 @@
 import { MonoChip, Section, SectionHeader } from '@/components/landing';
+import { appearOnceViewport, fadeUp, staggerContainer } from '@/components/landing/motion-variants';
+import { motion } from 'framer-motion';
 import { Box, Brain, LineChart, Shapes, Share2, Zap, type LucideIcon } from 'lucide-react';
 
 export interface ICapability {
@@ -70,10 +72,17 @@ export function FeaturesSection() {
         description='Everything below runs client-side. No server round trip sits between an edit and the rendered object.'
       />
 
-      <ul className='grid gap-4 overflow-hidden rounded sm:grid-cols-2 lg:grid-cols-3'>
+      <motion.ul
+        className='grid gap-4 overflow-hidden rounded sm:grid-cols-2 lg:grid-cols-3'
+        initial='hidden'
+        whileInView='visible'
+        viewport={appearOnceViewport}
+        variants={staggerContainer(0.08)}
+      >
         {capabilities.map((c) => (
-          <li
+          <motion.li
             key={c.title}
+            variants={fadeUp}
             style={
               {
                 '--hover-color': c.color,
@@ -94,9 +103,9 @@ export function FeaturesSection() {
             </div>
             <h3 className='text-foreground text-sm font-semibold tracking-tight'>{c.title}</h3>
             <p className='text-muted-foreground text-xs leading-relaxed'>{c.description}</p>
-          </li>
+          </motion.li>
         ))}
-      </ul>
+      </motion.ul>
     </Section>
   );
 }

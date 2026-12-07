@@ -20,7 +20,7 @@ export function SectionHeader({
   return (
     <header
       className={cn(
-        'mb-12 flex flex-col gap-4 lg:mb-16',
+        'mb-6 flex flex-col gap-4 lg:mb-8',
         align === 'center' ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl',
         className,
       )}

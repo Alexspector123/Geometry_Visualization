@@ -1,6 +1,12 @@
 'use client';
 
 import { Formula, MonoChip, Section, SectionHeader } from '@/components/landing';
+import {
+  appearOnceViewport,
+  fadeInRight,
+  fadeUp,
+  staggerContainer,
+} from '@/components/landing/motion-variants';
 import PipelineDemo from '@/components/landing/pipeline-demo';
 import { cn } from '@/lib/utils';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -84,11 +90,17 @@ export function HowItWorksSection() {
         onMouseLeave={() => setPaused(false)}
       >
         {/* Stage list */}
-        <ol className='flex flex-col gap-3'>
+        <motion.ol
+          className='flex flex-col gap-3'
+          initial='hidden'
+          whileInView='visible'
+          viewport={appearOnceViewport}
+          variants={staggerContainer(0.1)}
+        >
           {steps.map((step, index) => {
             const isActive = index === active;
             return (
-              <li key={step.id}>
+              <motion.li key={step.id} variants={fadeUp}>
                 <button
                   type='button'
                   onClick={() => setActive(index)}
@@ -161,13 +173,19 @@ export function HowItWorksSection() {
                     </AnimatePresence>
                   </div>
                 </button>
-              </li>
+              </motion.li>
             );
           })}
-        </ol>
+        </motion.ol>
 
         {/* Demo viewport */}
-        <div className='flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start'>
+        <motion.div
+          className='flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start'
+          initial='hidden'
+          whileInView='visible'
+          viewport={appearOnceViewport}
+          variants={fadeInRight}
+        >
           <div className='border-border bg-background overflow-hidden rounded border'>
             <div className='border-border flex items-center justify-between border-b px-4 py-2.5'>
               <span className='text-muted-foreground font-mono text-[11px] tracking-wide'>
@@ -212,7 +230,7 @@ export function HowItWorksSection() {
               {paused ? 'paused' : 'auto'}
             </span>
           </div>
-        </div>
+        </motion.div>
       </div>
     </Section>
   );

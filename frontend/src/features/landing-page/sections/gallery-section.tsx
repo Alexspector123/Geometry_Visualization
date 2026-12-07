@@ -7,6 +7,9 @@ import {
   Section,
   SectionHeader,
   VerticalGlide,
+  appearOnceViewport,
+  fadeInLeft,
+  fadeInRight,
 } from '@/components/landing';
 import type { Dimension } from '@/interface';
 import { cn } from '@/lib/utils';
@@ -171,6 +174,7 @@ export function PresetGallery() {
     setActiveIndex(index);
     setExpanded(true);
   };
+
   const collapse = () => setExpanded(false);
 
   useEffect(() => {
@@ -202,7 +206,7 @@ export function PresetGallery() {
         title='Load a classical surface and start from a known object'
         description='Each entry carries its definition in the engine’s own syntax. Open it in the workspace, or copy the expression into your own sheet.'
       />
-
+      {/* Dimension tabs */}
       <nav
         aria-label='Equation dimension'
         className='border-border mb-6 flex items-center gap-1 self-start rounded border p-1 sm:w-fit'
@@ -231,7 +235,14 @@ export function PresetGallery() {
 
       <div className='grid gap-6 lg:grid-cols-2 lg:gap-8'>
         {/* Demo viewport */}
-        <div ref={demoRef} className='flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start'>
+        <motion.div
+          ref={demoRef}
+          className='flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start'
+          initial='hidden'
+          whileInView='visible'
+          viewport={appearOnceViewport}
+          variants={fadeInLeft}
+        >
           <div className='border-border bg-background overflow-hidden rounded border'>
             <div className='border-border flex items-center justify-between border-b px-4 py-2.5'>
               <span className='text-muted-foreground font-mono text-[11px] tracking-wide'>
@@ -242,28 +253,17 @@ export function PresetGallery() {
               <GalleryDemo expression={current.expression} dimension={dimension} />
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Gallery list */}
-        <div
+        <motion.div
           className='relative flex flex-col'
           style={{ height: demoHeight ?? DEFAULT_LIST_HEIGHT }}
+          initial='hidden'
+          whileInView='visible'
+          viewport={appearOnceViewport}
+          variants={fadeInRight}
         >
-          <VerticalGlide
-            items={presets.map((preset, index) => (
-              <GalleryBar
-                key={preset.name}
-                preset={preset}
-                active={index === activeIndex}
-                onExpand={() => expand(index)}
-              />
-            ))}
-            itemHeight={BAR_HEIGHT}
-            gap={BAR_GAP}
-            activeIndex={activeIndex}
-            className='h-full'
-          />
-
           <AnimatePresence>
             {expanded && (
               <motion.div
@@ -284,7 +284,22 @@ export function PresetGallery() {
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
+
+          <VerticalGlide
+            items={presets.map((preset, index) => (
+              <GalleryBar
+                key={preset.name}
+                preset={preset}
+                active={index === activeIndex}
+                onExpand={() => expand(index)}
+              />
+            ))}
+            itemHeight={BAR_HEIGHT}
+            gap={BAR_GAP}
+            activeIndex={activeIndex}
+            className='h-full'
+          />
+        </motion.div>
       </div>
     </Section>
   );
