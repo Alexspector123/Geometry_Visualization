@@ -7,6 +7,7 @@ import { getNextAvailableLabel } from '@/util/labelGenerator';
 import { formatDefinition, isValidLabel, renameLabel } from '@/util/labelHandler';
 import * as THREE from 'three';
 import { create } from 'zustand';
+import { useCanvasStore } from './canvasStore';
 
 interface IGeoState {
   elements: Map<string, IGeoElement>;
@@ -106,7 +107,6 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
         expression: result.expression,
         type: result.definition ? result.type : el.type,
         subType: result.subType ?? el.subType,
-        // A mid-typing parse error must not blank a working element
         params: result.params ?? (result.error ? (oldElement?.params ?? el.params) : null),
         parents: result.parentIds,
         children: oldElement?.children ?? el.children ?? [],

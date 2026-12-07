@@ -1,6 +1,11 @@
+'use client';
+
 import { IViewportData } from '@/components/common';
-import { Button } from '@/components/ui/button';
 import { Home, Minus, Plus, Settings } from 'lucide-react';
+
+const ZOOM_IN_FACTOR = 1.4;
+const ZOOM_OUT_FACTOR = 0.5;
+const DEFAULT_ZOOM = 40;
 
 export function CanvasControl({
   setSettingsOpen,
@@ -9,64 +14,60 @@ export function CanvasControl({
   setSettingsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   viewport: React.RefObject<IViewportData>;
 }) {
-  const handleZoomIn = () => {
-    const currentZoom = viewport.current.zoom || 40;
+  const zoomBy = (factor: number) => {
     viewport.current.command = {
       type: 'ZOOM',
-      value: currentZoom * 1.4,
+      value: (viewport.current.zoom || DEFAULT_ZOOM) * factor,
     };
   };
-  const handleZoomOut = () => {
-    const currentZoom = viewport.current.zoom || 40;
-    viewport.current.command = {
-      type: 'ZOOM',
-      value: currentZoom * 0.5,
-    };
-  };
+
   const handleHome = () => {
-    viewport.current.command = {
-      type: 'HOME',
-      value: 40,
-    };
+    viewport.current.command = { type: 'HOME', value: DEFAULT_ZOOM };
   };
+
   return (
-    <div className='absolute top-2 right-4 flex flex-col gap-2'>
-      <Button
-        variant='secondary'
-        size='icon'
-        className='bg-background/90 cursor-pointer shadow-md'
-        onClick={() => setSettingsOpen((v) => !v)}
-      >
-        <Settings className='h-5 w-5' />
-      </Button>
+    <>
+      <div className='absolute top-3 right-3 z-20 flex flex-col items-end gap-2'>
+        <button
+          type='button'
+          onClick={() => setSettingsOpen((v) => !v)}
+          aria-label='Toggle viewport settings'
+          className='border-border bg-background/85 text-muted-foreground hover:text-foreground hover:border-foreground/25 flex size-8 cursor-pointer items-center justify-center rounded border backdrop-blur-md transition-colors'
+        >
+          <Settings className='size-4' />
+        </button>
 
-      <div className='bg-background/90 flex flex-col overflow-hidden rounded-md border shadow-md'>
-        <Button
-          onClick={handleZoomIn}
-          variant='ghost'
-          size='icon'
-          className='cursor-pointer rounded-none border-b'
+        <div
+          role='group'
+          aria-label='Zoom'
+          className='border-border bg-background/85 divide-border flex flex-col divide-y overflow-hidden rounded border backdrop-blur-md'
         >
-          <Plus className='h-4 w-4' />
-        </Button>
-        <Button
-          onClick={handleZoomOut}
-          variant='ghost'
-          size='icon'
-          className='cursor-pointer rounded-none border-b'
-        >
-          <Minus className='h-4 w-4' />
-        </Button>
+          <button
+            type='button'
+            onClick={() => zoomBy(ZOOM_IN_FACTOR)}
+            aria-label='Zoom in'
+            className='text-muted-foreground hover:text-foreground hover:bg-muted/50 flex size-8 cursor-pointer items-center justify-center transition-colors'
+          >
+            <Plus className='size-4' />
+          </button>
+          <button
+            type='button'
+            onClick={() => zoomBy(ZOOM_OUT_FACTOR)}
+            aria-label='Zoom out'
+            className='text-muted-foreground hover:text-foreground hover:bg-muted/50 flex size-8 cursor-pointer items-center justify-center transition-colors'
+          >
+            <Minus className='size-4' />
+          </button>
+          <button
+            type='button'
+            onClick={handleHome}
+            aria-label='Reset view'
+            className='text-muted-foreground hover:text-foreground hover:bg-muted/50 flex size-8 cursor-pointer items-center justify-center transition-colors'
+          >
+            <Home className='size-4' />
+          </button>
+        </div>
       </div>
-
-      <Button
-        onClick={handleHome}
-        variant='ghost'
-        size='icon'
-        className='bg-background/90 cursor-pointer shadow-md'
-      >
-        <Home className='h-4 w-4' />
-      </Button>
-    </div>
+    </>
   );
 }

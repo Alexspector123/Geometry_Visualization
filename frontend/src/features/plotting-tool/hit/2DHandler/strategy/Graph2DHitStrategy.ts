@@ -1,3 +1,4 @@
+
 import { FLOATS_PER_SEGMENT } from '@/constants';
 import { mainThreadEvaluators } from '@/core/solvers/mainThreadEngine';
 import { closestPointOnSegment } from '@/features/plotting-tool/hit/2DHandler/strategy/util';

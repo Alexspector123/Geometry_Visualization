@@ -1,10 +1,12 @@
 import { GRAPH_COLORS } from '@/constants';
-import { IGeoElement } from '@/interface';
 import { isSymbolNode, MathNode } from 'mathjs';
 import { customMath } from './customMath';
 
-export function createDefaultExpression(index: number): IGeoElement {
+import { Dimension, IGeoElement } from '@/interface';
+
+export function createDefaultExpression(index: number, dimension: Dimension): IGeoElement {
   return {
+    dimension,
     id: crypto.randomUUID(),
     label: '',
     definition: '',

@@ -1,6 +1,9 @@
 import { Grid } from '@react-three/drei';
 import { useMemo } from 'react';
+
 import { BOX_WORLD_SIZE, CLIP_PLANES } from './utils';
+
+import { useScenePalette } from '../scene-palette';
 
 interface IGridPlanesProps {
   primary: number;
@@ -10,6 +13,7 @@ interface IGridPlanesProps {
 
 export function GridPlanes(props: IGridPlanesProps) {
   const { primary, secondary, s } = props;
+  const palette = useScenePalette();
   const gridMaterialProps = useMemo(
     () => ({
       clippingPlanes: CLIP_PLANES,
@@ -29,9 +33,9 @@ export function GridPlanes(props: IGridPlanesProps) {
         sectionSize={primary * s}
         cellSize={secondary * s}
         sectionThickness={1}
-        sectionColor='#94a3b8'
+        sectionColor={palette.gridSection}
         cellThickness={0.8}
-        cellColor='#e5e7eb'
+        cellColor={palette.gridCell}
         infiniteGrid={false}
         {...gridMaterialProps}
       />

@@ -6,6 +6,7 @@ export type Dimension = '2D' | '3D';
 
 export interface IGeoElement {
   id: string;
+  dimension?: Dimension;
   label: string;
   definition: string;
   isImplicit?: boolean;

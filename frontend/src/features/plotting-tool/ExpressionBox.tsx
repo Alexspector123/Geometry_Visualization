@@ -3,25 +3,37 @@
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
 import { Button, ScrollArea } from '@/components/ui';
 import { createDefaultExpression } from '@/core/math/Expression';
-import { IGeoElement } from '@/interface';
+import { Dimension, IGeoElement } from '@/interface';
+import { useCanvasStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
 import { debounce } from 'lodash';
 import { Plus } from 'lucide-react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 interface IExpressionPanel {
   expressions: IGeoElement[];
   onChange: (expressions: IGeoElement[]) => void;
+  readOnly?: boolean;
 }
 
 export const ExpressionBox = (props: IExpressionPanel) => {
-  const { expressions, onChange } = props;
+  const { expressions, onChange, readOnly } = props;
   const { addElement, removeElement, elements, updateElement } = useGeoStore();
+  const [showSyntax, setShowSyntax] = useState(false);
+  const is3D = useCanvasStore((state) => state.is3D);
+  const mode: Dimension = is3D ? '3D' : '2D';
+
+  const visibleExpressions = useMemo(
+    () => expressions.filter((e) => (e.dimension ?? mode) === mode),
+    [expressions, mode],
+  );
+  const hiddenCount = expressions.length - visibleExpressions.length;
 
   const addExpression = useCallback(() => {
-    const newExpression = createDefaultExpression(expressions.length);
+    const newExpression = createDefaultExpression(expressions.length, mode);
     onChange([...expressions, newExpression]);
-  }, [expressions, onChange]);
+  }, [expressions, mode, onChange]);
+
   const debouncedSyncToStore = useMemo(
     () =>
       debounce(
@@ -52,7 +64,6 @@ export const ExpressionBox = (props: IExpressionPanel) => {
       const newExpressions = expressions.map((e) => (e.id === id ? updatedExpr : e));
       onChange(newExpressions);
 
-      if (!currentExpr) return;
       if (updates.definition !== undefined) {
         debouncedSyncToStore(id, updatedExpr, addElement, (id: string, normalizedText: string) => {
           onChange(
@@ -66,8 +77,9 @@ export const ExpressionBox = (props: IExpressionPanel) => {
         });
       }
     },
-    [expressions, elements, addElement, updateElement],
+    [expressions, elements, addElement, updateElement, onChange, debouncedSyncToStore],
   );
+
   const removeExpression = useCallback(
     (id: string) => {
       onChange(expressions.filter((e) => e.id !== id));
@@ -77,31 +89,41 @@ export const ExpressionBox = (props: IExpressionPanel) => {
   );
 
   return (
-    <div>
-      <ScrollArea className='flex-1'>
-        <div className='flex flex-col gap-2'>
-          {expressions.map((expression, index) => (
-            <ExpressionInput
-              key={expression.id}
-              expression={expression}
-              index={index}
-              updateExpression={updateExpression}
-              removeExpression={removeExpression}
-            />
+    <div className='flex h-full flex-col'>
+      <ScrollArea className='min-h-0 flex-1'>
+        <ul className='flex flex-col gap-1 p-2'>
+          {visibleExpressions.map((expression, index) => (
+            <li key={expression.id}>
+              <ExpressionInput
+                expression={expression}
+                index={index}
+                updateExpression={updateExpression}
+                removeExpression={removeExpression}
+                readOnly={readOnly}
+              />
+            </li>
           ))}
-        </div>
+        </ul>
       </ScrollArea>
-      <div className='border-sidebar-border border-t p-2'>
-        <Button
-          variant='ghost'
-          size='sm'
-          onClick={addExpression}
-          className='text-muted-foreground w-full justify-start gap-2'
-        >
-          <Plus className='size-4' />
-          Add Expression
-        </Button>
-      </div>
+
+      <footer className='border-border divide-border shrink-0 divide-y border-t'>
+        {!readOnly && (
+          <div className='p-2'>
+            <Button
+              onClick={addExpression}
+              className='border-border text-muted-foreground flex w-full cursor-pointer items-center justify-center gap-2 rounded border border-dashed py-2 font-mono text-xs transition-colors hover:border-indigo-500/50 hover:bg-indigo-500/10 hover:text-indigo-700 dark:hover:text-indigo-300'
+            >
+              <Plus className='size-3.5' />
+              Add {mode} expression
+            </Button>
+            {hiddenCount > 0 && (
+              <p className='text-muted-foreground/70 mt-2 px-1 font-mono text-[10px]'>
+                {hiddenCount} hidden in {is3D ? '2D' : '3D'}
+              </p>
+            )}
+          </div>
+        )}
+      </footer>
     </div>
   );
 };
