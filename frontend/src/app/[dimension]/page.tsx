@@ -38,6 +38,7 @@ export default function NewWorkspacePage() {
     height: 20,
     zoom: 40,
     initialSize: 20,
+    step: 1,
   });
 
   useEffect(() => {

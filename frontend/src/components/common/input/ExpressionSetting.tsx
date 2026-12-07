@@ -11,6 +11,7 @@ interface IExpressionSettingProps {
 
 export const ExpressionSetting = (props: IExpressionSettingProps) => {
   const { expression, updateExpression } = props;
+  const toggleId = `visibility-${expression.id}`;
 
   const changeColor = useCallback(
     (newColor: string) => {
@@ -18,19 +19,32 @@ export const ExpressionSetting = (props: IExpressionSettingProps) => {
     },
     [expression.id, updateExpression],
   );
-  if (!open) return null;
 
   return (
-    <div className='z-10 w-56 rounded-xl'>
-      <div className='border-border flex flex-col gap-3 border-b p-3'>
-        <div className='flex items-center justify-between'>
-          <Label htmlFor='grid-toggle' className='text-foreground text-xs'>
-            Show Graph
+    <div className='divide-border divide-y'>
+      <header className='flex items-center justify-between px-3 py-2.5'>
+        <span className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.16em] uppercase'>
+          Object
+        </span>
+        <span className='text-muted-foreground font-mono text-[11px]'>{expression.label}</span>
+      </header>
+
+      <section className='p-3'>
+        <div className='flex items-center justify-between gap-3'>
+          <Label htmlFor={toggleId} className='text-foreground font-mono text-xs'>
+            Show graph
           </Label>
-          <Switch id='grid-toggle' />
+          <Switch
+            id={toggleId}
+            checked={expression.isVisible}
+            onCheckedChange={(isVisible) => updateExpression(expression.id, { isVisible })}
+          />
         </div>
-      </div>
-      <ColorPicker color={expression.color} onChange={changeColor} />
+      </section>
+
+      <section>
+        <ColorPicker color={expression.color} onChange={changeColor} />
+      </section>
     </div>
   );
 };

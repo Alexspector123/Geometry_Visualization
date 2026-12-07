@@ -3,10 +3,12 @@ import { ILine } from './Line';
 import { IPoint } from './Point';
 
 type type = 'POINT' | 'LINE' | 'GRAPH' | 'CIRCLE' | 'OTHER' | 'VARIABLE' | 'ARRAY';
-export type subType = 'RAY' | 'VECTOR' | 'PARALLEL';
+export type subType = 'RAY' | 'VECTOR' | 'PARALLEL' | 'PERPENDICULAR';
+export type Dimension = '2D' | '3D';
 
 export interface IGeoElement {
   id: string;
+  dimension?: Dimension;
   label: string;
   definition: string;
   isImplicit?: boolean;

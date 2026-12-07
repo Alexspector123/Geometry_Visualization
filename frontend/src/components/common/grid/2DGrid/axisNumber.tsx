@@ -12,7 +12,12 @@ type GridConfig = {
 
 type Edges = { left: number; right: number; bottom: number; top: number };
 
-export const getAxisNumbers = (gridConfig: GridConfig, zoom: number, edges: Edges) => {
+export const getAxisNumbers = (
+  gridConfig: GridConfig,
+  zoom: number,
+  edges: Edges,
+  labelColor: string,
+) => {
   const items = [];
   const { minX, maxX, minY, maxY, primaryStep } = gridConfig;
 
@@ -38,7 +43,7 @@ export const getAxisNumbers = (gridConfig: GridConfig, zoom: number, edges: Edge
       <Text
         key={`x-${x}`}
         position={[x, stickyY + xLabelOffset, 0.01]}
-        color='black'
+        color={labelColor}
         fontSize={12 / zoom}
         anchorY={xLabelAnchor}
       >
@@ -54,7 +59,7 @@ export const getAxisNumbers = (gridConfig: GridConfig, zoom: number, edges: Edge
       <Text
         key={`y-${y}`}
         position={[stickyX + yLabelOffset, y, 0.01]}
-        color='black'
+        color={labelColor}
         fontSize={12 / zoom}
         anchorX={yLabelAnchor}
         anchorY='middle'

@@ -38,6 +38,7 @@ export default function SavedWorkspacePage() {
     height: 20,
     zoom: 40,
     initialSize: 20,
+    step: 1,
   });
 
   const isValidDimension = dimension === '2d' || dimension === '3d';

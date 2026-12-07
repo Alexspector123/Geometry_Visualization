@@ -3,6 +3,7 @@ import { Grid } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef, useState } from 'react';
 import { IGridStatus, IViewportData } from '../Grid';
+import { useScenePalette } from '../scene-palette';
 import { getAxisNumbers } from './axisNumber';
 
 export const Grid2D = (props: {
@@ -11,6 +12,7 @@ export const Grid2D = (props: {
 }) => {
   const { viewportRef, gridStatus } = props;
   const { camera, size } = useThree();
+  const palette = useScenePalette();
 
   const setGridStep = useCanvasStore((state) => state.setGridStep);
 
@@ -25,6 +27,7 @@ export const Grid2D = (props: {
   });
 
   const lastUpdateRef = useRef(0);
+  const lastViewRef = useRef({ x: NaN, y: NaN, zoom: NaN, width: 0, height: 0 });
 
   useFrame(({ clock }) => {
     if (viewportRef.current.command) {
@@ -34,22 +37,32 @@ export const Grid2D = (props: {
       } else if (type === 'HOME') {
         camera.position.set(0, 0, 5);
         camera.zoom = 40;
-        setGridConfig({
-          minX: -10,
-          maxX: 10,
-          minY: -10,
-          maxY: 10,
-          primaryStep: 1,
-          secondaryStep: 1,
-          edges: { left: -10, right: 10, bottom: -10, top: 10 },
-        });
       }
       camera.updateProjectionMatrix();
       delete viewportRef.current.command;
+      lastUpdateRef.current = -Infinity;
     }
 
     if (clock.elapsedTime - lastUpdateRef.current < 0.05) return; // Checking grid to avoid heavy CPU load
     lastUpdateRef.current = clock.elapsedTime;
+
+    const lastView = lastViewRef.current;
+    if (
+      lastView.x === camera.position.x &&
+      lastView.y === camera.position.y &&
+      lastView.zoom === camera.zoom &&
+      lastView.width === size.width &&
+      lastView.height === size.height
+    ) {
+      return;
+    }
+    lastViewRef.current = {
+      x: camera.position.x,
+      y: camera.position.y,
+      zoom: camera.zoom,
+      width: size.width,
+      height: size.height,
+    };
 
     const zoom = camera.zoom;
     const viewWidth = size.width / zoom;
@@ -65,8 +78,7 @@ export const Grid2D = (props: {
     };
 
     // Calculate Step for Grid (NICE SCALE ALGORITHM)
-    const targetPixelSpacing = 150;
-    const targetWorldSpacing = targetPixelSpacing / zoom;
+    const targetWorldSpacing = 150 / zoom; // PixelSpacing per zoom
     const power = Math.pow(10, Math.floor(Math.log10(targetWorldSpacing)));
     const normalized = targetWorldSpacing / power;
     let step = power;
@@ -93,6 +105,7 @@ export const Grid2D = (props: {
       height: maxY - minY,
       zoom,
       initialSize: Math.max(maxX - minX, maxY - minY),
+      step,
     };
 
     // Update State for Grid rendering
@@ -113,8 +126,8 @@ export const Grid2D = (props: {
   });
 
   const axisNumbers = useMemo(() => {
-    return getAxisNumbers(gridConfig, camera.zoom, gridConfig.edges);
-  }, [gridConfig, camera.zoom]);
+    return getAxisNumbers(gridConfig, camera.zoom, gridConfig.edges, palette.axisLabel);
+  }, [gridConfig, camera.zoom, palette.axisLabel]);
 
   return (
     <group>
@@ -124,10 +137,10 @@ export const Grid2D = (props: {
           position={[0, 0, -0.01]}
           sectionSize={gridConfig.primaryStep}
           sectionThickness={1.5}
-          sectionColor='#9ca3af'
+          sectionColor={palette.gridSection}
           cellSize={gridConfig.secondaryStep}
           cellThickness={1.3}
-          cellColor='#e5e7eb'
+          cellColor={palette.gridCell}
           fadeDistance={(size.width / camera.zoom) * 1.5}
           rotation={[Math.PI / 2, 0, 0]}
           infiniteGrid
@@ -137,11 +150,11 @@ export const Grid2D = (props: {
         <>
           <mesh position={[camera.position.x, 0, -0.005]}>
             <planeGeometry args={[gridConfig.maxX - gridConfig.minX, 2 / camera.zoom]} />
-            <meshBasicMaterial color='black' transparent opacity={0.5} />
+            <meshBasicMaterial color={palette.axis} transparent opacity={palette.axisOpacity} />
           </mesh>
           <mesh position={[0, camera.position.y, -0.005]}>
             <planeGeometry args={[2 / camera.zoom, gridConfig.maxY - gridConfig.minY]} />
-            <meshBasicMaterial color='black' transparent opacity={0.5} />
+            <meshBasicMaterial color={palette.axis} transparent opacity={palette.axisOpacity} />
           </mesh>
           {axisNumbers}
         </>

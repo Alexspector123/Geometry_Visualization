@@ -46,4 +46,9 @@ impl WasmEvaluator {
     pub fn get_interval_result(&self) -> *const f64 {
         self.interval_no_buffer.as_ptr()
     }
+
+    pub fn refine_near(&self, x0: f64, y0: f64, radius: f64) -> Vec<f64> {
+        let (x, y) = self.engine.newton_refine(x0, y0, radius);
+        vec![x, y]
+    }
 }

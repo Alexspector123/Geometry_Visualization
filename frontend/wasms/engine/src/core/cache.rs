@@ -7,7 +7,7 @@ use crate::core::dual_contouring::Grid;
 use crate::core::evaluator::Engine;
 use crate::core::qef::Intersection;
 
-/// Multiplicative hasher for u64 grid keys 
+/// Multiplicative hasher for u64 grid keys
 /// SipHash is ~5x slower and DoS resistance is irrelevant
 #[derive(Default)]
 pub struct KeyHasher(u64);
@@ -87,6 +87,6 @@ impl ChunkCache {
         let position = grid.corner_position(ix, iy, iz);
         let value = engine.eval_f64(position.x, position.y, position.z);
         self.corners.insert(key, value);
-        v
+        value
     }
 }
