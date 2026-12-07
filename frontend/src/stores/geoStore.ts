@@ -7,7 +7,6 @@ import { getNextAvailableLabel } from '@/util/labelGenerator';
 import { formatDefinition, isValidLabel, renameLabel } from '@/util/labelHandler';
 import * as THREE from 'three';
 import { create } from 'zustand';
-import { useCanvasStore } from './canvasStore';
 
 interface IGeoState {
   elements: Map<string, IGeoElement>;
