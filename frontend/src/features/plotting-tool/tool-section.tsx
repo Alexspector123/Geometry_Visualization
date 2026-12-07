@@ -21,10 +21,11 @@ const TABS: ITab[] = [
 interface ISidebarProps {
   expressions: IGeoElement[];
   onExpressionsChange: (expressions: IGeoElement[]) => void;
+  readOnly?: boolean;
 }
 
 export default function ToolSection(props: ISidebarProps) {
-  const { expressions, onExpressionsChange } = props;
+  const { expressions, onExpressionsChange, readOnly } = props;
   const [activeTab, setActiveTab] = useState(TABS[0].id);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -113,7 +114,11 @@ export default function ToolSection(props: ISidebarProps) {
       {/* Active panel */}
       <div className='min-h-0 flex-1 overflow-hidden'>
         {activeTab === 'expressionInput' ? (
-          <ExpressionBox expressions={expressions} onChange={onExpressionsChange} />
+          <ExpressionBox
+            expressions={expressions}
+            onChange={onExpressionsChange}
+            readOnly={readOnly}
+          />
         ) : (
           <Toolbar />
         )}

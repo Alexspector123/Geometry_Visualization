@@ -38,7 +38,7 @@ export function HeroSection() {
               size='lg'
               className='group h-11 gap-2 rounded border-indigo-500/50 bg-indigo-500/15 px-6 font-mono text-sm text-indigo-700 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-indigo-500/25 dark:text-indigo-200'
             >
-              <Link href='/workspace'>
+              <Link href='/2d'>
                 Launch workspace
                 <ArrowRight className='size-4 transition-transform duration-400 ease-in-out group-hover:translate-x-1' />
               </Link>

@@ -53,7 +53,7 @@ export function ProjectCard(props: { project: ICanva }) {
 
         <div className='bg-foreground/0 group-hover:bg-foreground/5 absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-200 group-hover:opacity-100'>
           <Button size='sm' asChild className='shadow-lg'>
-            <Link href='/workspace'>
+            <Link href='/2d'>
               <ExternalLink className='mr-1.5 size-3.5' />
               Open Project
             </Link>

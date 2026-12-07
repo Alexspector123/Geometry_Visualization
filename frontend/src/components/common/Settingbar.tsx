@@ -1,10 +1,13 @@
 'use client';
 
+import { SaveStatus } from '@/hooks/useWorkspacePersistence';
 import { cn } from '@/lib';
 import { useCanvasStore } from '@/stores';
 import { Show, SignInButton, UserButton } from '@clerk/nextjs';
-import { FolderOpen, Share2, Sigma } from 'lucide-react';
+import { FolderOpen, Loader2, Sigma } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import type { ReactNode } from 'react';
 import ThemeButton from './ThemeButton';
 
 const MODES = [
@@ -12,8 +15,51 @@ const MODES = [
   { id: '3d', label: '3D', is3D: true },
 ] as const;
 
-export function Settingbar() {
-  const { is3D, toggleD } = useCanvasStore();
+interface SettingbarProps {
+  saveStatus?: SaveStatus;
+  isAnonymous?: boolean;
+  readOnly?: boolean;
+  rightSlot?: ReactNode;
+}
+
+function SaveStatusBadge({ status, isAnonymous }: { status: SaveStatus; isAnonymous: boolean }) {
+  if (status === 'idle') return null;
+
+  const label =
+    status === 'saving'
+      ? 'Saving…'
+      : status === 'error'
+        ? 'Could not save'
+        : isAnonymous
+          ? 'Saved in this browser'
+          : 'Saved';
+
+  return (
+    <span
+      className={cn(
+        'text-muted-foreground flex items-center gap-1 font-mono text-xs',
+        status === 'error' && 'text-destructive',
+      )}
+    >
+      {status === 'saving' && <Loader2 className='size-3 animate-spin' />}
+      {label}
+    </span>
+  );
+}
+
+export function Settingbar({ saveStatus, isAnonymous, readOnly, rightSlot }: SettingbarProps) {
+  const { is3D } = useCanvasStore();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const navigateToDimension = (target3D: boolean) => {
+    const segments = pathname.split('/').filter(Boolean);
+    if (segments.length === 0) return;
+    segments[0] = target3D ? '3d' : '2d';
+    const qs = searchParams.toString();
+    router.replace(`/${segments.join('/')}${qs ? `?${qs}` : ''}`);
+  };
 
   return (
     <header className='border-border bg-background/85 sticky top-0 z-50 w-full border-b backdrop-blur-xl'>
@@ -31,10 +77,19 @@ export function Settingbar() {
             <FolderOpen className='size-4' />
             <span className='font-mono text-xs'>untitled</span>
           </div>
+
+          {readOnly && (
+            <span className='bg-muted text-muted-foreground rounded-full px-2 py-0.5 font-mono text-xs font-medium'>
+              View only
+            </span>
+          )}
+          {saveStatus && <SaveStatusBadge status={saveStatus} isAnonymous={!!isAnonymous} />}
         </div>
 
         {/* Controls */}
         <div className='flex items-center gap-2'>
+          {rightSlot}
+
           <div
             role='group'
             aria-label='Dimension'
@@ -46,7 +101,7 @@ export function Settingbar() {
                 <button
                   key={mode.id}
                   type='button'
-                  onClick={() => mode.is3D !== is3D && toggleD()}
+                  onClick={() => !active && navigateToDimension(mode.is3D)}
                   aria-pressed={active}
                   className={cn(
                     'cursor-pointer rounded-sm px-3 py-1 font-mono text-xs transition-colors',
@@ -60,14 +115,6 @@ export function Settingbar() {
               );
             })}
           </div>
-
-          <button
-            type='button'
-            aria-label='Share this sheet'
-            className='border-border text-muted-foreground hover:text-foreground hover:border-foreground/25 flex size-8 cursor-pointer items-center justify-center rounded border transition-colors'
-          >
-            <Share2 className='size-4' />
-          </button>
 
           <ThemeButton />
 

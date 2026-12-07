@@ -3,7 +3,8 @@
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
 import { ScrollArea } from '@/components/ui';
 import { createDefaultExpression } from '@/core/math/Expression';
-import { IGeoElement } from '@/interface';
+import { Dimension, IGeoElement } from '@/interface';
+import { useCanvasStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
 import { debounce } from 'lodash';
 import { Plus } from 'lucide-react';
@@ -20,10 +21,11 @@ const SYNTAX_REFERENCE = [
 interface IExpressionPanel {
   expressions: IGeoElement[];
   onChange: (expressions: IGeoElement[]) => void;
+  readOnly?: boolean;
 }
 
 export const ExpressionBox = (props: IExpressionPanel) => {
-  const { expressions, onChange } = props;
+  const { expressions, onChange, readOnly } = props;
   const { addElement, removeElement, elements, updateElement } = useGeoStore();
   const [showSyntax, setShowSyntax] = useState(false);
   const is3D = useCanvasStore((state) => state.is3D);
@@ -105,6 +107,7 @@ export const ExpressionBox = (props: IExpressionPanel) => {
                 index={index}
                 updateExpression={updateExpression}
                 removeExpression={removeExpression}
+                readOnly={readOnly}
               />
             </li>
           ))}
@@ -112,21 +115,23 @@ export const ExpressionBox = (props: IExpressionPanel) => {
       </ScrollArea>
 
       <footer className='border-border divide-border shrink-0 divide-y border-t'>
-        <div className='p-2'>
-          <button
-            type='button'
-            onClick={addExpression}
-            className='border-border text-muted-foreground flex w-full cursor-pointer items-center justify-center gap-2 rounded border border-dashed py-2 font-mono text-xs transition-colors hover:border-indigo-500/50 hover:bg-indigo-500/10 hover:text-indigo-700 dark:hover:text-indigo-300'
-          >
-            <Plus className='size-3.5' />
-            Add {mode} expression
-          </button>
-          {hiddenCount > 0 && (
-            <p className='text-muted-foreground/70 mt-2 px-1 font-mono text-[10px]'>
-              {hiddenCount} hidden in {is3D ? '2D' : '3D'}
-            </p>
-          )}
-        </div>
+        {!readOnly && (
+          <div className='p-2'>
+            <button
+              type='button'
+              onClick={addExpression}
+              className='border-border text-muted-foreground flex w-full cursor-pointer items-center justify-center gap-2 rounded border border-dashed py-2 font-mono text-xs transition-colors hover:border-indigo-500/50 hover:bg-indigo-500/10 hover:text-indigo-700 dark:hover:text-indigo-300'
+            >
+              <Plus className='size-3.5' />
+              Add {mode} expression
+            </button>
+            {hiddenCount > 0 && (
+              <p className='text-muted-foreground/70 mt-2 px-1 font-mono text-[10px]'>
+                {hiddenCount} hidden in {is3D ? '2D' : '3D'}
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Syntax reference */}
         <section>

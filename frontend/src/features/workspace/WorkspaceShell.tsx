@@ -6,14 +6,33 @@ import { SettingPanel } from '@/components/ui/canvas/setting-panel';
 import { CanvasControl } from '@/features/canvas-page/CanvasControl';
 import { GraphCanvas } from '@/features/canvas-page/GraphCanvas';
 import ToolSection from '@/features/plotting-tool/tool-section';
+import { SaveStatus } from '@/hooks/useWorkspacePersistence';
 import { IGeoElement } from '@/interface';
-import { useCanvasStore, useGeoStore } from '@/stores';
+import { useGeoStore } from '@/stores';
 import { formatDefinition } from '@/util/labelHandler';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
+import { useEffect, useState } from 'react';
 
-export default function WorkspacePage() {
+interface WorkspaceShellProps {
+  is3D: boolean;
+  viewport: RefObject<IViewportData>;
+  readOnly?: boolean;
+  saveStatus?: SaveStatus;
+  isAnonymous?: boolean;
+  rightSlot?: ReactNode;
+  banner?: ReactNode;
+}
+
+export function WorkspaceShell({
+  is3D,
+  viewport,
+  readOnly,
+  saveStatus,
+  isAnonymous,
+  rightSlot,
+  banner,
+}: WorkspaceShellProps) {
   const { elements } = useGeoStore();
-  const { is3D } = useCanvasStore();
   const [expressions, setExpressions] = useState<IGeoElement[]>([]);
 
   const [showGrid, setShowGrid] = useState(true);
@@ -23,43 +42,30 @@ export default function WorkspacePage() {
 
   const gridStatus: IGridStatus = { showGrid, showAxes };
 
-  // Initial viewport
-  const viewport = useRef<IViewportData>({
-    minX: -10,
-    maxX: 10,
-    minY: -10,
-    maxY: 10,
-    minZ: -10,
-    width: 20,
-    height: 20,
-    zoom: 40,
-    initialSize: 20,
-    step: 1,
-  });
-
-  const handleExpressionsChange = useCallback((newExpressions: IGeoElement[]) => {
-    setExpressions(newExpressions);
-  }, []);
-
   useEffect(() => {
-    const syncedExpressions = Array.from(elements.values()).map((el) => {
-      return {
-        ...el,
-        definition: formatDefinition(el.label, el.definition, el.isImplicit),
-      };
-    });
-    // Using JSON to check property
+    const syncedExpressions = Array.from(elements.values()).map((el) => ({
+      ...el,
+      definition: formatDefinition(el.label, el.definition, el.isImplicit),
+    }));
     const isChanged = JSON.stringify(syncedExpressions) !== JSON.stringify(expressions);
-    if (isChanged) {
-      setExpressions(syncedExpressions);
-    }
+    if (isChanged) setExpressions(syncedExpressions);
   }, [elements]);
 
   return (
     <div className='bg-background flex h-screen flex-col'>
-      <Settingbar />
+      <Settingbar
+        saveStatus={saveStatus}
+        isAnonymous={isAnonymous}
+        readOnly={readOnly}
+        rightSlot={rightSlot}
+      />
+      {banner}
       <main className='flex min-h-0 flex-1 overflow-hidden'>
-        <ToolSection expressions={expressions} onExpressionsChange={handleExpressionsChange} />
+        <ToolSection
+          expressions={expressions}
+          onExpressionsChange={setExpressions}
+          readOnly={readOnly}
+        />
         <div className='relative flex-1 overflow-hidden'>
           <GraphCanvas expressions={expressions} viewport={viewport} gridStatus={gridStatus} />
           <CanvasControl setSettingsOpen={setSettingsOpen} viewport={viewport} />

@@ -11,7 +11,7 @@ import ThemeButton from './ThemeButton';
 
 const navItems = [
   { name: 'Home', href: '/' },
-  { name: 'Workspace', href: '/workspace' },
+  { name: 'Workspace', href: '/2d' },
   { name: 'Library', href: '/library' },
 ];
 

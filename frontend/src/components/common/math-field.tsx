@@ -29,11 +29,12 @@ interface MathFieldProps {
   value: string;
   onChange: (value: string) => void;
   outputFormat?: 'latex' | 'ascii-math';
+  readOnly?: boolean;
   className?: string;
 }
 
 export const MathField = (mathfieldProps: MathFieldProps) => {
-  const { value, onChange, outputFormat = 'latex', className } = mathfieldProps;
+  const { value, onChange, outputFormat = 'latex', readOnly, className } = mathfieldProps;
 
   const mathfieldRef = useRef<MathfieldElement | null>(null);
   const [isInput, setIsInput] = useState(false);
@@ -51,6 +52,7 @@ export const MathField = (mathfieldProps: MathFieldProps) => {
     if (!isInput || !mf) return;
 
     mf.mathVirtualKeyboardPolicy = 'manual';
+    mf.readOnly = !!readOnly;
 
     mf.inlineShortcuts = {
       ...mf.inlineShortcuts,
@@ -77,7 +79,7 @@ export const MathField = (mathfieldProps: MathFieldProps) => {
       mf.removeEventListener('focus', handleFocus);
       mf.removeEventListener('blur', handleBlur);
     };
-  }, [isInput, onChange, outputFormat]);
+  }, [isInput, onChange, outputFormat, readOnly]);
 
   useEffect(() => {
     const mf = mathfieldRef.current;
@@ -122,19 +124,21 @@ export const MathField = (mathfieldProps: MathFieldProps) => {
           } as React.CSSProperties
         }
       />
-      <Button
-        tabIndex={-1}
-        aria-label='Toggle math keyboard'
-        aria-pressed={isKeyboardVisible}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={toggleKeyboard}
-        className={cn(
-          'text-muted-foreground hover:text-foreground absolute right-1 flex size-4 shrink-0 cursor-pointer items-center justify-center rounded transition-opacity',
-          isFocused || isKeyboardVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
-        )}
-      >
-        <Keyboard className='size-3.5' />
-      </Button>
+      {!readOnly && (
+        <Button
+          tabIndex={-1}
+          aria-label='Toggle math keyboard'
+          aria-pressed={isKeyboardVisible}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={toggleKeyboard}
+          className={cn(
+            'text-muted-foreground hover:text-foreground absolute right-1 flex size-4 shrink-0 cursor-pointer items-center justify-center rounded transition-opacity',
+            isFocused || isKeyboardVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
+          )}
+        >
+          <Keyboard className='size-3.5' />
+        </Button>
+      )}
     </div>
   );
 };
