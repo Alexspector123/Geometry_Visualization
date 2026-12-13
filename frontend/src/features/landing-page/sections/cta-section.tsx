@@ -55,7 +55,7 @@ export function CallToActionSection() {
             variants={staggerContainer(0.15)}
           >
             <motion.div variants={fadeUp}>
-              <SectionLabel index='06'>Start a session</SectionLabel>
+              <SectionLabel>Start a session</SectionLabel>
               <h2 className='text-foreground mt-4 text-2xl font-semibold tracking-tight text-balance sm:text-3xl'>
                 Open an empty sheet and define your first surface
               </h2>

@@ -1,4 +1,3 @@
-export * from '../../features/landing-page/sections/modality-section';
 export * from './AnimatedGrid';
 export { default as AnimatedGrid } from './AnimatedGrid';
 export * from './formula';

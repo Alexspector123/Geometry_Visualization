@@ -4,8 +4,14 @@ import { cn } from '@/lib';
 import { Keyboard } from 'lucide-react';
 import type { MathfieldElement } from 'mathlive';
 import React, { useEffect, useRef, useState } from 'react';
-import { Button } from '../ui';
-import { useMathKeyboard } from './math-keyboard';
+import { Button } from '../../ui';
+import { useMathKeyboard } from '../math-keyboard';
+import {
+  configureMathfield,
+  MATHFIELD_STYLE,
+  readExpression,
+  writeExpression,
+} from './mathfield.config';
 
 declare module 'react' {
   namespace JSX {
@@ -31,7 +37,6 @@ export type MoveOutDirection = 'forward' | 'backward' | 'upward' | 'downward';
 interface MathFieldProps {
   value: string;
   onChange: (value: string) => void;
-  outputFormat?: 'latex' | 'ascii-math';
   readOnly?: boolean;
   className?: string;
   onMount?: (mathfield: MathfieldElement | null) => void;
@@ -41,25 +46,22 @@ interface MathFieldProps {
 }
 
 export const MathField = (mathfieldProps: MathFieldProps) => {
-  const {
-    value,
-    onChange,
-    outputFormat = 'latex',
-    readOnly,
-    className,
-    onMount,
-    onEnter,
-    onDeleteEmpty,
-    onMoveOut,
-  } = mathfieldProps;
+  const { value, onChange, readOnly, className, onMount, onEnter, onDeleteEmpty, onMoveOut } =
+    mathfieldProps;
 
   const mathfieldRef = useRef<MathfieldElement | null>(null);
   const [isInput, setIsInput] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const { isKeyboardVisible, toggleKeyboard, hideKeyboard } = useMathKeyboard();
 
-  const handlersRef = useRef({ onEnter, onDeleteEmpty, onMoveOut, onMount });
-  handlersRef.current = { onEnter, onDeleteEmpty, onMoveOut, onMount };
+  // Handlers are stored in a ref to avoid re-attaching event listeners on every render
+  const handlersRef = useRef({ onChange, onEnter, onDeleteEmpty, onMoveOut, onMount });
+  handlersRef.current = { onChange, onEnter, onDeleteEmpty, onMoveOut, onMount };
+
+  // The last value emitted to the parent to avoid writing it back into the field
+  const lastEmittedRef = useRef<string | null>(null);
+
+  const pendingValueRef = useRef<string | null>(null);
 
   useEffect(() => {
     loadMathlive().then(() => {
@@ -79,23 +81,26 @@ export const MathField = (mathfieldProps: MathFieldProps) => {
     const mf = mathfieldRef.current;
     if (!isInput || !mf) return;
 
-    mf.mathVirtualKeyboardPolicy = 'manual';
-    mf.readOnly = !!readOnly;
-
-    mf.inlineShortcuts = {
-      ...mf.inlineShortcuts,
-      abs: '\\operatorname{abs}',
-    };
+    configureMathfield(mf, !!readOnly);
 
     const handleInput = () => {
-      const nextValue =
-        outputFormat === 'ascii-math' ? mf.getValue('ascii-math') : mf.getValue('latex');
-      onChange(nextValue);
+      const nextValue = readExpression(mf);
+      // Never emit a value that was just written into the field
+      pendingValueRef.current = null;
+      lastEmittedRef.current = nextValue;
+      handlersRef.current.onChange(nextValue);
     };
     const handleFocus = () => setIsFocused(true);
     const handleBlur = () => {
       setIsFocused(false);
       hideKeyboard();
+
+      const pending = pendingValueRef.current;
+      pendingValueRef.current = null;
+      if (pending === null || pending === readExpression(mf)) return;
+
+      writeExpression(mf, pending);
+      lastEmittedRef.current = pending;
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -136,19 +141,28 @@ export const MathField = (mathfieldProps: MathFieldProps) => {
       mf.removeEventListener('keydown', handleKeyDown);
       mf.removeEventListener('move-out', handleMoveOut);
     };
-  }, [isInput, onChange, outputFormat, readOnly, hideKeyboard]);
+  }, [isInput, readOnly, hideKeyboard]);
 
   useEffect(() => {
     const mf = mathfieldRef.current;
     if (!isInput || !mf) return;
 
-    const currentVal =
-      outputFormat === 'ascii-math' ? mf.getValue('ascii-math') : mf.getValue('latex');
+    if (value === lastEmittedRef.current) return;
 
-    if (currentVal !== value) {
-      mf.setValue(value, { silenceNotifications: true, format: outputFormat });
+    if (readExpression(mf) === value) {
+      lastEmittedRef.current = value;
+      return;
     }
-  }, [value, isInput, outputFormat]);
+
+    // hold until user leaves the field to avoid rewrite
+    if (mf.hasFocus()) {
+      pendingValueRef.current = value;
+      return;
+    }
+
+    writeExpression(mf, value);
+    lastEmittedRef.current = value;
+  }, [value, isInput]);
 
   return (
     <div className='relative flex w-full items-center'>
@@ -158,13 +172,7 @@ export const MathField = (mathfieldProps: MathFieldProps) => {
           'w-full rounded-md border border-transparent bg-transparent px-1 py-1 pr-6 text-sm transition-colors focus-within:border-black focus:outline-none',
           className,
         )}
-        style={
-          {
-            '--contains-highlight-background-color': 'transparent',
-            '--selection-background-color': 'rgba(59, 130, 246, 0.2)',
-            '--caret-color': 'currentColor',
-          } as React.CSSProperties
-        }
+        style={MATHFIELD_STYLE}
       />
       {!readOnly && (
         <Button
@@ -174,7 +182,7 @@ export const MathField = (mathfieldProps: MathFieldProps) => {
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => toggleKeyboard(mathfieldRef.current)}
           className={cn(
-            'text-muted-foreground hover:text-foreground absolute right-1 flex size-4 shrink-0 cursor-pointer items-center justify-center rounded transition-opacity',
+            'text-muted-foreground hover:text-foreground absolute right-1 flex size-4 shrink-0 cursor-pointer items-center justify-center rounded bg-transparent transition-opacity hover:bg-transparent',
             isFocused || isKeyboardVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
           )}
         >

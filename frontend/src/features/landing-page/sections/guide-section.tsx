@@ -78,7 +78,6 @@ export function HowItWorksSection() {
   return (
     <Section id='pipeline'>
       <SectionHeader
-        index='05'
         label='Interactive demo'
         title='How a definition becomes a surface'
         description='Four stages, each visible on the right as it runs. Select a stage to inspect it, or let the sequence play.'

@@ -68,6 +68,13 @@ const presets2D: IPreset[] = [
     tags: ['periodic', 'unbounded'],
     note: 'Not implicit at all — y is simply solved for, the degenerate case of the same solver.',
   },
+  {
+    name: 'Sin band',
+    expression: 'y - sin(x) * 1.5',
+    kind: 'Explicit · trigonometric',
+    tags: ['periodic', 'unbounded'],
+    note: 'Not implicit at all — y is simply solved for, the degenerate case of the same solver.',
+  },
 ];
 
 const presets3D: IPreset[] = [
@@ -139,7 +146,7 @@ const DIMENSION_TABS: { id: Dimension; label: string; icon: typeof Orbit }[] = [
   { id: '3D', label: '3D surfaces', icon: Orbit },
 ];
 
-const AUTO_CYCLE_MS = 7000;
+const AUTO_CYCLE_MS = 3000;
 const BAR_HEIGHT = 72;
 const BAR_GAP = 10;
 const DEFAULT_LIST_HEIGHT = 416; // used only until the demo panel is first measured
@@ -201,7 +208,6 @@ export function PresetGallery() {
   return (
     <Section id='presets'>
       <SectionHeader
-        index='02'
         label='Preset gallery'
         title='Load a classical surface and start from a known object'
         description='Each entry carries its definition in the engine’s own syntax. Open it in the workspace, or copy the expression into your own sheet.'

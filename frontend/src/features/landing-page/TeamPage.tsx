@@ -7,7 +7,6 @@ import {
   Footer,
   HeroSection,
   HowItWorksSection,
-  InputModalitiesSection,
   PresetGallery,
 } from './sections';
 
@@ -22,9 +21,6 @@ export default function TeamPage() {
           </ScrollReveal>
           <ScrollReveal>
             <PresetGallery />
-          </ScrollReveal>
-          <ScrollReveal>
-            <InputModalitiesSection />
           </ScrollReveal>
           <ScrollReveal>
             <FeaturesSection />

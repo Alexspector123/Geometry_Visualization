@@ -2,7 +2,7 @@
 
 import type { MathfieldElement } from 'mathlive';
 import { useCallback, useState } from 'react';
-import './math-keyboard.css';
+//import './math-keyboard.css';
 
 export const useMathKeyboard = () => {
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);

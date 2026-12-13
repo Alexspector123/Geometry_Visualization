@@ -4,4 +4,3 @@ export * from './footer';
 export * from './gallery-section';
 export * from './guide-section';
 export * from './hero-section';
-export * from './modality-section';

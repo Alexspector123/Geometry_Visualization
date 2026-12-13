@@ -58,9 +58,7 @@ export function HeroSection() {
                 variant='outline'
                 size='lg'
                 className='bg-muted/50 hover:border-foreground/25 h-11 gap-2 rounded px-6 font-mono text-sm shadow-none transition-all duration-300 ease-out hover:-translate-y-0.5'
-              >
-                <a href='#presets'>Browse presets</a>
-              </Button>
+              ></Button>
             </motion.div>
           </motion.div>
         </div>
