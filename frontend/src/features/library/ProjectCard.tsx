@@ -9,12 +9,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { IProject } from '@/interface';
+import { ICanva } from '@/interface';
 import { motion } from 'framer-motion';
 import { Copy, ExternalLink, MoreVertical, Pencil, Share2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 
-export function ProjectCard({ project }: { project: IProject }) {
+export function ProjectCard({ project }: { project: ICanva }) {
   return (
     <motion.div
       variants={fadeUp}

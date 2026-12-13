@@ -1,12 +1,12 @@
 'use client';
 
 import { appearOnceViewport, staggerContainer } from '@/components/landing/motion-variants';
-import { IProject } from '@/interface';
+import { ICanva } from '@/interface';
 import { motion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { ProjectCard } from './ProjectCard';
 
-export function ProjectGrid({ projects }: { projects: IProject[] }) {
+export function ProjectGrid({ projects }: { projects: ICanva[] }) {
   if (projects.length === 0) {
     return (
       <div className='border-border flex flex-col items-center justify-center rounded border border-dashed py-20 text-center'>

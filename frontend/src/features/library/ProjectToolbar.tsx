@@ -7,17 +7,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ProjectFilter, ProjectSort } from '@/interface';
+import { CanvaFilter, CanvaSort } from '@/interface';
 import { Filter, Search, SortAsc } from 'lucide-react';
 
-const FILTER_LABELS: Record<ProjectFilter, string> = {
+const FILTER_LABELS: Record<CanvaFilter, string> = {
   all: 'All',
   '2d': '2D',
   '3d': '3D',
   geometry: 'Geometry',
 };
 
-const SORT_LABELS: Record<ProjectSort, string> = {
+const SORT_LABELS: Record<CanvaSort, string> = {
   recent: 'Recent',
   alphabetical: 'Alphabetical',
   views: 'Most viewed',
@@ -33,10 +33,10 @@ export function ProjectToolbar({
 }: {
   search: string;
   onSearchChange: (value: string) => void;
-  filter: ProjectFilter;
-  onFilterChange: (value: ProjectFilter) => void;
-  sort: ProjectSort;
-  onSortChange: (value: ProjectSort) => void;
+  filter: CanvaFilter;
+  onFilterChange: (value: CanvaFilter) => void;
+  sort: CanvaSort;
+  onSortChange: (value: CanvaSort) => void;
 }) {
   return (
     <div className='flex items-center gap-2'>
@@ -58,7 +58,7 @@ export function ProjectToolbar({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
-          {(Object.keys(FILTER_LABELS) as ProjectFilter[]).map((option) => (
+          {(Object.keys(FILTER_LABELS) as CanvaFilter[]).map((option) => (
             <DropdownMenuItem key={option} onClick={() => onFilterChange(option)}>
               {FILTER_LABELS[option]}
             </DropdownMenuItem>
@@ -74,7 +74,7 @@ export function ProjectToolbar({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
-          {(Object.keys(SORT_LABELS) as ProjectSort[]).map((option) => (
+          {(Object.keys(SORT_LABELS) as CanvaSort[]).map((option) => (
             <DropdownMenuItem key={option} onClick={() => onSortChange(option)}>
               {SORT_LABELS[option]}
             </DropdownMenuItem>
