@@ -15,7 +15,6 @@ export const useGraphWorker = (ownerId: string) => {
   useEffect(
     () => () => {
       disposeGraphOwner(ownerId);
-      notify.dismiss(notifyID.graphError(ownerId));
       notify.dismiss(notifyID.truncated(ownerId));
     },
     [ownerId],
@@ -29,16 +28,11 @@ export const useGraphWorker = (ownerId: string) => {
         if (message.type === 'ERROR') {
           isPendingRef.current = false;
           console.error(`useGraphWorker(${ownerId}):`, message.error);
-          notify.error('Could not plot that expression', {
-            id: notifyID.graphError(ownerId),
-            description: message.error,
-          });
           return;
         }
         if (message.type === '2D' || message.type === '3D_DONE') isPendingRef.current = false;
 
         if (message.type === '2D') {
-          notify.dismiss(notifyID.graphError(ownerId));
           if (message.data?.truncated) {
             notify.warning('Curve is incomplete', {
               id: notifyID.truncated(ownerId),

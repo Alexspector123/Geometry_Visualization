@@ -62,6 +62,27 @@ const scanBars = (text: string, index: number, inBar: boolean): Scan => {
 export const barsToAbs = (text: string): string =>
   text.includes('|') ? scanBars(text, 0, false).out : text;
 
+// Unicode math operators the field emits (U+2217 for a multiplication) or that arrive on a paste
+const OPERATOR_ALIASES: Record<string, string> = {
+  '∗': '*', // ∗ asterisk operator
+  '×': '*', // × multiplication sign
+  '⋅': '*', // ⋅ dot operator
+  '·': '*', // · middle dot
+  '−': '-', // − minus sign
+  '–': '-', // – en dash
+  '—': '-', // — em dash
+  '÷': '/', // ÷ division sign
+  '∕': '/', // ∕ division slash
+  ' ': ' ', // non-breaking space
+  ' ': ' ', // thin space
+  '​': '', // zero-width space
+};
+
+const OPERATOR_PATTERN = new RegExp(`[${Object.keys(OPERATOR_ALIASES).join('')}]`, 'g');
+
+export const normalizeOperators = (text: string): string =>
+  text.replace(OPERATOR_PATTERN, (char) => OPERATOR_ALIASES[char]);
+
 export const configureMathfield = (mf: MathfieldElement, readOnly: boolean) => {
   mf.mathVirtualKeyboardPolicy = 'manual';
   mf.readOnly = readOnly;
@@ -70,7 +91,7 @@ export const configureMathfield = (mf: MathfieldElement, readOnly: boolean) => {
 };
 
 export const readExpression = (mf: MathfieldElement): string =>
-  barsToAbs(mf.getValue('ascii-math'));
+  barsToAbs(normalizeOperators(mf.getValue('ascii-math')));
 
 export const writeExpression = (mf: MathfieldElement, value: string) => {
   try {
@@ -78,7 +99,12 @@ export const writeExpression = (mf: MathfieldElement, value: string) => {
       silenceNotifications: true,
       format: 'latex',
     });
+    return;
   } catch {
+    console.warn(`Could not parse expression: ${value}`);
+  }
+
+  if (mf.getValue('ascii-math').trim() === '') {
     mf.setValue(value, { silenceNotifications: true, format: 'ascii-math' });
   }
 };

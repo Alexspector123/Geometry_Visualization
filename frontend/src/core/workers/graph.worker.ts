@@ -27,9 +27,13 @@ interface IDisposable {
 }
 
 const wasmUrl = new URL('/wasm/engine/engine_bg.wasm', self.location.origin).href;
-const wasmReady: Promise<void> = initWasm(wasmUrl).then((wasm) => {
-  setWasmMemory(wasm.memory);
-});
+const wasmReady: Promise<void> = initWasm(wasmUrl).then(
+  (wasm) => setWasmMemory(wasm.memory),
+  (error) => {
+    console.error('graph.worker: WASM init failed', wasmUrl, error);
+    throw error;
+  },
+);
 
 const post = (message: unknown, transfer: Transferable[] = []) =>
   (self as unknown as Worker).postMessage(message, transfer);
@@ -45,6 +49,8 @@ class SolverCache<T extends IDisposable> {
     const entry = this.entries.get(ownerId);
     if (entry) {
       if (entry.expression === expression) return entry.solver;
+
+      this.entries.delete(ownerId);
       entry.solver.free();
     }
 
@@ -54,8 +60,9 @@ class SolverCache<T extends IDisposable> {
   }
 
   release(ownerId: string): void {
-    this.entries.get(ownerId)?.solver.free();
+    const entry = this.entries.get(ownerId);
     this.entries.delete(ownerId);
+    entry?.solver.free();
   }
 }
 
