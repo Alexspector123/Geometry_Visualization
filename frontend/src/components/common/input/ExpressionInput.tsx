@@ -75,7 +75,7 @@ export const ExpressionInput = (props: {
   return (
     <div
       className={cn(
-        'group hover:border-border hover:bg-muted/40 flex w-full items-center gap-2 rounded border border-transparent py-1.5 pr-1.5 transition-colors',
+        'group hover:border-border hover:bg-muted/40 flex w-full min-w-0 items-center gap-2 rounded border border-transparent py-1.5 pr-1.5 transition-colors',
         !expression.isVisible && 'opacity-50',
         isError && 'border-destructive/40',
       )}

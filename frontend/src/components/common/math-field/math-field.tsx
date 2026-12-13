@@ -165,11 +165,11 @@ export const MathField = (mathfieldProps: MathFieldProps) => {
   }, [value, isInput]);
 
   return (
-    <div className='relative flex w-full items-center'>
+    <div className='relative flex w-full min-w-0 items-center'>
       <math-field
         ref={mathfieldRef}
         className={cn(
-          'w-full rounded-md border border-transparent bg-transparent px-1 py-1 pr-6 text-sm transition-colors focus-within:border-black focus:outline-none',
+          'w-full min-w-0 overflow-x-auto rounded-md border border-transparent bg-transparent px-1 py-1 pr-6 text-sm transition-colors focus-within:border-black focus:outline-none',
           className,
         )}
         style={MATHFIELD_STYLE}

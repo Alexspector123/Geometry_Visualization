@@ -3,7 +3,7 @@
 import { IGeoElement } from '@/interface';
 import { cn } from '@/lib';
 import { Calculator, PanelLeftClose, PanelLeftOpen, Radius } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ExpressionBox } from './ExpressionBox';
 import { Toolbar } from './Toolbar';
 
@@ -28,8 +28,41 @@ export default function ToolSection(props: ISidebarProps) {
   const { expressions, onExpressionsChange, readOnly } = props;
   const [activeTab, setActiveTab] = useState(TABS[0].id);
   const [collapsed, setCollapsed] = useState(false);
+  const [width, setWidth] = useState(320);
+  const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
 
   const active = TABS.find((t) => t.id === activeTab) ?? TABS[0];
+
+  const handleResizeMove = useCallback((event: MouseEvent) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+
+    const next = drag.startWidth + (event.clientX - drag.startX);
+    if (next < 180) {
+      dragRef.current = null;
+      setCollapsed(true);
+      return;
+    }
+    setWidth(Math.min(520, Math.max(240, next)));
+  }, []);
+
+  const handleResizeEnd = useCallback(() => {
+    dragRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener('mousemove', handleResizeMove);
+    window.addEventListener('mouseup', handleResizeEnd);
+    return () => {
+      window.removeEventListener('mousemove', handleResizeMove);
+      window.removeEventListener('mouseup', handleResizeEnd);
+    };
+  }, [handleResizeMove, handleResizeEnd]);
+
+  const startResize = (event: React.MouseEvent) => {
+    event.preventDefault();
+    dragRef.current = { startX: event.clientX, startWidth: width };
+  };
 
   if (collapsed) {
     return (
@@ -66,7 +99,10 @@ export default function ToolSection(props: ISidebarProps) {
   }
 
   return (
-    <aside className='border-border bg-background flex h-full w-72 shrink-0 flex-col border-r lg:w-92'>
+    <aside
+      className='border-border bg-background relative flex h-full shrink-0 flex-col border-r'
+      style={{ width }}
+    >
       {/* Panel header */}
       <header className='border-border flex items-center justify-between gap-2 border-b px-3 py-2'>
         <span className='text-foreground truncate text-sm font-semibold tracking-tight'>
@@ -123,6 +159,14 @@ export default function ToolSection(props: ISidebarProps) {
           <Toolbar />
         )}
       </div>
+
+      <div
+        role='separator'
+        aria-orientation='vertical'
+        aria-label='Resize panel'
+        onMouseDown={startResize}
+        className='absolute top-0 right-0 z-10 h-full w-1.5 translate-x-1/2 cursor-ew-resize hover:bg-indigo-500/40'
+      />
     </aside>
   );
 }
