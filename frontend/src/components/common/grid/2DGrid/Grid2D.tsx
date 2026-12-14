@@ -3,8 +3,9 @@ import { Grid } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef, useState } from 'react';
 import { IGridStatus, IViewportData } from '../Grid';
+import { LabelPool } from '../LabelPool';
 import { useScenePalette } from '../scene-palette';
-import { getAxisNumbers } from './axisNumber';
+import { makeLabelRef, MAX_LABELS, updateAxisNumbers } from './axisNumber';
 
 export const Grid2D = (props: {
   viewportRef: React.RefObject<IViewportData>;
@@ -28,6 +29,9 @@ export const Grid2D = (props: {
 
   const lastUpdateRef = useRef(0);
   const lastViewRef = useRef({ x: NaN, y: NaN, zoom: NaN, width: 0, height: 0 });
+
+  const xLabelRefs = useMemo(() => Array.from({ length: MAX_LABELS }, makeLabelRef), []);
+  const yLabelRefs = useMemo(() => Array.from({ length: MAX_LABELS }, makeLabelRef), []);
 
   useFrame(({ clock }) => {
     if (viewportRef.current.command) {
@@ -123,11 +127,15 @@ export const Grid2D = (props: {
     if (step / 5 !== currentStoreStep) {
       setGridStep(step / 5);
     }
-  });
 
-  const axisNumbers = useMemo(() => {
-    return getAxisNumbers(gridConfig, camera.zoom, gridConfig.edges, palette.axisLabel);
-  }, [gridConfig, camera.zoom, palette.axisLabel]);
+    updateAxisNumbers(
+      xLabelRefs,
+      yLabelRefs,
+      { minX, maxX, minY, maxY, primaryStep: step },
+      zoom,
+      currentEdges,
+    );
+  });
 
   return (
     <group>
@@ -156,7 +164,8 @@ export const Grid2D = (props: {
             <planeGeometry args={[2 / camera.zoom, gridConfig.maxY - gridConfig.minY]} />
             <meshBasicMaterial color={palette.axis} transparent opacity={palette.axisOpacity} />
           </mesh>
-          {axisNumbers}
+          <LabelPool refs={xLabelRefs} color={palette.axisLabel} rotation={[0, 0, 0]} />
+          <LabelPool refs={yLabelRefs} color={palette.axisLabel} rotation={[0, 0, 0]} />
         </>
       )}
     </group>

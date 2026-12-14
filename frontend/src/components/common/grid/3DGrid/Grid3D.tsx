@@ -3,9 +3,11 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { IGridStatus } from '../Grid';
+import { LabelPool } from '../LabelPool';
 import { useScenePalette } from '../scene-palette';
 import { AxisCylinders } from './AxisCylinder';
 import { BoundingBox } from './BoundingBox';
+import { GridPlanes } from './GridPlanes';
 import {
   BOX_HALF,
   BOX_WORLD_SIZE,
@@ -15,9 +17,7 @@ import {
   makeLabelRef,
   MAX_LABELS,
   updateAxis,
-} from './Grid3D.utils';
-import { GridPlanes } from './GridPlanes';
-import { LabelPool } from './LabelPool';
+} from './utils';
 
 export const Grid3D = ({
   viewportRef,

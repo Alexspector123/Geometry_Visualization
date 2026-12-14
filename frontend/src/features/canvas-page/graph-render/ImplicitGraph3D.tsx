@@ -6,10 +6,11 @@ import * as THREE from 'three';
 import { isValidBuffer } from './util';
 
 // Max vertices uploaded to the GPU per frame (~6MB pos+normal)
-// Spreads a large job over several frames so no single frame stalls the GPU (TDR)
-// At least one chunk is uploaded per frame
 const UPLOAD_BUDGET_VERTICES = 250_000;
 const MIN_VERTEX_CAPACITY = 1 << 12;
+
+// How long a freshly uploaded chunk takes to fade from invisible to solid
+const FADE_DURATION_MS = 180;
 
 export class ChunkStream {
   pending: IMeshChunk[] = [];
@@ -44,6 +45,7 @@ interface Slot {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
   vertexCapacity: number;
   indexCapacity: number;
+  fade: number;
 }
 
 // Round up to the next power of two, with a minimum of MIN_VERTEX_CAPACITY
@@ -93,6 +95,21 @@ const uploadChunk = (slot: Slot, chunk: IMeshChunk) => {
   geo.boundingBox!.setFromArray(chunk.verticePositions);
   geo.boundingBox!.getBoundingSphere(geo.boundingSphere!);
   slot.mesh.visible = true;
+
+  slot.fade = 0;
+  slot.mesh.material.transparent = true;
+  slot.mesh.material.opacity = 0;
+};
+
+// Advances the fade of all slots that are still fading in based on the time delta since the last frame
+const advanceFades = (slots: Slot[], usedSlots: number, deltaMs: number) => {
+  const step = deltaMs / FADE_DURATION_MS;
+  for (let i = 0; i < usedSlots; i++) {
+    if (slots[i].fade >= 1) continue;
+    slots[i].fade = Math.min(1, slots[i].fade + step);
+    slots[i].mesh.material.opacity = slots[i].fade;
+    if (slots[i].fade >= 1) slots[i].mesh.material.transparent = false;
+  }
 };
 
 export const ImplicitGraph3D = (props: {
@@ -117,18 +134,25 @@ export const ImplicitGraph3D = (props: {
   );
   useEffect(() => {
     material.color.set(color);
+    // Each slot holds its own clone so fade-in opacity can differ per slot
+    for (const slot of slotsRef.current) {
+      (slot.mesh.material as THREE.MeshLambertMaterial).color.set(color);
+    }
   }, [material, color]);
 
   useEffect(
     () => () => {
-      for (const slot of slotsRef.current) slot.mesh.geometry.dispose();
+      for (const slot of slotsRef.current) {
+        slot.mesh.geometry.dispose();
+        slot.mesh.material.dispose();
+      }
       slotsRef.current = [];
       material.dispose();
     },
     [material],
   );
 
-  useFrame(() => {
+  useFrame((_state, delta) => {
     const group = groupRef.current;
     if (!group) return;
     group.scale.setScalar(viewportRef.current?.scale ?? 1);
@@ -149,18 +173,25 @@ export const ImplicitGraph3D = (props: {
       if (!slot) {
         const mesh = new THREE.Mesh(
           createPooledGeometry(MIN_VERTEX_CAPACITY, MIN_VERTEX_CAPACITY),
-          material,
+          material.clone(),
         );
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         group.add(mesh);
-        slot = { mesh, vertexCapacity: MIN_VERTEX_CAPACITY, indexCapacity: MIN_VERTEX_CAPACITY };
+        slot = {
+          mesh,
+          vertexCapacity: MIN_VERTEX_CAPACITY,
+          indexCapacity: MIN_VERTEX_CAPACITY,
+          fade: 1,
+        };
         slots.push(slot);
       }
       uploadChunk(slot, chunk);
       usedSlotsRef.current++;
       budget -= chunk.verticePositions.length / 3;
     }
+
+    advanceFades(slots, usedSlotsRef.current, delta * 1000);
   });
 
   return <group ref={groupRef} visible={visible} />;

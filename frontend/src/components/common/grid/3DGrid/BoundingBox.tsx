@@ -1,7 +1,7 @@
 import { Billboard, Segment, Segments, Text } from '@react-three/drei';
 import { useMemo } from 'react';
 import { useScenePalette } from '../scene-palette';
-import { BOX_HALF } from './Grid3D.utils';
+import { BOX_HALF } from './utils';
 
 const BOX_CORNERS: [number, number, number][] = [
   [-BOX_HALF, -BOX_HALF, -BOX_HALF],
