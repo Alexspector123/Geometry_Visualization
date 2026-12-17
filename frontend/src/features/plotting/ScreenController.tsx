@@ -1,4 +1,3 @@
-// features/plotting/ScreenController.tsx
 'use client';
 import { useCanvasStore, useToolStore } from '@/stores';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei';

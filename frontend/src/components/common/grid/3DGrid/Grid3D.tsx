@@ -19,13 +19,8 @@ import {
   updateAxis,
 } from './utils';
 
-export const Grid3D = ({
-  viewportRef,
-  gridStatus,
-}: {
-  viewportRef: any;
-  gridStatus: IGridStatus;
-}) => {
+export const Grid3D = (props: { viewportRef: any; gridStatus: IGridStatus }) => {
+  const { viewportRef, gridStatus } = props;
   const { gl } = useThree();
   const palette = useScenePalette();
   const setGridStep = useCanvasStore((state) => state.setGridStep);
@@ -119,17 +114,23 @@ export const Grid3D = ({
       <BoundingBox />
 
       <group ref={contentGroupRef}>
-        <AxisCylinders meshRefs={axisMeshRefs} />
+        {gridStatus.showGrid && (
+          <GridPlanes
+            primary={gridStepLocal.primary}
+            secondary={gridStepLocal.secondary}
+            s={zoomScale}
+          />
+        )}
 
-        <GridPlanes
-          primary={gridStepLocal.primary}
-          secondary={gridStepLocal.secondary}
-          s={zoomScale}
-        />
+        {gridStatus.showAxes && (
+          <group>
+            <AxisCylinders meshRefs={axisMeshRefs} />
 
-        <LabelPool refs={xRefs} color={palette.axisLabel3D} rotation={[0, 0, 0]} />
-        <LabelPool refs={yRefs} color={palette.axisLabel3D} rotation={[0, 0, 0]} />
-        <LabelPool refs={zRefs} color={palette.axisLabel3D} rotation={[Math.PI / 2, 0, 0]} />
+            <LabelPool refs={xRefs} color={palette.axisLabel3D} rotation={[0, 0, 0]} />
+            <LabelPool refs={yRefs} color={palette.axisLabel3D} rotation={[0, 0, 0]} />
+            <LabelPool refs={zRefs} color={palette.axisLabel3D} rotation={[Math.PI / 2, 0, 0]} />
+          </group>
+        )}
       </group>
     </group>
   );

@@ -13,6 +13,7 @@ export interface ExpressionError {
   message: string;
 }
 
+// Verify valid expression
 export const errorExpressionHandler = (
   definition: string,
   dimension: Dimension,

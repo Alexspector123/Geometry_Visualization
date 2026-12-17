@@ -34,11 +34,11 @@ export const Grid2D = (props: {
   const yLabelRefs = useMemo(() => Array.from({ length: MAX_LABELS }, makeLabelRef), []);
 
   useFrame(({ clock }) => {
-    if (viewportRef.current.command) {
-      const { type, value } = viewportRef.current.command;
-      if (type === 'ZOOM') {
-        camera.zoom = value;
-      } else if (type === 'HOME') {
+    const command = viewportRef.current.command;
+    if (command && (command.type === 'ZOOM' || command.type === 'HOME')) {
+      if (command.type === 'ZOOM') {
+        camera.zoom = command.value;
+      } else {
         camera.position.set(0, 0, 5);
         camera.zoom = 40;
       }

@@ -1,4 +1,4 @@
-import { CLIP_PLANES } from '@/components/common/grid/3DGrid/Grid3D.utils';
+import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
 import { IMeshChunk } from '@/interface/Meshing';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
