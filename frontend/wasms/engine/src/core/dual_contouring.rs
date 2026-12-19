@@ -485,10 +485,11 @@ mod tests {
         Mesher::new(Engine::new(parse_expression(expr).unwrap()).unwrap())
     }
 
-    /// Verify `ids[i]` is the `(grid_key, component)` of `verts[i]`
+    /// Verify `ids[i]` is the `(grid_key, component)` of `vertices[i]`
     struct Welded {
-        verts: Vec<[f32; 3]>,
-        tris: Vec<[u32; 3]>,
+        vertices: Vec<[f32; 3]>,
+        normals: Vec<[f32; 3]>,
+        triangles: Vec<[u32; 3]>,
         ids: Vec<(u64, u8)>,
     }
 
@@ -498,7 +499,7 @@ mod tests {
         chunks_per_axis: u32,
     ) -> (Vec<[f32; 3]>, Vec<[u32; 3]>) {
         let weldedMesh = mesh_welded(m, depth, chunks_per_axis);
-        (weldedMesh.verts, weldedMesh.tris)
+        (weldedMesh.vertices, weldedMesh.triangles)
     }
 
     /// Meshes the full grid chunk by chunk, welding by `(grid_key, component)`
@@ -506,10 +507,11 @@ mod tests {
     /// A vertex seen from two chunks must be bit-identical -> seam wouldn't crack
     fn mesh_welded(m: &mut Mesher, depth: u32, chunks_per_axis: u32) -> Welded {
         let span = (1u32 << depth) / chunks_per_axis;
-        let mut verts: Vec<[f32; 3]> = Vec::new();
+        let mut vertices: Vec<[f32; 3]> = Vec::new();
+        let mut normals: Vec<[f32; 3]> = Vec::new();
         let mut ids: Vec<(u64, u8)> = Vec::new();
         let mut weld: HashMap<(u64, u8), u32> = HashMap::new();
-        let mut tris = Vec::new();
+        let mut triangles = Vec::new();
         for cz in 0..chunks_per_axis {
             for cy in 0..chunks_per_axis {
                 for cx in 0..chunks_per_axis {
@@ -517,23 +519,31 @@ mod tests {
                     let remap: Vec<u32> = m
                         .positions
                         .chunks_exact(3)
+                        .zip(m.normals.chunks_exact(3))
                         .zip(m.vertex_ids.iter())
-                        .map(|(p, &id)| {
+                        .map(|((p, n), &id)| {
                             let w = *weld.entry(id).or_insert_with(|| {
-                                verts.push([p[0], p[1], p[2]]);
+                                vertices.push([p[0], p[1], p[2]]);
+                                normals.push([n[0], n[1], n[2]]);
                                 ids.push(id);
-                                verts.len() as u32 - 1
+                                vertices.len() as u32 - 1
                             });
-                            let seen = verts[w as usize];
+                            let seen = vertices[w as usize];
                             assert!(
                                 (0..3).all(|i| seen[i].to_bits() == p[i].to_bits()),
                                 "seam vertex {id:?} differs between chunks"
+                            );
+                            
+                            let visited_normal = normals[w as usize];
+                            assert!(
+                                (0..3).all(|i| visited_normal[i].to_bits() == n[i].to_bits()),
+                                "seam normal {id:?} differs between chunks"
                             );
                             w
                         })
                         .collect();
                     for t in m.indices.chunks_exact(3) {
-                        tris.push([
+                        triangles.push([
                             remap[t[0] as usize],
                             remap[t[1] as usize],
                             remap[t[2] as usize],
@@ -542,23 +552,28 @@ mod tests {
                 }
             }
         }
-        Welded { verts, tris, ids }
+        Welded {
+            vertices,
+            normals,
+            triangles,
+            ids,
+        }
     }
 
     #[test]
     fn sphere_is_watertight_across_chunks() {
         let mut m = mesher("x^2 + y^2 + z^2 - 16");
         m.set_grid(-6.0, -6.0, -6.0, 12.0, 6).unwrap();
-        let (verts, tris) = mesh_all(&mut m, 6, 4);
-        assert!(!tris.is_empty());
+        let (vertices, triangles) = mesh_all(&mut m, 6, 4);
+        assert!(!triangles.is_empty());
 
-        for v in &verts {
+        for v in &vertices {
             let r = ((v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) as f64).sqrt();
             assert!((r - 4.0).abs() < 0.2, "vertex off surface: r = {r}");
         }
         // Closed, consistently oriented manifold: every directed edge appears once and its reverse once
         let mut directed: HashMap<(u32, u32), u32> = HashMap::new();
-        for t in &tris {
+        for t in &triangles {
             for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
                 *directed.entry((a, b)).or_default() += 1;
             }
@@ -586,13 +601,13 @@ mod tests {
         let by_id = |w: &Welded| -> HashMap<(u64, u8), [u32; 3]> {
             w.ids
                 .iter()
-                .zip(&w.verts)
+                .zip(&w.vertices)
                 .map(|(&id, v)| (id, [v[0].to_bits(), v[1].to_bits(), v[2].to_bits()]))
                 .collect()
         };
         let one = mesh_welded(&mut m, 5, 1);
         let four = mesh_welded(&mut m, 5, 4);
-        assert_eq!(one.tris.len(), four.tris.len());
+        assert_eq!(one.triangles.len(), four.triangles.len());
         assert!(by_id(&one) == by_id(&four), "chunking changed the vertices");
     }
 
@@ -600,12 +615,12 @@ mod tests {
     fn sphere_normals_point_outward() {
         let mut m = mesher("x^2 + y^2 + z^2 - 16");
         m.set_grid(-6.0, -6.0, -6.0, 12.0, 4).unwrap();
-        let (verts, tris) = mesh_all(&mut m, 4, 1);
-        for t in &tris {
+        let (vertices, triangles) = mesh_all(&mut m, 4, 1);
+        for t in &triangles {
             let [a, b, c] = [
-                verts[t[0] as usize],
-                verts[t[1] as usize],
-                verts[t[2] as usize],
+                vertices[t[0] as usize],
+                vertices[t[1] as usize],
+                vertices[t[2] as usize],
             ];
             let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
             let w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -687,9 +702,9 @@ mod tests {
         let mut m = mesher("1/x - y");
         m.set_grid(-6.0, -6.0, -6.0, 12.0, 5).unwrap();
         let w = mesh_welded(&mut m, 5, 1);
-        assert!(!w.tris.is_empty());
+        assert!(!w.triangles.is_empty());
         assert_eq!(manifold_defects(&w, 5).duplicate_edges, 0);
-        for v in &w.verts {
+        for v in &w.vertices {
             let residual = (v[0] as f64) * (v[1] as f64) - 1.0;
             assert!(residual.abs() < 3.0, "vertex off y = 1/x: {v:?}");
         }
@@ -701,9 +716,9 @@ mod tests {
     fn root_next_to_a_corner_survives() {
         let mut m = mesher("x - 3/4096 - 0.000000001");
         m.set_grid(-6.0, -6.0, -6.0, 12.0, 4).unwrap();
-        let (verts, tris) = mesh_all(&mut m, 4, 1);
-        assert!(!tris.is_empty(), "plane erased by the pole filter");
-        for v in &verts {
+        let (vertices, triangles) = mesh_all(&mut m, 4, 1);
+        assert!(!triangles.is_empty(), "plane erased by the pole filter");
+        for v in &vertices {
             assert!(
                 (v[0] as f64 - 3.0 / 4096.0).abs() < 0.01,
                 "vertex off the plane: x = {}",
@@ -758,8 +773,8 @@ mod tests {
             .collect();
 
         let mut directed: HashMap<(u32, u32), u32> = HashMap::new();
-        let mut links: Vec<HashMap<u32, Vec<u32>>> = vec![HashMap::new(); w.verts.len()];
-        for t in &w.tris {
+        let mut links: Vec<HashMap<u32, Vec<u32>>> = vec![HashMap::new(); w.vertices.len()];
+        for t in &w.triangles {
             for i in 0..3 {
                 let (a, b, c) = (t[i], t[(i + 1) % 3], t[(i + 2) % 3]);
                 *directed.entry((a, b)).or_default() += 1;
@@ -810,7 +825,7 @@ mod tests {
 
         for chunks in [1, 4] {
             let w = mesh_welded(&mut m, 5, chunks);
-            assert!(!w.tris.is_empty(), "Mesh should not be empty");
+            assert!(!w.triangles.is_empty(), "Mesh should not be empty");
             assert!(
                 w.ids.iter().any(|&(_, comp)| comp > 0),
                 "surface never exercised a multi-component cell"
@@ -825,7 +840,7 @@ mod tests {
         m.set_grid(-3.0, -3.0, -3.0, 6.0, 4).unwrap();
         for chunks in [1, 4] {
             let w = mesh_welded(&mut m, 4, chunks);
-            assert!(!w.tris.is_empty());
+            assert!(!w.triangles.is_empty());
             assert_eq!(manifold_defects(&w, 4), Defects::default());
         }
     }
@@ -843,9 +858,156 @@ mod tests {
             m.set_grid(-3.0, -3.0, -3.0, 6.0, 4).unwrap();
             for chunks in [1, 4] {
                 let w = mesh_welded(&mut m, 4, chunks);
-                assert!(!w.tris.is_empty(), "{expr}");
+                assert!(!w.triangles.is_empty(), "{expr}");
                 assert_eq!(manifold_defects(&w, 4), Defects::default(), "{expr}");
             }
+        }
+    }
+    
+    const TORUS: &str = "(x*x + y*y + z*z + 3.51)*(x*x + y*y + z*z + 3.51) - 16.0*(x*x + y*y)";
+    const THIN_SHEET: &str = "x*x - 0.0225";
+    const OCTAHEDRON: &str = "abs(x) + abs(y) + abs(z) - 2.0";
+    const CROSSING_PLANES: &str = "x*y";
+
+    /// Position bits + normal bits per welded vertex, keyed by `(grid_key, component)`
+    fn fingerprint(w: &Welded) -> HashMap<(u64, u8), [u32; 6]> {
+        w.ids
+            .iter()
+            .zip(w.vertices.iter().zip(&w.normals))
+            .map(|(&id, (v, n))| {
+                (
+                    id,
+                    [
+                        v[0].to_bits(),
+                        v[1].to_bits(),
+                        v[2].to_bits(),
+                        n[0].to_bits(),
+                        n[1].to_bits(),
+                        n[2].to_bits(),
+                    ],
+                )
+            })
+            .collect()
+    }
+
+    /// Every normal is finite and unit length, and every vertex shoule stay inside its own cell
+    fn assert_vertex_health(w: &Welded, grid: &Grid, label: &str) {
+        let stride = grid.stride;
+        let slack = grid.voxel * 1e-3;
+        for (&(key, comp), (v, n)) in w.ids.iter().zip(w.vertices.iter().zip(&w.normals)) {
+            let length = ((n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) as f64).sqrt();
+            assert!(
+                length.is_finite() && (length - 1.0).abs() < 1e-3,
+                "{label}: normal of {key}/{comp} is not unit: {n:?}"
+            );
+            let (ix, iy, iz) = (
+                (key % stride) as i64,
+                (key / stride % stride) as i64,
+                (key / stride / stride) as i64,
+            );
+            let min = grid.corner_position(ix, iy, iz);
+            for (axis, (value, lo)) in [v[0], v[1], v[2]]
+                .iter()
+                .zip([min.x, min.y, min.z])
+                .enumerate()
+            {
+                let value = *value as f64;
+                assert!(
+                    value >= lo - slack && value <= lo + grid.voxel + slack,
+                    "{label}: vertex {key}/{comp} left its cell on axis {axis}: {value} not in [{lo}, {}]",
+                    lo + grid.voxel
+                );
+            }
+        }
+    }
+
+    /// Positions *and* normals of every shared vertex must survive re-chunking unchanged
+    #[test]
+    fn chunk_seam_invariance() {
+        for (expr, depth) in [
+            ("x^2 + y^2 + z^2 - 16", 4),
+            (TORUS, 4),
+            ("sin(3.0*x) * sin(3.0*y) * sin(3.0*z)", 4),
+            (
+                "sin(9.0*x)*cos(9.0*y) + sin(9.0*y)*cos(9.0*z) + sin(9.0*z)*cos(9.0*x)",
+                4,
+            ),
+        ] {
+            let mut m = mesher(expr);
+            m.set_grid(-3.0, -3.0, -3.0, 6.0, depth).unwrap();
+            let one = mesh_welded(&mut m, depth, 1);
+            assert!(!one.triangles.is_empty(), "{expr}");
+            let base = fingerprint(&one);
+            for chunks in [2, 4] {
+                let split = mesh_welded(&mut m, depth, chunks);
+                assert_eq!(one.triangles.len(), split.triangles.len(), "{expr} at {chunks}^3");
+                assert!(
+                    base == fingerprint(&split),
+                    "{expr}: {chunks}^3 chunking changed a position or a normal"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn torus_is_manifold() {
+        let mut m = mesher(TORUS);
+        m.set_grid(-3.0, -3.0, -3.0, 6.0, 5).unwrap();
+        for chunks in [1, 4] {
+            let w = mesh_welded(&mut m, 5, chunks);
+            assert!(!w.triangles.is_empty());
+            assert_eq!(manifold_defects(&w, 5), Defects::default());
+            assert_vertex_health(&w, &m.grid, "torus");
+            // Every vertex sits on the quartic's zero set, within one cell of it
+            for v in &w.vertices {
+                let (x, y, z) = (v[0] as f64, v[1] as f64, v[2] as f64);
+                let radial = (x * x + y * y).sqrt();
+                let residual = (radial - 2.0) * (radial - 2.0) + z * z - 0.49;
+                assert!(residual.abs() < 0.5, "vertex off the torus: {v:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn thin_sheet_is_manifold() {
+        let mut m = mesher(THIN_SHEET);
+        m.set_grid(-3.0, -3.0, -3.0, 6.0, 5).unwrap();
+        for chunks in [1, 4] {
+            let w = mesh_welded(&mut m, 5, chunks);
+            assert!(!w.triangles.is_empty());
+            assert_eq!(manifold_defects(&w, 5), Defects::default());
+            assert_vertex_health(&w, &m.grid, "thin sheet");
+            // Both sheets must survive: one at x = -0.15, one at x = +0.15
+            assert!(w.vertices.iter().any(|v| v[0] < 0.0), "lost the -x sheet");
+            assert!(w.vertices.iter().any(|v| v[0] > 0.0), "lost the +x sheet");
+        }
+    }
+
+    #[test]
+    fn sharp_crease_is_manifold() {
+        let mut m = mesher(OCTAHEDRON);
+        m.set_grid(-3.0, -3.0, -3.0, 6.0, 5).unwrap();
+        for chunks in [1, 4] {
+            let w = mesh_welded(&mut m, 5, chunks);
+            assert!(!w.triangles.is_empty());
+            assert_eq!(manifold_defects(&w, 5), Defects::default());
+            assert_vertex_health(&w, &m.grid, "octahedron");
+            for v in &w.vertices {
+                let l1 = (v[0] as f64).abs() + (v[1] as f64).abs() + (v[2] as f64).abs();
+                assert!((l1 - 2.0).abs() < 0.4, "vertex off the octahedron: {v:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn crossing_planes_stay_manifold() {
+        let mut m = mesher(CROSSING_PLANES);
+        m.set_grid(-3.0, -3.0, -3.0, 6.0, 5).unwrap();
+        for chunks in [1, 4] {
+            let w = mesh_welded(&mut m, 5, chunks);
+            assert!(!w.triangles.is_empty());
+            assert_vertex_health(&w, &m.grid, "crossing planes");
+            assert_eq!(manifold_defects(&w, 5), Defects::default());
         }
     }
 }
