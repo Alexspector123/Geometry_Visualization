@@ -29,10 +29,10 @@ export function CanvasControl({
     <>
       <div className='absolute top-3 right-3 z-20 flex flex-col items-end gap-2'>
         <Button
-          type='button'
+          variant='outline'
           onClick={() => setSettingsOpen((v) => !v)}
           aria-label='Toggle viewport settings'
-          className='border-border bg-background/85 text-muted-foreground hover:text-foreground hover:border-foreground/25 flex size-8 cursor-pointer items-center justify-center rounded border backdrop-blur-md transition-colors'
+          className='bg-background/85 text-muted-foreground size-7 cursor-pointer px-3 py-2 backdrop-blur-md transition-colors duration-400 ease-in-out lg:size-10'
         >
           <Settings className='size-4' />
         </Button>
@@ -43,26 +43,26 @@ export function CanvasControl({
           className='border-border bg-background/85 divide-border flex flex-col divide-y overflow-hidden rounded border backdrop-blur-md'
         >
           <Button
-            type='button'
+            variant='outline'
             onClick={() => zoomBy(ZOOM_IN_FACTOR)}
             aria-label='Zoom in'
-            className='text-muted-foreground hover:text-foreground hover:bg-muted/50 flex size-8 cursor-pointer items-center justify-center transition-colors'
+            className='bg-background/85 text-muted-foreground size-7 cursor-pointer px-3 py-2 backdrop-blur-md transition-colors duration-400 ease-in-out lg:size-10'
           >
             <Plus className='size-4' />
           </Button>
           <Button
-            type='button'
+            variant='outline'
             onClick={() => zoomBy(ZOOM_OUT_FACTOR)}
             aria-label='Zoom out'
-            className='text-muted-foreground hover:text-foreground hover:bg-muted/50 flex size-8 cursor-pointer items-center justify-center transition-colors'
+            className='bg-background/85 text-muted-foreground size-7 cursor-pointer px-3 py-2 backdrop-blur-md transition-colors duration-400 ease-in-out lg:size-10'
           >
             <Minus className='size-4' />
           </Button>
           <Button
-            type='button'
+            variant='outline'
             onClick={handleHome}
             aria-label='Reset view'
-            className='text-muted-foreground hover:text-foreground hover:bg-muted/50 flex size-8 cursor-pointer items-center justify-center transition-colors'
+            className='bg-background/85 text-muted-foreground size-7 cursor-pointer px-3 py-2 backdrop-blur-md transition-colors duration-400 ease-in-out lg:size-10'
           >
             <Home className='size-4' />
           </Button>

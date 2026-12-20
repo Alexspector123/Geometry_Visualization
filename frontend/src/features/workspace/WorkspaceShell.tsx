@@ -1,6 +1,7 @@
 'use client';
 
 import { IGridStatus, IViewportData } from '@/components/common';
+import { FormulaNotes } from '@/components/common/note/FormulaNotes';
 import { Settingbar } from '@/components/common/Settingbar';
 import { SettingPanel } from '@/components/ui/canvas/setting-panel';
 import { CanvasControl } from '@/features/canvas-page/CanvasControl';
@@ -83,6 +84,7 @@ export function WorkspaceShell({
             updateExpression={updateExpression}
           />
           <CanvasControl setSettingsOpen={setSettingsOpen} viewport={viewport} />
+          <FormulaNotes />
           <SettingPanel
             open={settingsOpen}
             onClose={() => setSettingsOpen(false)}
