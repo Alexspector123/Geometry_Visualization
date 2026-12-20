@@ -8,7 +8,7 @@ import type { MathfieldElement } from 'mathlive';
 import { useCallback, useMemo, useState } from 'react';
 import { MathField, type MoveOutDirection } from '../math-field';
 import { errorExpressionHandler } from './errorExpressionHandler';
-import { ExpressionSetting } from './ExpressionSetting';
+import { ExpressionSettingBox } from './ExpressionSettingBox';
 
 export const ExpressionInput = (props: {
   expression: IGeoElement;
@@ -128,7 +128,7 @@ export const ExpressionInput = (props: {
               align='start'
               className='border-border bg-background w-56 overflow-hidden p-0'
             >
-              <ExpressionSetting expression={expression} updateExpression={updateExpression} />
+              <ExpressionSettingBox expression={expression} updateExpression={updateExpression} />
             </PopoverContent>
           </Popover>
 

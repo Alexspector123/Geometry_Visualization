@@ -21,11 +21,12 @@ const TABS: ITab[] = [
 interface ISidebarProps {
   expressions: IGeoElement[];
   onExpressionsChange: (expressions: IGeoElement[]) => void;
+  updateExpression: (id: string, updates: Partial<IGeoElement>) => void;
   readOnly?: boolean;
 }
 
 export default function ToolSection(props: ISidebarProps) {
-  const { expressions, onExpressionsChange, readOnly } = props;
+  const { expressions, onExpressionsChange, updateExpression, readOnly } = props;
   const [activeTab, setActiveTab] = useState(TABS[0].id);
   const [collapsed, setCollapsed] = useState(false);
   const [width, setWidth] = useState(320);
@@ -153,6 +154,7 @@ export default function ToolSection(props: ISidebarProps) {
           <ExpressionBox
             expressions={expressions}
             onChange={onExpressionsChange}
+            onUpdateExpression={updateExpression}
             readOnly={readOnly}
           />
         ) : (

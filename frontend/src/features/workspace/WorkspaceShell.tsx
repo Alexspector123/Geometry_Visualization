@@ -11,7 +11,7 @@ import { IGeoElement } from '@/interface';
 import { useGeoStore } from '@/stores';
 import { formatDefinition } from '@/util/labelHandler';
 import type { ReactNode, RefObject } from 'react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 interface WorkspaceShellProps {
   is3D: boolean;
@@ -32,8 +32,16 @@ export function WorkspaceShell({
   rightSlot,
   banner,
 }: WorkspaceShellProps) {
-  const { elements } = useGeoStore();
+  const { elements, updateElement } = useGeoStore();
   const [expressions, setExpressions] = useState<IGeoElement[]>([]);
+
+  const updateExpression = useCallback(
+    (id: string, updates: Partial<IGeoElement>) => {
+      setExpressions((prev) => prev.map((e) => (e.id === id ? { ...e, ...updates } : e)));
+      updateElement(id, updates);
+    },
+    [updateElement],
+  );
 
   const [showGrid, setShowGrid] = useState(true);
   const [showAxes, setShowAxes] = useState(true);
@@ -64,10 +72,16 @@ export function WorkspaceShell({
         <ToolSection
           expressions={expressions}
           onExpressionsChange={setExpressions}
+          updateExpression={updateExpression}
           readOnly={readOnly}
         />
         <div className='relative flex-1 overflow-hidden'>
-          <GraphCanvas expressions={expressions} viewport={viewport} gridStatus={gridStatus} />
+          <GraphCanvas
+            expressions={expressions}
+            viewport={viewport}
+            gridStatus={gridStatus}
+            updateExpression={updateExpression}
+          />
           <CanvasControl setSettingsOpen={setSettingsOpen} viewport={viewport} />
           <SettingPanel
             open={settingsOpen}

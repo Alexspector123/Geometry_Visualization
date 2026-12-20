@@ -4,12 +4,12 @@ import { IGeoElement } from '@/interface';
 import { useCallback } from 'react';
 import { ColorPicker } from './ColorPicker';
 
-interface IExpressionSettingProps {
+interface IExpressionSettingBoxProps {
   expression: IGeoElement;
   updateExpression: (id: string, updates: Partial<IGeoElement>) => void;
 }
 
-export const ExpressionSetting = (props: IExpressionSettingProps) => {
+export const ExpressionSettingBox = (props: IExpressionSettingBoxProps) => {
   const { expression, updateExpression } = props;
   const toggleId = `visibility-${expression.id}`;
 

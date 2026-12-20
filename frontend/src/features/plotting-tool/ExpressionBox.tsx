@@ -5,8 +5,9 @@ import type { MoveOutDirection } from '@/components/common/math-field';
 import { ScrollArea } from '@/components/ui';
 import { createDefaultExpression } from '@/core/math/Expression';
 import { Dimension, IGeoElement } from '@/interface';
-import { useCanvasStore } from '@/stores';
+import { activeDimension, isInDimension, useCanvasStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
+import { parseDefinition } from '@/util/labelHandler';
 import { debounce } from 'lodash';
 import { Plus } from 'lucide-react';
 import type { MathfieldElement } from 'mathlive';
@@ -15,24 +16,30 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 interface IExpressionPanel {
   expressions: IGeoElement[];
   onChange: (expressions: IGeoElement[]) => void;
+  onUpdateExpression: (id: string, updates: Partial<IGeoElement>) => void;
   readOnly?: boolean;
 }
 
 export const ExpressionBox = (props: IExpressionPanel) => {
-  const { expressions, onChange, readOnly } = props;
-  const { addElement, removeElement, elements, updateElement } = useGeoStore();
+  const { expressions, onChange, onUpdateExpression, readOnly } = props;
+  const { addElement, removeElement, elements } = useGeoStore();
   const is3D = useCanvasStore((state) => state.is3D);
-  const mode: Dimension = is3D ? '3D' : '2D';
+  const mode: Dimension = activeDimension(is3D);
 
   const visibleExpressions = useMemo(
-    () => expressions.filter((e) => (e.dimension ?? mode) === mode),
-    [expressions, mode],
+    () => expressions.filter((e) => isInDimension(e, is3D)),
+    [expressions, is3D],
   );
   const hiddenCount = expressions.length - visibleExpressions.length;
 
   // One live math field per row
   const fieldsRef = useRef(new Map<string, MathfieldElement>());
   const pendingFocusRef = useRef<string | null>(null);
+
+  // The store sync is debounced, so its callback must read the latest rows
+  // instead of the array captured when typing started.
+  const expressionsRef = useRef(expressions);
+  expressionsRef.current = expressions;
 
   const registerField = useCallback(
     (id: string) => (mathfield: MathfieldElement | null) => {
@@ -74,7 +81,8 @@ export const ExpressionBox = (props: IExpressionPanel) => {
           const result = addElementFn({
             ...currentExpr,
           });
-          if (result && result.fullDisplay && result.fullDisplay !== currentExpr.definition) {
+          const { label: userLabel } = parseDefinition(currentExpr.definition);
+          if (userLabel && result.fullDisplay && result.fullDisplay !== currentExpr.definition) {
             onSynced(id, result.fullDisplay);
           }
         },
@@ -88,24 +96,20 @@ export const ExpressionBox = (props: IExpressionPanel) => {
       const currentExpr = expressions.find((e) => e.id === id);
       if (!currentExpr) return;
 
-      const updatedExpr = { ...currentExpr, ...updates };
-      const newExpressions = expressions.map((e) => (e.id === id ? updatedExpr : e));
-      onChange(newExpressions);
-
-      if (updates.definition !== undefined) {
-        debouncedSyncToStore(id, updatedExpr, addElement, (id: string, normalizedText: string) => {
-          onChange(
-            expressions.map((e) => (e.id === id ? { ...e, definition: normalizedText } : e)),
-          );
-        });
-      } else {
-        updateElement(id, {
-          color: updatedExpr.color,
-          isVisible: updatedExpr.isVisible,
-        });
+      if (updates.definition === undefined) {
+        onUpdateExpression(id, updates);
+        return;
       }
+
+      const updatedExpr = { ...currentExpr, ...updates };
+      onChange(expressions.map((e) => (e.id === id ? updatedExpr : e)));
+      debouncedSyncToStore(id, updatedExpr, addElement, (id: string, normalizedText: string) => {
+        onChange(
+          expressionsRef.current.map((e) => (e.id === id ? { ...e, definition: normalizedText } : e)),
+        );
+      });
     },
-    [expressions, elements, addElement, updateElement, onChange, debouncedSyncToStore],
+    [expressions, elements, addElement, onUpdateExpression, onChange, debouncedSyncToStore],
   );
 
   const removeExpression = useCallback(
@@ -144,9 +148,9 @@ export const ExpressionBox = (props: IExpressionPanel) => {
   return (
     <div className='flex h-full flex-col'>
       <ScrollArea className='min-h-0 flex-1'>
-        <ul className='flex flex-col gap-1 p-2'>
+        <ul className='flex min-w-0 flex-col gap-1 p-2'>
           {visibleExpressions.map((expression, index) => (
-            <li key={expression.id}>
+            <li key={expression.id} className='min-w-0'>
               <ExpressionInput
                 expression={expression}
                 index={index}

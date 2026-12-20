@@ -1,6 +1,7 @@
 import { InteractiveGraph } from '@/components/common';
 import { CustomGrid, IGridStatus, IViewportData } from '@/components/common/grid/Grid';
 import { useScenePalette } from '@/components/common/grid/scene-palette';
+import { ElementSettingsOverlay } from '@/features/plotting/ElementSettingsOverlay';
 import { ToolPreview } from '@/features/plotting-tool/preview/ToolPreview';
 import { GeometryRenderer } from '@/features/plotting/GeometryRenderer';
 import { SceneController } from '@/features/plotting/ScreenController';
@@ -25,8 +26,9 @@ export const GraphCanvas = (props: {
   expressions: IGeoElement[];
   viewport: React.RefObject<IViewportData>;
   gridStatus: IGridStatus;
+  updateExpression: (id: string, updates: Partial<IGeoElement>) => void;
 }) => {
-  const { expressions, viewport, gridStatus } = props;
+  const { expressions, viewport, gridStatus, updateExpression } = props;
   const palette = useScenePalette();
   const is3D = useCanvasStore((state) => state.is3D);
 
@@ -45,6 +47,7 @@ export const GraphCanvas = (props: {
       )}
       <ToolPreview />
       <InteractiveGraph viewportRef={viewport} />
+      <ElementSettingsOverlay expressions={expressions} updateExpression={updateExpression} />
     </Canvas>
   );
 };
