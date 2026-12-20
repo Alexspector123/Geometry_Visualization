@@ -12,8 +12,6 @@ interface ISettingPanelProps {
   onShowGridChange: (v: boolean) => void;
   showAxes: boolean;
   onShowAxesChange: (v: boolean) => void;
-  wireframe: boolean;
-  onWireframeChange: (v: boolean) => void;
   mode: boolean;
 }
 
@@ -24,17 +22,7 @@ const SNAP_VIEWS = [
 ] as const;
 
 export function SettingPanel(props: ISettingPanelProps) {
-  const {
-    open,
-    onClose,
-    showGrid,
-    onShowGridChange,
-    showAxes,
-    onShowAxesChange,
-    wireframe,
-    onWireframeChange,
-    mode,
-  } = props;
+  const { open, onClose, showGrid, onShowGridChange, showAxes, onShowAxesChange, mode } = props;
   const requestView = useCanvasStore((state) => state.requestView);
 
   if (!open) return null;
@@ -42,16 +30,6 @@ export function SettingPanel(props: ISettingPanelProps) {
   const toggles = [
     { id: 'grid-toggle', label: 'Show grid', value: showGrid, onChange: onShowGridChange },
     { id: 'axes-toggle', label: 'Show axes', value: showAxes, onChange: onShowAxesChange },
-    ...(mode
-      ? [
-          {
-            id: 'wireframe-toggle',
-            label: 'Wireframe',
-            value: wireframe,
-            onChange: onWireframeChange,
-          },
-        ]
-      : []),
   ];
 
   return (

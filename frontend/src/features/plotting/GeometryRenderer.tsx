@@ -4,7 +4,7 @@ import { IGeoElement } from '@/interface';
 import { elementsInDimension, useCanvasStore } from '@/stores/canvasStore';
 import { useGeoStore } from '@/stores/geoStore';
 import { useToolStore } from '@/stores/toolStore';
-import { Fragment, useMemo } from 'react';
+import { useMemo } from 'react';
 import { ImplicitGraph } from '../canvas-page/graph-render/ImplicitGraph';
 import { CircleEntity } from './entity/CircleEntity';
 import { LineEntity } from './entity/LineEntity';
@@ -46,11 +46,12 @@ export const GeometryRenderer = (props: {
 
           case 'GRAPH':
             return (
-              <Fragment key={expr.id}>
-                <ambientLight intensity={0.5} />
-                <directionalLight position={[10, 10, 10]} intensity={1.5} />
-                <ImplicitGraph element={geoEl} viewportRef={viewportRef} />
-              </Fragment>
+              <ImplicitGraph
+                key={expr.id}
+                element={geoEl}
+                viewportRef={viewportRef}
+                displayMode={geoEl.displayMode}
+              />
             );
 
           case 'CIRCLE':

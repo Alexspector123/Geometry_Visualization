@@ -53,6 +53,8 @@ export const SceneController = () => {
 
   return (
     <>
+      <ambientLight intensity={0.5} />
+
       {!is3D ? (
         <OrthographicCamera
           makeDefault
@@ -62,7 +64,9 @@ export const SceneController = () => {
           far={5000}
         />
       ) : (
-        <PerspectiveCamera makeDefault position={[20, -20, 20]} fov={50} near={0.1} far={5000} />
+        <PerspectiveCamera makeDefault position={[20, -20, 20]} fov={50} near={0.1} far={5000}>
+          <pointLight intensity={1.5} decay={0} />
+        </PerspectiveCamera>
       )}
 
       <OrbitControls

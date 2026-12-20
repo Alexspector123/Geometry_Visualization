@@ -1,5 +1,6 @@
 import { ICircle } from './Circle';
 import { ILine } from './Line';
+import { GraphDisplayMode } from './Meshing';
 import { IPoint } from './Point';
 
 type type = 'POINT' | 'LINE' | 'GRAPH' | 'CIRCLE' | 'OTHER' | 'VARIABLE' | 'ARRAY';
@@ -20,4 +21,6 @@ export interface IGeoElement {
   params: IPoint | ILine | ICircle | any;
   parents: string[];
   children: string[];
+  // GRAPH-only, 3D-only
+  displayMode?: GraphDisplayMode;
 }

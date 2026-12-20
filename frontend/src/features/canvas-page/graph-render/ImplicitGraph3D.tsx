@@ -1,5 +1,5 @@
 import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
-import { IMeshChunk } from '@/interface/Meshing';
+import { GraphDisplayMode, IMeshChunk } from '@/interface/Meshing';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -117,8 +117,9 @@ export const ImplicitGraph3D = (props: {
   color: string;
   visible: boolean;
   viewportRef: React.RefObject<any>;
+  displayMode?: GraphDisplayMode;
 }) => {
-  const { stream, color, visible, viewportRef } = props;
+  const { stream, color, visible, viewportRef, displayMode = 'solid' } = props;
   const groupRef = useRef<THREE.Group>(null);
   const slotsRef = useRef<Slot[]>([]);
   const usedSlotsRef = useRef(0);
@@ -139,6 +140,14 @@ export const ImplicitGraph3D = (props: {
       (slot.mesh.material as THREE.MeshLambertMaterial).color.set(color);
     }
   }, [material, color]);
+
+  useEffect(() => {
+    const wireframe = displayMode === 'wireframe';
+    material.wireframe = wireframe;
+    for (const slot of slotsRef.current) {
+      (slot.mesh.material as THREE.MeshLambertMaterial).wireframe = wireframe;
+    }
+  }, [material, displayMode]);
 
   useEffect(
     () => () => {

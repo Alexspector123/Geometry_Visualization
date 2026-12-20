@@ -4,7 +4,7 @@ import {
   syncMainThreadEvaluator,
 } from '@/core/solvers/mainThreadEngine';
 import { useGraphWorker } from '@/hooks/useGraphWorker';
-import { IGeoElement } from '@/interface';
+import { GraphDisplayMode, IGeoElement } from '@/interface';
 import { useCanvasStore } from '@/stores';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -15,9 +15,10 @@ import { calculate2DBounds, calculate3DBounds } from './util';
 interface Props {
   viewportRef: React.RefObject<any>;
   element: IGeoElement;
+  displayMode?: GraphDisplayMode;
 }
 
-export const ImplicitGraph = ({ viewportRef, element }: Props) => {
+export const ImplicitGraph = ({ viewportRef, element, displayMode }: Props) => {
   const is3D = useCanvasStore((state) => state.is3D);
   const syncGraphGeometry = useCanvasStore((state) => state.syncGraphGeometry);
   const removeGraphGeometry = useCanvasStore((state) => state.removeGraphGeometry);
@@ -98,6 +99,7 @@ export const ImplicitGraph = ({ viewportRef, element }: Props) => {
         color={element.color}
         visible={element.isVisible}
         viewportRef={viewportRef}
+        displayMode={displayMode}
       />
     );
   }

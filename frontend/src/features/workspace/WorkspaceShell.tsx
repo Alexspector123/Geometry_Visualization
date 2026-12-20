@@ -46,7 +46,6 @@ export function WorkspaceShell({
 
   const [showGrid, setShowGrid] = useState(true);
   const [showAxes, setShowAxes] = useState(true);
-  const [wireframe, setWireframe] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const gridStatus: IGridStatus = { showGrid, showAxes };
@@ -92,8 +91,6 @@ export function WorkspaceShell({
             onShowGridChange={setShowGrid}
             showAxes={showAxes}
             onShowAxesChange={setShowAxes}
-            wireframe={wireframe}
-            onWireframeChange={setWireframe}
             mode={is3D}
           />
         </div>
