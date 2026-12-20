@@ -1000,6 +1000,37 @@ mod tests {
     }
 
     #[test]
+    fn corner_aligned_planes_survive_chunking() {
+        // 21.6 = BOX_WORLD_SIZE * 1.2: the voxel the app really uses is not a power of two
+        for (min, size) in [(-10.8f64, 21.6f64), (-24.0, 48.0)] {
+            for depth in [4u32, 5, 6] {
+                for expr in ["y - x", "z - x", "z - y", "y - 1.37", "x + 0.3*y - 0.5"] {
+                    let mut m = mesher(expr);
+                    m.set_grid(min, min, min, size, depth).unwrap();
+
+                    let base = mesh_welded(&mut m, depth, 1);
+                    assert!(!base.triangles.is_empty(), "{expr} min={min} d={depth}");
+                    assert_eq!(manifold_defects(&base, depth), Defects::default(), "{expr}");
+
+                    for chunks in [2u32, 4] {
+                        let w = mesh_welded(&mut m, depth, chunks);
+                        assert_eq!(
+                            base.triangles.len(),
+                            w.triangles.len(),
+                            "{expr} min={min} d={depth}: {chunks}^3 chunking lost quads"
+                        );
+                        assert_eq!(
+                            manifold_defects(&w, depth),
+                            Defects::default(),
+                            "{expr} min={min} d={depth} ch={chunks}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn crossing_planes_stay_manifold() {
         let mut m = mesher(CROSSING_PLANES);
         m.set_grid(-3.0, -3.0, -3.0, 6.0, 5).unwrap();

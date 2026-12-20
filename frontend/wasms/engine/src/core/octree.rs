@@ -11,12 +11,12 @@ pub fn collect_leaves(
     span: i64,
     out: &mut Vec<u32>,
 ) {
-    let lo = grid.corner_position(ix, iy, iz);
-    let size = span as f64 * grid.voxel;
+    let low = grid.corner_position(ix, iy, iz);
+    let high = grid.corner_position(ix + span, iy + span, iz + span);
     let range = engine.eval_interval(
-        Interval::new(lo.x, lo.x + size),
-        Interval::new(lo.y, lo.y + size),
-        Interval::new(lo.z, lo.z + size),
+        Interval::new(low.x, high.x),
+        Interval::new(low.y, high.y),
+        Interval::new(low.z, high.z),
     );
     if range.min > 0.0 || range.max < 0.0 {
         return;
