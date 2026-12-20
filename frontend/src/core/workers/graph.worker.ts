@@ -1,5 +1,5 @@
 import { Implicit2DSolver } from '@/core/solvers/2DSolver/Implicit2DSolver';
-import { Implicit3DSolver, setWasmMemory } from '@/core/solvers/3DSolver';
+import { Implicit3DSolver, reportJobCost, setWasmMemory } from '@/core/solvers/3DSolver';
 import initWasm from '../../../public/wasm/engine';
 
 // Max time spent meshing between event-loop yields; bounds how long a superseded job keeps running
@@ -80,8 +80,9 @@ function solve2D(request: ISolveRequest): void {
 
 async function solve3D(request: ISolveRequest): Promise<void> {
   const solver = solvers3D.get(request.ownerId, request.definition);
+  const startedAt = performance.now();
+  let lastYield = startedAt;
 
-  let lastYield = performance.now();
   for (const chunk of solver.solveChunks(request.bounds)) {
     if (chunk) {
       post({ type: '3D_CHUNK', jobId: request.jobId, data: chunk }, [
@@ -96,6 +97,9 @@ async function solve3D(request: ISolveRequest): Promise<void> {
     lastYield = performance.now();
     if (!isCurrent(request)) return; // superseded by a newer request
   }
+
+  // Only a job that ran to the end says what this machine can sustain
+  reportJobCost(performance.now() - startedAt, solver.truncated);
   post({ type: '3D_DONE', jobId: request.jobId });
 }
 
