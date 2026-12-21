@@ -79,7 +79,6 @@ export const SceneController = () => {
         mouseButtons={{
           LEFT: is3D ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN,
           MIDDLE: THREE.MOUSE.DOLLY,
-          RIGHT: THREE.MOUSE.PAN,
         }}
       />
     </>

@@ -1,3 +1,4 @@
+export * from './grid/Grid';
 export * from './grid/scene-palette';
 export * from './InteractiveGraph';
 export * from './Navbar';
