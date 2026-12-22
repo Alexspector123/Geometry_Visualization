@@ -46,9 +46,6 @@ function DemoPanel({
       <div className='aspect-4/3 w-full'>
         <GalleryDemo expression={preset.expression} dimension={dimension} />
       </div>
-      <div className='border-border text-action overflow-x-auto border-t px-4 py-3 text-[0.9375rem] whitespace-nowrap'>
-        {preset.expression} = 0
-      </div>
     </figure>
   );
 }
@@ -83,7 +80,7 @@ export function PresetGallery() {
       <DimensionSwitch dimension={gallery.dimension} onSelect={gallery.selectDimension} />
 
       <div className='grid gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8'>
-        {/* Demo viewport: follows the site's light/dark theme, same as the rest of the page */}
+        {/* Demo viewport */}
         <motion.div
           className='flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start'
           initial={reducedMotion ? false : 'hidden'}
@@ -94,7 +91,7 @@ export function PresetGallery() {
           <DemoPanel preset={gallery.current} dimension={gallery.dimension} panelRef={demoRef} />
         </motion.div>
 
-        {/* Preset list: rows, no cards; a click pins one open and pauses the cycle */}
+        {/* Preset list */}
         <motion.div
           className='relative flex min-h-0 flex-col overflow-y-auto'
           style={{ height: demoHeight ?? DEFAULT_LIST_HEIGHT }}
