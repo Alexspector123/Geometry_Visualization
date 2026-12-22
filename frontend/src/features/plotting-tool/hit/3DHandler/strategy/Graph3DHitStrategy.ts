@@ -25,12 +25,14 @@ export class Graph3DHitStrategy implements IHitStrategy {
     const hit = picker3D.pickPoint(renderer.gl, renderer.camera, screenPoint.x, screenPoint.y, ray);
     if (!hit || !this.labelById.has(hit.ownerId)) return;
 
+    const logical = picker3D.worldToLogical(hit.ownerId, hit.point) ?? hit.point;
+
     out.push({
       type: 'GRAPH',
       id: hit.ownerId,
       priority: this.priority,
       distance: ray.origin.distanceTo(hit.point),
-      data: { x: hit.point.x, y: hit.point.y, z: hit.point.z },
+      data: { x: logical.x, y: logical.y, z: logical.z },
       label: this.labelById.get(hit.ownerId) ?? '',
     });
   }
@@ -42,9 +44,15 @@ export class Graph3DHitStrategy implements IHitStrategy {
     z: number = 0,
     ray?: THREE.Ray,
   ): IProjection | null {
-    const point =
-      (ray && picker3D.raycastOwner(ownerId, ray)) ||
-      picker3D.nearestVertexOnOwnerMesh(ownerId, x, y, z);
+    if (ray) {
+      const worldHit = picker3D.raycastOwner(ownerId, ray);
+      if (worldHit) {
+        const point = picker3D.worldToLogical(ownerId, worldHit) ?? worldHit;
+        return { x: point.x, y: point.y, z: point.z };
+      }
+    }
+
+    const point = picker3D.nearestVertexOnOwnerMesh(ownerId, x, y, z);
     return point ? { x: point.x, y: point.y, z: point.z } : null;
   }
 

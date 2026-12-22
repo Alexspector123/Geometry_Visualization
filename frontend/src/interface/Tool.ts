@@ -63,4 +63,11 @@ export abstract class BaseTool {
   getPreview(ctx: InteractionContext): PreviewElement | null {
     return null;
   }
+
+  // Params of a point this tool has already placed
+  // passed to getSmartPoint/addPoint as the construction-plane anchor
+  // Ensure the next 3D click stays at the same depth as that point
+  protected anchorOf(ctx: InteractionContext, ref?: { id: string } | null) {
+    return ref ? ctx.data.elements.get(ref.id)?.params : undefined;
+  }
 }

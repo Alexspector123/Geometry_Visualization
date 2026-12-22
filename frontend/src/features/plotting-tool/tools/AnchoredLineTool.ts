@@ -57,10 +57,10 @@ export abstract class AnchoredLineTool extends BaseTool {
   }
 
   getPreview(ctx: InteractionContext): PreviewElement {
-    const { pos } = getSmartPoint(ctx);
     const { elements, viewport } = ctx.data;
 
-    const anchor = this.selectedPoint && elements.get(this.selectedPoint.id)?.params;
+    const anchor = this.anchorOf(ctx, this.selectedPoint);
+    const { pos } = getSmartPoint(ctx, anchor);
     const hostLine = this.selectedLine && elements.get(this.selectedLine.id)?.params;
 
     // No host line yet: nothing to be parallel/perpendicular to — just the ghost point

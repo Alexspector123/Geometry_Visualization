@@ -18,5 +18,4 @@ export interface IGeoElement {
   params: IPoint | ILine | ICircle | any;
   parents: string[];
   children: string[];
-  dimension?: Dimension;
 }

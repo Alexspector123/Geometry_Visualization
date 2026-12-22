@@ -10,7 +10,8 @@ export class CircleTool extends BaseTool {
   onPointerDown(ctx: InteractionContext) {
     const { actions } = ctx;
 
-    const { currentPointId, currentPointLabel } = addPoint(ctx);
+    const anchor = this.anchorOf(ctx, this.selectedPoints[0]);
+    const { currentPointId, currentPointLabel } = addPoint(ctx, anchor);
 
     // Centre and rim point must differ, otherwise the radius is zero
     if (this.selectedPoints.length > 0 && this.selectedPoints[0].id === currentPointId) return;
@@ -45,14 +46,12 @@ export class CircleTool extends BaseTool {
   }
 
   getPreview(ctx: InteractionContext): PreviewElement {
-    const { pos } = getSmartPoint(ctx);
+    const center = this.anchorOf(ctx, this.selectedPoints[0]);
+    const { pos } = getSmartPoint(ctx, center);
 
-    if (this.selectedPoints.length === 0) return { type: 'point', point: pos };
+    if (this.selectedPoints.length === 0 || !center) return { type: 'point', point: pos };
 
-    const center = ctx.data.elements.get(this.selectedPoints[0].id)?.params;
-    if (!center) return { type: 'point', point: pos };
-
-    const radius = Math.hypot(pos.x - center.x, pos.y - center.y);
+    const radius = Math.hypot(pos.x - center.x, pos.y - center.y, (pos.z ?? 0) - (center.z ?? 0));
     return { type: 'circle', center: { x: center.x, y: center.y, z: center.z ?? 0 }, radius };
   }
 }

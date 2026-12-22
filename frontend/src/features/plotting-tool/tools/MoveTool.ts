@@ -26,12 +26,13 @@ export class MoveTool extends BaseTool {
       return;
     }
 
-    const { point, actions, ray } = ctx;
+    const { point, actions, ray, is3D, data } = ctx;
 
+    const scale = is3D ? (data.viewport?.scale ?? 1) : 1;
     const delta = {
-      x: point.x - this.lastMousePos.x,
-      y: point.y - this.lastMousePos.y,
-      z: (point.z || 0) - (this.lastMousePos.z || 0),
+      x: (point.x - this.lastMousePos.x) / scale,
+      y: (point.y - this.lastMousePos.y) / scale,
+      z: ((point.z || 0) - (this.lastMousePos.z || 0)) / scale,
     };
 
     if (delta.x !== 0 || delta.y !== 0) {

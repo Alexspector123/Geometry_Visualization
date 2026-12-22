@@ -1,3 +1,4 @@
+import { isUnderCursor } from '@/features/plotting-tool/hit/3DHandler/strategy/util';
 import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
 
 interface IOnRim extends IProjection {
@@ -19,11 +20,12 @@ export class Circle3DHitStrategy implements IHitStrategy {
   }
 
   collectCandidate(ctx: IHitContext, out: IHitResult[]) {
-    const { point, threshold } = ctx;
+    const { point, renderer, screenPoint } = ctx;
+    if (!renderer || !screenPoint) return;
 
     for (const [id, el] of this.circles.entries()) {
       const rim = this.rimOf(el.params, point.x, point.y, point.z);
-      if (!rim || rim.distance >= threshold) continue;
+      if (!rim || !isUnderCursor(rim, screenPoint, renderer)) continue;
 
       out.push({
         type: 'CIRCLE',

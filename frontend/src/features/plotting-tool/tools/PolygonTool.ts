@@ -18,13 +18,14 @@ export class PolygonTool extends BaseTool {
       return;
     }
 
-    const { currentPointId, currentPointLabel } = addPoint(ctx);
+    const prevVertex = this.points[this.points.length - 1];
+    const anchor = this.anchorOf(ctx, prevVertex);
+    const { currentPointId, currentPointLabel } = addPoint(ctx, anchor);
 
     if (this.points.length > 0 && currentPointId === this.points[this.points.length - 1].id) return;
 
-    if (this.points.length > 0) {
-      const prev = this.points[this.points.length - 1];
-      this.addSegment(actions, prev, { id: currentPointId, label: currentPointLabel });
+    if (prevVertex) {
+      this.addSegment(actions, prevVertex, { id: currentPointId, label: currentPointLabel });
     }
     this.points.push({ id: currentPointId, label: currentPointLabel });
   }
@@ -39,7 +40,9 @@ export class PolygonTool extends BaseTool {
   }
 
   getPreview(ctx: InteractionContext): PreviewElement {
-    const { pos } = getSmartPoint(ctx);
+    const last = this.points[this.points.length - 1];
+    const anchor = this.anchorOf(ctx, last);
+    const { pos } = getSmartPoint(ctx, anchor);
     return polylinePreview(this.points, ctx.data.elements, pos);
   }
 
@@ -72,9 +75,6 @@ export class PolygonTool extends BaseTool {
 
     this.addSegment(actions, last, first);
 
-    // 'POLYGON' is not an ElementType; the old code only compiled because
-    // finishPolygon took `actions: any`. Labels are identical either way
-    // (both fall to OBJECT_SERIES), and nothing renders this element yet.
     actions.addElement({
       id: crypto.randomUUID(),
       label: actions.getNextAvailableLabel('OTHER'),
