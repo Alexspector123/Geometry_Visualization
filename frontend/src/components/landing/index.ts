@@ -7,6 +7,7 @@ export * from './galleryBox';
 export * from './galleryDemo';
 export * from './galleryDemo2D';
 export * from './galleryDemo3D';
+export * from './hero-figure';
 export * from './monoChip';
 export * from './motion-variants';
 export { default as PipelineDemo } from './pipeline-demo';
