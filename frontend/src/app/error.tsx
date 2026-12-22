@@ -5,6 +5,7 @@ import {
   statusActionPrimary,
   statusActionSecondary,
 } from '@/components/common/StatusScreen';
+import { Button } from '@/components/ui';
 import { RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect } from 'react';
@@ -29,10 +30,10 @@ export default function AppError({
       detail={error.digest ? `digest ${error.digest}` : error.message || undefined}
       actions={
         <>
-          <button type='button' onClick={reset} className={statusActionPrimary}>
+          <Button onClick={reset} className={statusActionPrimary}>
             <RotateCcw className='size-4' />
             Try again
-          </button>
+          </Button>
           <Link href='/' className={statusActionSecondary}>
             Back to home
           </Link>

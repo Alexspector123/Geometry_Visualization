@@ -5,14 +5,15 @@ import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
 
 export const statusActionPrimary =
-  'group inline-flex h-11 items-center gap-2 rounded border border-indigo-500/50 ' +
-  'bg-indigo-500/15 px-6 font-mono text-sm text-indigo-700 transition-all duration-300 ' +
-  'ease-out hover:-translate-y-0.5 hover:bg-indigo-500/25 dark:text-indigo-200';
+  'group bg-action text-action-foreground inline-flex h-11 items-center gap-2 rounded-lg px-6 ' +
+  'font-mono text-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:brightness-110 ' +
+  'focus-visible:outline-action focus-visible:outline-2 focus-visible:outline-offset-2';
 
 export const statusActionSecondary =
-  'border-border bg-background text-foreground/90 hover:border-foreground/25 ' +
-  'hover:text-foreground inline-flex h-11 items-center gap-2 rounded border px-6 ' +
-  'font-mono text-sm transition-all duration-300 ease-out hover:-translate-y-0.5';
+  'bg-background text-foreground/90 hover:text-action ' +
+  'hover:ring-action inline-flex h-11 items-center gap-2 rounded-lg hover:ring-2 px-6 ' +
+  'font-mono text-sm transition-all duration-300 ease-out hover:-translate-y-0.5 ' +
+  'focus-visible:outline-action focus-visible:outline-2 focus-visible:outline-offset-2';
 
 interface StatusScreenProps {
   code: string;
@@ -22,6 +23,7 @@ interface StatusScreenProps {
   detail?: string;
   actions?: ReactNode;
   className?: string;
+  topSlot?: ReactNode;
 }
 
 export function StatusScreen({
@@ -32,6 +34,7 @@ export function StatusScreen({
   detail,
   actions,
   className,
+  topSlot,
 }: StatusScreenProps) {
   return (
     <div
@@ -43,9 +46,10 @@ export function StatusScreen({
       <TechnicalGrid size={56} />
 
       <div className='relative w-full max-w-xl'>
-        <p className='font-mono text-[11px] tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400/90'>
-          <span className='text-muted-foreground/70'>{code} / </span>
-          {eyebrow}
+        {topSlot && <div className='mb-2 flex justify-center'>{topSlot}</div>}
+        <p className='text-xl tracking-[0.18em] uppercase'>
+          <span className='text-action'>{code} </span>
+          <span className='text-foreground font-semibold'>{eyebrow}</span>
         </p>
 
         <h1 className='text-foreground mt-4 text-2xl font-semibold tracking-tight text-balance sm:text-3xl'>
