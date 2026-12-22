@@ -4,10 +4,14 @@ import { cn } from '@/lib/utils';
 import { ThemeProvider } from '@/providers';
 import { ClerkCustomProvider } from '@/providers/clerk.provider';
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono, Inter } from 'next/font/google';
+import { Geist, Geist_Mono, Lexend } from 'next/font/google';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
+const lexend = Lexend({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
+});
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -30,7 +34,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang='en' suppressHydrationWarning className={cn('font-sans', inter.variable)}>
+    <html lang='en' suppressHydrationWarning className={cn('font-sans', lexend.variable)}>
       <body className={`${geistSans.variable} ${geistMono.variable} h-full w-full antialiased`}>
         <ClerkCustomProvider>
           <ThemeProvider>
