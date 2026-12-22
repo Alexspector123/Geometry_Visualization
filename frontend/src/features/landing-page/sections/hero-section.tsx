@@ -21,14 +21,14 @@ export function HeroSection() {
           <div className='mt-7 flex flex-wrap items-center gap-5'>
             <Link
               href='/workspace'
-              className='group bg-action text-action-foreground inline-flex h-12 items-center gap-2 rounded-[var(--radius)] px-6 text-[0.9375rem] font-semibold transition-all duration-200 ease-out hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--action)]'
+              className='group bg-action text-action-foreground focus-visible:outline-action inline-flex h-12 items-center gap-2 rounded-lg px-6 text-[0.9375rem] font-semibold transition-all duration-200 ease-out hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2'
             >
               Start drawing
               <ArrowRight className='size-4 transition-transform duration-300 group-hover:translate-x-1' />
             </Link>
             <Link
               href='/2d'
-              className='text-foreground decoration-guide hover:decoration-action text-[0.9375rem] font-medium underline underline-offset-[5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--action)]'
+              className='text-foreground decoration-guide hover:decoration-action focus-visible:outline-action text-[0.9375rem] font-medium underline underline-offset-[5px] focus-visible:outline-2 focus-visible:outline-offset-2'
             >
               Open an example
             </Link>
@@ -39,7 +39,7 @@ export function HeroSection() {
           </p>
         </div>
 
-        <figure className='bg-background border-border text-foreground m-0 flex h-[340px] flex-col overflow-hidden rounded-[var(--radius-lg)] border sm:h-[400px] lg:h-[440px]'>
+        <figure className='bg-background border-border text-foreground m-0 flex h-85 flex-col overflow-hidden rounded-lg border sm:h-100 lg:h-110'>
           <HeroFigure />
           <figcaption className='text-muted-foreground px-4 pb-4 text-[0.8125rem]'>
             Drag to rotate, or use the arrow keys. Pick another shape above.

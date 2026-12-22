@@ -1,6 +1,5 @@
 'use client';
 
-import { useTheme } from 'next-themes';
 import { useEffect, useRef } from 'react';
 
 export interface CanvasPalette {
@@ -17,43 +16,77 @@ export interface CanvasPalette {
   accentRgb: string; // Base RGB triplet of the accent, for depth-faded strokes: `r, g, b`
 }
 
-const DARK: CanvasPalette = {
-  minor: 'rgba(39, 39, 42, 0.9)', // zinc-800
-  major: 'rgba(63, 63, 70, 0.75)', // zinc-700
-  axis: 'rgba(82, 82, 91, 0.55)', // zinc-600
-  contour: 'rgba(129, 140, 248, 1)', // indigo-400
-  contourSoft: 'rgba(99, 102, 241, 0.35)', // indigo-500
-  vertex: 'rgba(34, 211, 238, 0.9)', // cyan-400
-  cellFill: 'rgba(99, 102, 241, 0.18)',
-  cellStroke: 'rgba(129, 140, 248, 0.55)',
-  prunedStroke: 'rgba(63, 63, 70, 0.6)',
-  label: 'rgba(113, 113, 122, 1)', // zinc-500
-  accentRgb: '129, 140, 248',
-};
+function readToken(name: string, fallback: string) {
+  if (typeof window === 'undefined') return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
 
-const LIGHT: CanvasPalette = {
-  minor: 'rgba(228, 228, 231, 0.95)', // zinc-200
-  major: 'rgba(212, 212, 216, 0.95)', // zinc-300
-  axis: 'rgba(161, 161, 170, 0.8)', // zinc-400
-  contour: 'rgba(79, 70, 229, 0.95)', // indigo-600
-  contourSoft: 'rgba(99, 102, 241, 0.2)', // indigo-500
-  vertex: 'rgba(8, 145, 178, 0.95)', // cyan-600
-  cellFill: 'rgba(99, 102, 241, 0.1)',
-  cellStroke: 'rgba(79, 70, 229, 0.45)',
-  prunedStroke: 'rgba(212, 212, 216, 0.95)',
-  label: 'rgba(113, 113, 122, 1)', // zinc-500
-  accentRgb: '79, 70, 229',
-};
+function hexToRgbTriplet(hex: string, fallback: string) {
+  const match = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!match) return fallback;
+  const n = parseInt(match[1], 16);
+  return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+}
 
-export function useCanvasPalette() {
-  const { resolvedTheme } = useTheme();
-  const paletteRef = useRef<CanvasPalette>(DARK);
-
-  paletteRef.current = resolvedTheme === 'light' ? LIGHT : DARK;
+// Re-reads `build` on mount and whenever the `.dark` class flips
+function useTokenPalette(build: () => CanvasPalette) {
+  const paletteRef = useRef<CanvasPalette>(build());
+  paletteRef.current = build();
 
   useEffect(() => {
-    paletteRef.current = resolvedTheme === 'light' ? LIGHT : DARK;
-  }, [resolvedTheme]);
+    const observer = new MutationObserver(() => {
+      paletteRef.current = build();
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return paletteRef;
+}
+
+function buildSystemPalette(): CanvasPalette {
+  const plot1 = readToken('--plot-1', '#1f5fe0');
+  const plot1Rgb = hexToRgbTriplet(plot1, '31, 95, 224');
+  const mutedForeground = readToken('--muted-foreground', 'oklch(0.556 0 0)');
+  return {
+    minor: readToken('--border', 'oklch(0.922 0 0)'),
+    major: readToken('--guide', '#9fb0c0'),
+    axis: readToken('--foreground', 'oklch(0.145 0 0)'),
+    contour: plot1,
+    contourSoft: `rgba(${plot1Rgb}, 0.22)`,
+    vertex: readToken('--plot-3', '#18925a'),
+    cellFill: `rgba(${plot1Rgb}, 0.12)`,
+    cellStroke: plot1,
+    prunedStroke: readToken('--border', 'oklch(0.922 0 0)'),
+    label: mutedForeground,
+    accentRgb: plot1Rgb,
+  };
+}
+
+export function useCanvasPalette() {
+  return useTokenPalette(buildSystemPalette);
+}
+
+function buildInkPalette(): CanvasPalette {
+  const curve = readToken('--curve', '#63a4ff');
+  const curveSoft = readToken('--curve-soft', 'rgba(99, 164, 255, 0.16)');
+  return {
+    minor: readToken('--ink-grid', '#182434'),
+    major: readToken('--ink-border', '#1d2835'),
+    axis: readToken('--ink-axis', '#3a4d61'),
+    contour: curve,
+    contourSoft: curveSoft,
+    vertex: readToken('--plot-3', '#18925a'),
+    cellFill: curveSoft,
+    cellStroke: curve,
+    prunedStroke: readToken('--ink-border', '#1d2835'),
+    label: readToken('--ink-muted', '#8296ab'),
+    accentRgb: hexToRgbTriplet(readToken('--plot-1', '#1f5fe0'), '99, 164, 255'),
+  };
+}
+
+export function useInkCanvasPalette() {
+  return useTokenPalette(buildInkPalette);
 }

@@ -1,8 +1,9 @@
 'use client';
 
-import { IPreset } from '@/features/landing-page/sections';
+import { IPreset } from '@/features/landing-page/sections/gallery';
 import { cn } from '@/lib/utils';
-import { GalleryArrowButton } from './galleryArrowButton';
+import { ChevronDown } from 'lucide-react';
+import { Button } from '../ui';
 
 interface IGalleryBarProps {
   preset: IPreset;
@@ -12,23 +13,30 @@ interface IGalleryBarProps {
 
 export function GalleryBar({ preset, active, onExpand }: IGalleryBarProps) {
   return (
-    <div
+    <Button
+      variant='ghost'
+      onClick={onExpand}
+      aria-pressed={active}
       className={cn(
-        'border-border bg-background flex h-full w-full items-center gap-3 rounded border px-4 transition-colors',
+        'h-full w-full justify-start gap-3 rounded-lg border-l-[3px] px-4 text-left',
         active
-          ? 'border-foreground/25 bg-muted/40'
-          : 'hover:border-foreground/20 hover:bg-muted/20',
+          ? 'border-l-action bg-surface hover:bg-surface'
+          : 'hover:bg-surface/60 border-l-transparent',
       )}
     >
       <div className='min-w-0 flex-1'>
         <p className='text-foreground truncate text-sm font-semibold tracking-tight'>
           {preset.name}
         </p>
-        <code className='text-muted-foreground mt-0.5 block truncate font-mono text-[11px]'>
-          {preset.expression} = 0
-        </code>
+        <p className='text-muted-foreground mt-0.5 truncate text-[13px]'>{preset.kind}</p>
       </div>
-      <GalleryArrowButton expanded={false} onClick={onExpand} label={`Expand ${preset.name}`} />
-    </div>
+      <ChevronDown
+        aria-hidden='true'
+        className={cn(
+          'text-muted-foreground size-4 shrink-0 transition-transform',
+          active && 'rotate-180',
+        )}
+      />
+    </Button>
   );
 }

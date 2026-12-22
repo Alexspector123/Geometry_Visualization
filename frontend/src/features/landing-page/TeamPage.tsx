@@ -7,8 +7,8 @@ import {
   Footer,
   HeroSection,
   HowItWorksSection,
-  PresetGallery,
 } from './sections';
+import { PresetGallery } from './sections/gallery';
 
 export default function TeamPage() {
   return (

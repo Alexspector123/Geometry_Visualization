@@ -1,5 +1,6 @@
 export * from './AnimatedGrid';
 export { default as AnimatedGrid } from './AnimatedGrid';
+export * from './DimensionSwitch';
 export * from './formula';
 export * from './galleryArrowButton';
 export * from './galleryBar';
