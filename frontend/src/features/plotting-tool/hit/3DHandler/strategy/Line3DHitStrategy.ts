@@ -1,4 +1,10 @@
-import { closestPointOnSegment } from '@/features/plotting-tool/hit/3DHandler/strategy/util';
+import {
+  closestPointOnLine,
+  INFINITE_LINE_BOUNDS,
+  isUnderCursor,
+  RAY_BOUNDS,
+  SEGMENT_BOUNDS,
+} from '@/features/plotting-tool/hit/3DHandler/strategy/util';
 import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
 
 interface IFoot extends IProjection {
@@ -20,11 +26,12 @@ export class Line3DHitStrategy implements IHitStrategy {
   }
 
   collectCandidate(ctx: IHitContext, out: IHitResult[]) {
-    const { point, threshold } = ctx;
+    const { point, renderer, screenPoint } = ctx;
+    if (!renderer || !screenPoint) return;
 
     for (const [id, el] of this.lines.entries()) {
-      const foot = this.footOf(el.params, point.x, point.y, point.z);
-      if (!foot || foot.distance >= threshold) continue;
+      const foot = this.footOf(el, point.x, point.y, point.z);
+      if (!foot || !isUnderCursor(foot, screenPoint, renderer)) continue;
 
       out.push({
         type: el.type,
@@ -38,20 +45,21 @@ export class Line3DHitStrategy implements IHitStrategy {
   }
 
   project(ownerId: string, x: number, y: number, z: number = 0): IProjection | null {
-    return this.footOf(this.lines.get(ownerId)?.params, x, y, z);
+    return this.footOf(this.lines.get(ownerId), x, y, z);
   }
 
-  // r = P + t * d
-  private footOf(params: any, px: number, py: number, pz: number): IFoot | null {
-    if (!params) return null;
+  // Foot of the perpendicular from (px, py, pz) onto the element, bounded to the part of the line the element actually covers
+  private footOf(el: any, px: number, py: number, pz: number): IFoot | null {
+    const params = el?.params;
+    if (!params?.p1 || !params?.p2) return null;
 
-    if (params.p1 && params.p2) {
-      const { p1, p2 } = params;
-      const closest = closestPointOnSegment(px, py, pz, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+    const { p1, p2 } = params;
 
-      return { x: closest.x, y: closest.y, z: closest.z, distance: Math.sqrt(closest.distanceSq) };
-    }
+    const subType = el.subType ?? params.subType;
+    const bounds =
+      subType === 'RAY' ? RAY_BOUNDS : params.isInfinite ? INFINITE_LINE_BOUNDS : SEGMENT_BOUNDS;
 
-    return null;
+    const closest = closestPointOnLine(px, py, pz, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, bounds);
+    return { x: closest.x, y: closest.y, z: closest.z, distance: Math.sqrt(closest.distanceSq) };
   }
 }

@@ -25,7 +25,7 @@ export class Graph3DHitStrategy implements IHitStrategy {
     const hit = picker3D.pickPoint(renderer.gl, renderer.camera, screenPoint.x, screenPoint.y, ray);
     if (!hit || !this.labelById.has(hit.ownerId)) return;
 
-    const logical = picker3D.worldToLogical(hit.ownerId, hit.point) ?? hit.point;
+    const logical = picker3D.worldPointToLogical(hit.ownerId, hit.point) ?? hit.point;
 
     out.push({
       type: 'GRAPH',
@@ -47,7 +47,7 @@ export class Graph3DHitStrategy implements IHitStrategy {
     if (ray) {
       const worldHit = picker3D.raycastOwner(ownerId, ray);
       if (worldHit) {
-        const point = picker3D.worldToLogical(ownerId, worldHit) ?? worldHit;
+        const point = picker3D.worldPointToLogical(ownerId, worldHit) ?? worldHit;
         return { x: point.x, y: point.y, z: point.z };
       }
     }

@@ -270,18 +270,25 @@ class Picker3D {
     return hits.length > 0 ? hits[0].point : null;
   }
 
+  // Converts a world-space point into the owner's logical/math space via any one of its registered meshes
+  // Returns null only when the owner has no live mesh to convert with
+  worldPointToLogical(ownerId: string, worldPoint: THREE.Vector3): THREE.Vector3 | null {
+    const [mesh] = this.registry.visibleMeshes(ownerId);
+    return mesh ? mesh.worldToLocal(worldPoint.clone()) : null;
+  }
+
   nearestVertexOnOwnerMesh(ownerId: string, x: number, y: number, z: number): THREE.Vector3 | null {
     const target = new THREE.Vector3(x, y, z);
-    let best: { vertex: THREE.Vector3; mesh: THREE.Mesh; distSq: number } | null = null;
+    let best: { vertex: THREE.Vector3; distSq: number } | null = null;
 
     for (const mesh of this.registry.visibleMeshes(ownerId)) {
       if (mesh.geometry.drawRange.count <= 0) continue;
 
       const candidate = nearestVertexOnMesh(mesh, target);
-      if (candidate && (!best || candidate.distSq < best.distSq)) best = { ...candidate, mesh };
+      if (candidate && (!best || candidate.distSq < best.distSq)) best = candidate;
     }
 
-    return best ? best.vertex.applyMatrix4(best.mesh.matrixWorld) : null;
+    return best?.vertex ?? null;
   }
 }
 

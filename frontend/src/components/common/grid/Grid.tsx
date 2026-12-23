@@ -18,6 +18,10 @@ export interface IViewportData {
   zoom: number;
   initialSize: number;
   step: number;
+  // 3D only: World position = logical position * scale
+  // any 3D entity rendered directly at its logical (math) coordinates must counter-scale a
+  // wrapping group by this factor to land at the right grid cell
+  scale?: number;
   command?: {
     type: string;
     value: number;

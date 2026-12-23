@@ -119,7 +119,12 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
         fullDisplay: formatDefinition(label, result.definition, result.isImplicit),
       };
 
-      hitManager.unlink(finalEl.id, el.type, oldElement?.dimension ?? finalEl.dimension);
+      // Unlink under the type it was indexed with
+      hitManager.unlink(
+        finalEl.id,
+        oldElement?.type ?? el.type,
+        oldElement?.dimension ?? finalEl.dimension,
+      );
 
       (oldElement?.parents ?? []).forEach((parentId) => {
         if (finalEl.parents.includes(parentId)) return;

@@ -42,27 +42,38 @@ export class Circle3DHitStrategy implements IHitStrategy {
     return this.rimOf(this.circles.get(ownerId)?.params, x, y, z);
   }
 
-  /// Closest rim point, found along the ray from the centre
+  // Closest point on the circle's rim, found along the in-plane ray from the centre
   private rimOf(params: any, px: number, py: number, pz: number): IOnRim | null {
-    const { center, radius } = params ?? {};
+    const { center, radius, normalAxis = 2 } = params ?? {};
     if (!center || radius === undefined) return null;
 
-    const dx = px - center.x;
-    const dy = py - center.y;
-    const dz = pz - center.z;
-    const distToCenter = Math.hypot(dx, dy, dz);
+    const projectedDirection = [px - center.x, py - center.y, pz - center.z];
+    projectedDirection[normalAxis] = 0;
+    const distToCenter = Math.hypot(
+      projectedDirection[0],
+      projectedDirection[1],
+      projectedDirection[2],
+    );
 
-    // Pick a stable point on the rim
+    const closestRimPoint = [center.x, center.y, center.z];
     if (distToCenter === 0) {
-      return { x: center.x + radius, y: center.y, z: center.z, distance: radius };
+      // Query projects exactly onto the center — pick a stable in-plane direction
+      closestRimPoint[(normalAxis + 1) % 3] += radius;
+    } else {
+      const scale = radius / distToCenter;
+      for (let i = 0; i < 3; i++) closestRimPoint[i] += projectedDirection[i] * scale;
     }
 
-    const scale = radius / distToCenter;
+    const distanceToRim = Math.hypot(
+      px - closestRimPoint[0],
+      py - closestRimPoint[1],
+      pz - closestRimPoint[2],
+    );
     return {
-      x: center.x + dx * scale,
-      y: center.y + dy * scale,
-      z: center.z + dz * scale,
-      distance: Math.abs(distToCenter - radius),
+      x: closestRimPoint[0],
+      y: closestRimPoint[1],
+      z: closestRimPoint[2],
+      distance: distanceToRim,
     };
   }
 }

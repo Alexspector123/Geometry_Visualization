@@ -1,4 +1,3 @@
-
 import { customMath } from '@/core/math/customMath';
 
 export const RESERVED_LABELS = new Set([
@@ -31,6 +30,30 @@ export interface ParsedDefinition {
   content: string;
   isImplicit: boolean;
 }
+
+// Longest first, so PointOn is glued back together before Point can match its prefix
+const GEO_FUNCTIONS = [
+  'Perpendicular',
+  'Intersect',
+  'Midpoint',
+  'PointOn',
+  'Parallel',
+  'Segment',
+  'Circle',
+  'Vector',
+  'Point',
+  'Line',
+  'Ray',
+];
+
+// `name` with any mix of spaces and `*` allowed between its letters, immediately before a '('
+const SPACED_FUNCTIONS = GEO_FUNCTIONS.map((name) => ({
+  name,
+  pattern: new RegExp(`${name.split('').join('[\\s*]*')}[\\s*]*(?=\\()`, 'g'),
+}));
+
+export const normalizeFunctionNames = (text: string): string =>
+  SPACED_FUNCTIONS.reduce((out, { name, pattern }) => out.replace(pattern, name), text);
 
 export const isValidLabel = (token: string): boolean => {
   return LABEL_PATTERN.test(token) && !RESERVED_LABELS.has(token);
@@ -69,7 +92,7 @@ const hasRelation = (text: string): boolean => {
 };
 
 export const parseDefinition = (input: string): ParsedDefinition => {
-  const content = (input ?? '').trim();
+  const content = normalizeFunctionNames((input ?? '').trim());
   if (!content) return { label: undefined, content: '', isImplicit: false };
 
   const sep = findSeparator(content);
@@ -145,7 +168,9 @@ export const renameLabel = (definition: string, oldLabel: string, newLabel: stri
   } catch (error) {
     console.error('Error in renaming label', error);
 
-    const regex = new RegExp(`\b${oldLabel}\b`, 'g');
+    // \\b, not \b: inside a template literal \b is a backspace character
+    // the fallback never matched anything
+    const regex = new RegExp(`\\b${oldLabel}\\b`, 'g');
     return source.replace(regex, newLabel);
   }
 };

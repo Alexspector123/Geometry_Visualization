@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
 import { GEOMETRY_STYLE } from '@/features/plotting/style/geometryStyle';
 import { previewState } from '../previewState';
 
@@ -42,7 +43,13 @@ export const HoverRing = () => {
 
   return (
     <lineLoop ref={lineRef} geometry={geometry} visible={false}>
-      <lineBasicMaterial color={GEOMETRY_STYLE.selectedColor} transparent opacity={0.7} depthWrite={false} />
+      <lineBasicMaterial
+        color={GEOMETRY_STYLE.selectedColor}
+        transparent
+        opacity={0.7}
+        depthWrite={false}
+        clippingPlanes={CLIP_PLANES}
+      />
     </lineLoop>
   );
 };
