@@ -31,3 +31,8 @@ export const TOOL_REGISTRY = {
 } as const;
 
 export type ToolType = keyof typeof TOOL_REGISTRY;
+
+export const isToolType = (tool: string): tool is ToolType => tool in TOOL_REGISTRY;
+
+export const getToolHint = (tool: string): string | null =>
+  isToolType(tool) ? TOOL_REGISTRY[tool].hint() : null;

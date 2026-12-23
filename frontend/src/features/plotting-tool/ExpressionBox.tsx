@@ -1,11 +1,9 @@
 'use client';
 
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
-
 import type { MoveOutDirection } from '@/components/common/math-field';
 import { Button, ScrollArea } from '@/components/ui';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-
 import { createDefaultExpression } from '@/core/math/Expression';
 import { Dimension, IGeoElement } from '@/interface';
 import { activeDimension, isInDimension, useCanvasStore } from '@/stores';
