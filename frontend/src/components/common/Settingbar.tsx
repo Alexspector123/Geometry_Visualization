@@ -65,7 +65,7 @@ export function Settingbar({ saveStatus, isAnonymous, readOnly, rightSlot }: Set
 
   return (
     <header className='border-border bg-background/85 sticky top-0 z-50 w-full border-b backdrop-blur-xl'>
-      <div className='mx-auto flex h-16 max-w-screen-2xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:h-20 lg:px-6'>
+      <div className='mx-auto flex min-h-16 max-w-screen-2xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:min-h-20 lg:px-6'>
         {/* Identity + document */}
         <div className='flex min-w-0 items-center gap-4'>
           <Link href='/' className='flex items-center gap-3' aria-label='Back to home'>

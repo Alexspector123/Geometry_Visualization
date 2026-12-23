@@ -66,7 +66,7 @@ export function Footer() {
           ))}
         </div>
 
-        <div className='border-border-on-surface flex flex-col items-start justify-between gap-3 border-t pt-6 sm:flex-row sm:items-center'>
+        <div className='flex flex-col items-start justify-between gap-3 pt-6 sm:flex-row sm:items-center'>
           <p className='text-muted-foreground/70 font-mono text-[11px]'>
             © {new Date().getFullYear()} Geost · built for mathematics
           </p>
