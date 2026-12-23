@@ -64,6 +64,7 @@ export default function NewWorkspacePage() {
     try {
       const token = await getToken();
       const canvas = await canvasApi.create(token as string, {
+        dimension: (dimension ?? '2d') as '2d' | '3d',
         viewport_config: viewport.current as unknown as Record<string, any>,
         state: Array.from(elements.values()) as any,
       });

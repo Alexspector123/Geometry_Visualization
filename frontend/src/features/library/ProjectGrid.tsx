@@ -6,7 +6,13 @@ import { motion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { ProjectCard } from './ProjectCard';
 
-export function ProjectGrid({ projects }: { projects: ICanva[] }) {
+export function ProjectGrid({
+  projects,
+  onDelete,
+}: {
+  projects: ICanva[];
+  onDelete: (id: string) => void;
+}) {
   if (projects.length === 0) {
     return (
       <div className='border-border flex flex-col items-center justify-center rounded border border-dashed py-20 text-center'>
@@ -30,7 +36,7 @@ export function ProjectGrid({ projects }: { projects: ICanva[] }) {
       variants={staggerContainer(0.06)}
     >
       {projects.map((project) => (
-        <ProjectCard key={project.id} project={project} />
+        <ProjectCard key={project.id} project={project} onDelete={onDelete} />
       ))}
     </motion.div>
   );

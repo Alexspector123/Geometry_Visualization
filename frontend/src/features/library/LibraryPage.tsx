@@ -3,105 +3,67 @@
 import { Navbar } from '@/components/common/Navbar';
 import { fadeUp } from '@/components/landing/motion-variants';
 import { CanvaFilter, CanvaSort, ICanva } from '@/interface';
+import { canvasApi } from '@/lib/api';
+import { useAuth } from '@clerk/nextjs';
 import { motion } from 'framer-motion';
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ProfileHeader } from './ProfileHeader';
 import { ProjectGrid } from './ProjectGrid';
 import { ProjectToolbar } from './ProjectToolbar';
 
-const mockProjects: ICanva[] = [
-  {
-    id: '1',
-    title: 'Trigonometric Functions',
-    kind: '2d',
-    updatedAt: '2 hours ago',
-    views: 42,
-    isPublic: true,
-    expressions: ['sin(x)', 'cos(x)', 'tan(x)'],
-    thumbnail: { type: 'gradient', from: '#4F46E5', to: '#818CF8' },
-  },
-  {
-    id: '2',
-    title: '3D Surface Plot',
-    kind: '3d',
-    updatedAt: '1 day ago',
-    views: 18,
-    isPublic: true,
-    expressions: ['z = sin(x) * cos(y)'],
-    thumbnail: { type: 'gradient', from: '#059669', to: '#34D399' },
-  },
-  {
-    id: '3',
-    title: 'Quadratic Exploration',
-    kind: '2d',
-    updatedAt: '3 days ago',
-    views: 65,
-    isPublic: true,
-    expressions: ['x^2', 'x^2 + 2x + 1', '-x^2 + 4'],
-    thumbnail: { type: 'gradient', from: '#D97706', to: '#FBBF24' },
-  },
-  {
-    id: '4',
-    title: 'Circle Constructions',
-    kind: 'geometry',
-    updatedAt: '5 days ago',
-    views: 23,
-    isPublic: true,
-    expressions: [],
-    thumbnail: { type: 'gradient', from: '#E11D48', to: '#FB7185' },
-  },
-  {
-    id: '5',
-    title: 'Parametric Curves',
-    kind: '2d',
-    updatedAt: '1 week ago',
-    views: 31,
-    isPublic: true,
-    expressions: ['sin(2t)', 'cos(3t)'],
-    thumbnail: { type: 'gradient', from: '#7C3AED', to: '#A78BFA' },
-  },
-  {
-    id: '6',
-    title: 'Vector Fields',
-    kind: '3d',
-    updatedAt: '2 weeks ago',
-    views: 12,
-    isPublic: true,
-    expressions: ['z = x^2 + y^2'],
-    thumbnail: { type: 'gradient', from: '#0891B2', to: '#67E8F9' },
-  },
-];
-
 export function LibraryPage() {
+  const { getToken, isLoaded, isSignedIn } = useAuth();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<CanvaFilter>('all');
   const [sort, setSort] = useState<CanvaSort>('recent');
+  const [projects, setProjects] = useState<ICanva[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const projects = useMemo(() => {
-    let result = mockProjects;
+  // Debounce search so every keystroke doesn't fire a request
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(id);
+  }, [search]);
 
-    if (filter !== 'all') {
-      result = result.filter((p) => p.kind === filter);
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      setProjects([]);
+      setIsLoading(false);
+      return;
     }
 
-    // TODO: debounce once this reads from a real API instead of an in-memory array.
-    if (search) {
-      const query = search.toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.title.toLowerCase().includes(query) ||
-          p.expressions.some((e) => e.toLowerCase().includes(query)),
-      );
-    }
+    let cancelled = false;
+    setIsLoading(true);
+    (async () => {
+      const token = await getToken();
+      const result = await canvasApi.list(token as string, {
+        dimension: filter === 'all' ? undefined : filter,
+        search: debouncedSearch || undefined,
+        sort,
+      });
+      if (!cancelled) {
+        setProjects(result as unknown as ICanva[]);
+        setIsLoading(false);
+      }
+    })();
 
-    if (sort === 'alphabetical') {
-      result = [...result].sort((a, b) => a.title.localeCompare(b.title));
-    } else if (sort === 'views') {
-      result = [...result].sort((a, b) => b.views - a.views);
-    }
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoaded, isSignedIn, filter, debouncedSearch, sort, getToken]);
 
-    return result;
-  }, [search, filter, sort]);
+  const handleDelete = async (id: string) => {
+    const previous = projects;
+    setProjects((p) => p.filter((proj) => proj.id !== id));
+    try {
+      const token = await getToken();
+      await canvasApi.remove(id, token as string);
+    } catch {
+      setProjects(previous);
+    }
+  };
 
   return (
     <div className='bg-background flex min-h-screen flex-col'>
@@ -132,7 +94,15 @@ export function LibraryPage() {
             />
           </motion.div>
 
-          <ProjectGrid projects={projects} />
+          {!isLoaded || isLoading ? (
+            <div className='text-muted-foreground py-20 text-center text-sm'>Loading…</div>
+          ) : !isSignedIn ? (
+            <div className='text-muted-foreground py-20 text-center text-sm'>
+              Sign in to see your saved drawings.
+            </div>
+          ) : (
+            <ProjectGrid projects={projects} onDelete={handleDelete} />
+          )}
         </div>
       </main>
     </div>

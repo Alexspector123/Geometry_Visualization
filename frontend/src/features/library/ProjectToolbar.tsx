@@ -14,13 +14,11 @@ const FILTER_LABELS: Record<CanvaFilter, string> = {
   all: 'All',
   '2d': '2D',
   '3d': '3D',
-  geometry: 'Geometry',
 };
 
 const SORT_LABELS: Record<CanvaSort, string> = {
   recent: 'Recent',
   alphabetical: 'Alphabetical',
-  views: 'Most viewed',
 };
 
 export function ProjectToolbar({

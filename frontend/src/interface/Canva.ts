@@ -1,18 +1,15 @@
-export type CanvaKind = '2d' | '3d' | 'geometry';
-export type CanvaFilter = 'all' | CanvaKind;
-export type CanvaSort = 'recent' | 'alphabetical' | 'views';
+export type CanvaDimension = '2d' | '3d';
+export type CanvaFilter = 'all' | CanvaDimension;
+export type CanvaSort = 'recent' | 'alphabetical';
+export type CanvaVisibility = 'PRIVATE' | 'PUBLIC';
 
 export interface ICanva {
   id: string;
   title: string;
-  kind: CanvaKind;
+  dimension: CanvaDimension;
+  visibility: CanvaVisibility;
+  shareToken: string | null;
+  createdAt: string;
   updatedAt: string;
-  views: number;
-  isPublic: boolean;
-  expressions: string[];
-  thumbnail: {
-    type: 'gradient';
-    from: string;
-    to: string;
-  };
+  userId: string;
 }

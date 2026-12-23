@@ -37,16 +37,34 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
 export interface CanvasDto {
   id: string;
   title: string;
+  dimension: '2d' | '3d';
   visibility: 'PRIVATE' | 'PUBLIC';
   shareToken: string | null;
+  thumbnail_url: string;
   viewport_config: Record<string, any> | null;
   state: unknown[] | null;
+  updatedAt: string;
+  createdAt: string;
   userId: string;
 }
 
 export const canvasApi = {
-  create: (token: string, data: Partial<CanvasDto> & { viewport_config: Record<string, any> }) =>
-    apiFetch<CanvasDto>('/canvas', { method: 'POST', token, body: JSON.stringify(data) }),
+  create: (
+    token: string,
+    data: Partial<CanvasDto> & { dimension: '2d' | '3d'; viewport_config: Record<string, any> },
+  ) => apiFetch<CanvasDto>('/canvas', { method: 'POST', token, body: JSON.stringify(data) }),
+
+  list: (
+    token: string,
+    opts: { dimension?: '2d' | '3d'; search?: string; sort?: 'recent' | 'alphabetical' } = {},
+  ) => {
+    const params = new URLSearchParams();
+    if (opts.dimension) params.set('dimension', opts.dimension);
+    if (opts.search) params.set('search', opts.search);
+    if (opts.sort) params.set('sort', opts.sort);
+    const qs = params.toString();
+    return apiFetch<CanvasDto[]>(`/canvas${qs ? `?${qs}` : ''}`, { token });
+  },
 
   get: (
     id: string,
@@ -70,4 +88,7 @@ export const canvasApi = {
 
   share: (id: string, authToken: string) =>
     apiFetch<CanvasDto>(`/canvas/${id}/share`, { method: 'POST', token: authToken }),
+
+  remove: (id: string, authToken: string) =>
+    apiFetch<void>(`/canvas/${id}`, { method: 'DELETE', token: authToken }),
 };

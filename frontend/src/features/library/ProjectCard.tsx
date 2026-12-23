@@ -11,10 +11,34 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ICanva } from '@/interface';
 import { motion } from 'framer-motion';
-import { Copy, ExternalLink, MoreVertical, Pencil, Share2, Trash2 } from 'lucide-react';
+import { ExternalLink, MoreVertical, Share2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 
-export function ProjectCard({ project }: { project: ICanva }) {
+const GRADIENT_PAIRS = [
+  ['#4F46E5', '#818CF8'],
+  ['#059669', '#34D399'],
+  ['#D97706', '#FBBF24'],
+  ['#7C3AED', '#A78BFA'],
+  ['#0891B2', '#67E8F9'],
+  ['#E11D48', '#FB7185'],
+];
+
+function gradientFor(id: string) {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  const [from, to] = GRADIENT_PAIRS[hash % GRADIENT_PAIRS.length];
+  return { from, to };
+}
+
+export function ProjectCard({
+  project,
+  onDelete,
+}: {
+  project: ICanva;
+  onDelete: (id: string) => void;
+}) {
+  const { from, to } = gradientFor(project.id);
+
   return (
     <motion.div
       variants={fadeUp}
@@ -22,9 +46,7 @@ export function ProjectCard({ project }: { project: ICanva }) {
     >
       <div
         className='relative aspect-16/10 overflow-hidden'
-        style={{
-          backgroundImage: `linear-gradient(135deg, ${project.thumbnail.from}33, ${project.thumbnail.to}22)`,
-        }}
+        style={{ backgroundImage: `linear-gradient(135deg, ${from}33, ${to}22)` }}
       >
         <div
           aria-hidden='true'
@@ -46,14 +68,14 @@ export function ProjectCard({ project }: { project: ICanva }) {
           <path
             d='M 0 80 Q 50 30 100 60 T 200 50'
             fill='none'
-            stroke={project.thumbnail.from}
+            stroke={from}
             strokeWidth='2'
             opacity='0.5'
           />
           <path
             d='M 0 90 Q 60 50 120 70 T 200 65'
             fill='none'
-            stroke={project.thumbnail.to}
+            stroke={to}
             strokeWidth='1.5'
             opacity='0.4'
           />
@@ -65,7 +87,7 @@ export function ProjectCard({ project }: { project: ICanva }) {
             asChild
             className='rounded font-mono text-xs transition-all duration-200 hover:-translate-y-0.5'
           >
-            <Link href='/workspace'>
+            <Link href={`/${project.dimension}/${project.id}?mode=edit`}>
               <ExternalLink className='mr-1.5 size-3.5' />
               Open project
             </Link>
@@ -89,19 +111,16 @@ export function ProjectCard({ project }: { project: ICanva }) {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align='end'>
-              <DropdownMenuItem>
-                <Pencil className='mr-2 size-3.5' />
-                Rename
+              <DropdownMenuItem asChild>
+                <Link href={`/${project.dimension}/${project.id}?mode=edit`}>
+                  <Share2 className='mr-2 size-3.5' />
+                  Open to share
+                </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Copy className='mr-2 size-3.5' />
-                Duplicate
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Share2 className='mr-2 size-3.5' />
-                Share
-              </DropdownMenuItem>
-              <DropdownMenuItem className='text-destructive focus:text-destructive'>
+              <DropdownMenuItem
+                className='text-destructive focus:text-destructive'
+                onClick={() => onDelete(project.id)}
+              >
                 <Trash2 className='mr-2 size-3.5' />
                 Delete
               </DropdownMenuItem>
@@ -110,29 +129,11 @@ export function ProjectCard({ project }: { project: ICanva }) {
         </div>
 
         <div className='flex items-center gap-2'>
-          <MonoChip>{project.kind}</MonoChip>
+          <MonoChip>{project.dimension.toUpperCase()}</MonoChip>
           <span className='text-muted-foreground/70 font-mono text-[11px]'>
-            {project.updatedAt}
+            {new Date(project.updatedAt).toLocaleDateString()}
           </span>
         </div>
-
-        {project.expressions.length > 0 && (
-          <div className='mt-1 flex flex-wrap gap-1'>
-            {project.expressions.slice(0, 2).map((expr) => (
-              <code
-                key={expr}
-                className='bg-muted/60 text-muted-foreground inline-block rounded px-1.5 py-0.5 font-mono text-[10px]'
-              >
-                {expr}
-              </code>
-            ))}
-            {project.expressions.length > 2 && (
-              <span className='text-muted-foreground/70 inline-block px-1.5 py-0.5 font-mono text-[10px]'>
-                +{project.expressions.length - 2} more
-              </span>
-            )}
-          </div>
-        )}
       </div>
     </motion.div>
   );
