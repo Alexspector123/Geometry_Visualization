@@ -118,13 +118,14 @@ export const Grid3D = (props: { viewportRef: any; gridStatus: IGridStatus }) => 
           <GridPlanes
             primary={gridStepLocal.primary}
             secondary={gridStepLocal.secondary}
-            s={zoomScale}
+            scale={zoomScale}
+            thick={!!gridStatus.thickLines}
           />
         )}
 
         {gridStatus.showAxes && (
           <group>
-            <AxisCylinders meshRefs={axisMeshRefs} />
+            <AxisCylinders meshRefs={axisMeshRefs} thick={!!gridStatus.thickLines} />
 
             <LabelPool refs={xRefs} color={palette.axisLabel3D} rotation={[0, 0, 0]} />
             <LabelPool refs={yRefs} color={palette.axisLabel3D} rotation={[0, 0, 0]} />

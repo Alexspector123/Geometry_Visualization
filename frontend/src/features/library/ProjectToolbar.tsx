@@ -44,13 +44,13 @@ export function ProjectToolbar({
           placeholder='Search projects...'
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          className='h-8 w-52 rounded pl-8 font-mono text-xs'
+          className='h-8 w-52 rounded pl-8 text-xs'
         />
       </div>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant='outline' size='sm' className='rounded font-mono text-xs'>
+          <Button variant='outline' size='sm' className='cursor-pointer rounded text-xs'>
             <Filter className='size-3.5' />
             {FILTER_LABELS[filter]}
           </Button>
@@ -66,7 +66,7 @@ export function ProjectToolbar({
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant='outline' size='sm' className='rounded font-mono text-xs'>
+          <Button variant='outline' size='sm' className='cursor-pointer rounded text-xs'>
             <SortAsc className='size-3.5' />
             {SORT_LABELS[sort]}
           </Button>

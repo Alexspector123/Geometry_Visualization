@@ -1,4 +1,6 @@
+import type { ColourMode } from '@/constants/Color';
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
+import { Dimension, IGeoElement } from '@/interface/GeoElement';
 import { ISegmentBuffer } from '@/interface/GraphGeometry';
 import { create } from 'zustand';
 
@@ -8,9 +10,13 @@ interface ICanvasState {
   viewRequest: 'xy' | 'xz' | 'yz' | null;
   /// Contour polyline per graph id — the same buffer the renderer draws
   graphSegments: Record<string, ISegmentBuffer>;
+  thickLines: boolean;
+  colourMode: ColourMode;
   toggleDimension: () => void;
   setDimension: (is3D: boolean) => void;
   setGridStep: (step: number) => void;
+  setThickLines: (v: boolean) => void;
+  setColourMode: (mode: ColourMode) => void;
   syncGraphGeometry: (id: string, segments: ISegmentBuffer) => void;
   removeGraphGeometry: (id: string) => void;
   requestView: (view: any) => void;
@@ -22,10 +28,14 @@ export const useCanvasStore = create<ICanvasState>()((set) => ({
   is3D: false,
   graphSegments: {},
   viewRequest: null,
+  thickLines: false,
+  colourMode: 'default',
   // --------------------------------------------------------------
   setGridStep: (step) => set({ gridStep: step }),
   toggleDimension: () => set((state) => ({ is3D: !state.is3D })),
   setDimension: (is3D) => set({ is3D }),
+  setThickLines: (v) => set({ thickLines: v }),
+  setColourMode: (mode) => set({ colourMode: mode }),
   // --------------------------------------------------------------
   syncGraphGeometry: (id, segments) =>
     set((state) => {
@@ -47,3 +57,13 @@ export const useCanvasStore = create<ICanvasState>()((set) => ({
   requestView: (view) => set({ viewRequest: view }),
   clearViewRequest: () => set({ viewRequest: null }),
 }));
+
+export const activeDimension = (is3D: boolean): Dimension => (is3D ? '3D' : '2D');
+
+export const isInDimension = (element: Pick<IGeoElement, 'dimension'>, is3D: boolean) =>
+  (element.dimension ?? activeDimension(is3D)) === activeDimension(is3D);
+
+export const elementsInDimension = <T extends Pick<IGeoElement, 'dimension'>>(
+  elements: T[],
+  is3D: boolean,
+) => elements.filter((element) => isInDimension(element, is3D));

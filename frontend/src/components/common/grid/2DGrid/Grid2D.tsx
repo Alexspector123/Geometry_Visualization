@@ -137,6 +137,8 @@ export const Grid2D = (props: {
     );
   });
 
+  const lineScale = gridStatus.thickLines ? 2 : 1;
+
   return (
     <group>
       {gridStatus.showGrid && (
@@ -144,10 +146,10 @@ export const Grid2D = (props: {
           args={[100, 100]}
           position={[0, 0, -0.01]}
           sectionSize={gridConfig.primaryStep}
-          sectionThickness={1.5}
+          sectionThickness={1.5 * lineScale}
           sectionColor={palette.gridSection}
           cellSize={gridConfig.secondaryStep}
-          cellThickness={1.3}
+          cellThickness={1.3 * lineScale}
           cellColor={palette.gridCell}
           fadeDistance={(size.width / camera.zoom) * 1.5}
           rotation={[Math.PI / 2, 0, 0]}
@@ -157,11 +159,15 @@ export const Grid2D = (props: {
       {gridStatus.showAxes && (
         <>
           <mesh position={[camera.position.x, 0, -0.005]}>
-            <planeGeometry args={[gridConfig.maxX - gridConfig.minX, 2 / camera.zoom]} />
+            <planeGeometry
+              args={[gridConfig.maxX - gridConfig.minX, (2 / camera.zoom) * lineScale]}
+            />
             <meshBasicMaterial color={palette.axis} transparent opacity={palette.axisOpacity} />
           </mesh>
           <mesh position={[0, camera.position.y, -0.005]}>
-            <planeGeometry args={[2 / camera.zoom, gridConfig.maxY - gridConfig.minY]} />
+            <planeGeometry
+              args={[(2 / camera.zoom) * lineScale, gridConfig.maxY - gridConfig.minY]}
+            />
             <meshBasicMaterial color={palette.axis} transparent opacity={palette.axisOpacity} />
           </mesh>
           <LabelPool refs={xLabelRefs} color={palette.axisLabel} rotation={[0, 0, 0]} />

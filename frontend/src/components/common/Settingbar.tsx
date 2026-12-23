@@ -4,10 +4,12 @@ import { SaveStatus } from '@/hooks/useWorkspacePersistence';
 import { cn } from '@/lib';
 import { useCanvasStore } from '@/stores';
 import { Show, SignInButton, UserButton } from '@clerk/nextjs';
+import { motion } from 'framer-motion';
 import { FolderOpen, Loader2, Sigma } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { Button } from '../ui';
 import ThemeButton from './ThemeButton';
 
 const MODES = [
@@ -37,7 +39,7 @@ function SaveStatusBadge({ status, isAnonymous }: { status: SaveStatus; isAnonym
   return (
     <span
       className={cn(
-        'text-muted-foreground flex items-center gap-1 font-mono text-xs',
+        'text-muted-foreground flex items-center gap-1 text-xs',
         status === 'error' && 'text-destructive',
       )}
     >
@@ -63,23 +65,22 @@ export function Settingbar({ saveStatus, isAnonymous, readOnly, rightSlot }: Set
 
   return (
     <header className='border-border bg-background/85 sticky top-0 z-50 w-full border-b backdrop-blur-xl'>
-      <div className='mx-auto flex min-h-12 max-w-screen-2xl flex-wrap items-center justify-between gap-2 px-3 py-1.5'>
+      <div className='mx-auto flex h-16 max-w-screen-2xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:h-20 lg:px-6'>
         {/* Identity + document */}
-        <div className='flex min-w-0 items-center gap-3'>
-          <Link href='/' className='flex items-center gap-2.5' aria-label='Back to home'>
-            <span className='border-border bg-muted/50 flex size-8 items-center justify-center rounded border'>
-              <Sigma className='size-4 text-indigo-600 dark:text-indigo-400' />
+        <div className='flex min-w-0 items-center gap-4'>
+          <Link href='/' className='flex items-center gap-3' aria-label='Back to home'>
+            <span className='border-border bg-muted/50 flex size-9 items-center justify-center rounded-lg border sm:size-10'>
+              <Sigma className='text-action size-5' />
             </span>
-            <span className='text-foreground text-sm font-semibold tracking-tight'>Geost</span>
           </Link>
 
-          <div className='border-border text-muted-foreground hidden items-center gap-2 border-l pl-3 sm:flex'>
+          <div className='border-border text-muted-foreground hidden items-center gap-2 border-l pl-4 sm:flex'>
             <FolderOpen className='size-4' />
-            <span className='font-mono text-xs'>untitled</span>
+            <span className='text-sm'>untitled</span>
           </div>
 
           {readOnly && (
-            <span className='bg-muted text-muted-foreground rounded-full px-2 py-0.5 font-mono text-xs font-medium'>
+            <span className='bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs font-medium'>
               View only
             </span>
           )}
@@ -87,31 +88,37 @@ export function Settingbar({ saveStatus, isAnonymous, readOnly, rightSlot }: Set
         </div>
 
         {/* Controls */}
-        <div className='flex items-center gap-2'>
+        <div className='flex items-center gap-3'>
           {rightSlot}
 
           <div
             role='group'
             aria-label='Dimension'
-            className='border-border bg-muted/40 flex items-center rounded border p-0.5'
+            className='border-border bg-muted/40 relative flex items-center rounded-lg border p-1'
           >
             {MODES.map((mode) => {
               const active = mode.is3D === is3D;
               return (
-                <button
+                <Button
                   key={mode.id}
-                  type='button'
                   onClick={() => !active && navigateToDimension(mode.is3D)}
                   aria-pressed={active}
                   className={cn(
-                    'cursor-pointer rounded-sm px-3 py-1 font-mono text-xs transition-colors',
+                    'relative z-10 cursor-pointer rounded-md border border-transparent bg-transparent px-3.5 py-1.5 text-sm font-medium transition-colors',
                     active
-                      ? 'bg-background text-foreground border-border border'
-                      : 'text-muted-foreground hover:text-foreground border border-transparent',
+                      ? 'text-foreground'
+                      : 'text-muted-foreground hover:text-foreground dark:hover:bg-action-foreground',
                   )}
                 >
+                  {active && (
+                    <motion.span
+                      layoutId='dimension-pill'
+                      transition={{ type: 'spring', stiffness: 500, damping: 35 }}
+                      className='bg-background border-border dark:bg-action absolute inset-0 -z-10 rounded-md border'
+                    />
+                  )}
                   {mode.label}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -120,12 +127,13 @@ export function Settingbar({ saveStatus, isAnonymous, readOnly, rightSlot }: Set
 
           <Show when='signed-out'>
             <SignInButton>
-              <button
-                type='button'
-                className='text-muted-foreground hover:text-foreground cursor-pointer rounded px-2 py-1.5 font-mono text-xs transition-colors'
+              <Button
+                variant='ghost'
+                size='lg'
+                className='bg-action text-action-foreground hover:text-action cursor-pointer rounded-lg px-4 font-semibold transition-all duration-300 hover:bg-transparent hover:ring-3'
               >
                 Login
-              </button>
+              </Button>
             </SignInButton>
           </Show>
           <Show when='signed-in'>

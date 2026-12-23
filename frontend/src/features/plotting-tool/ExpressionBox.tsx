@@ -2,7 +2,8 @@
 
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
 import type { MoveOutDirection } from '@/components/common/math-field';
-import { ScrollArea } from '@/components/ui';
+import { Button, ScrollArea } from '@/components/ui';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { createDefaultExpression } from '@/core/math/Expression';
 import { Dimension, IGeoElement } from '@/interface';
 import { activeDimension, isInDimension, useCanvasStore } from '@/stores';
@@ -105,7 +106,9 @@ export const ExpressionBox = (props: IExpressionPanel) => {
       onChange(expressions.map((e) => (e.id === id ? updatedExpr : e)));
       debouncedSyncToStore(id, updatedExpr, addElement, (id: string, normalizedText: string) => {
         onChange(
-          expressionsRef.current.map((e) => (e.id === id ? { ...e, definition: normalizedText } : e)),
+          expressionsRef.current.map((e) =>
+            e.id === id ? { ...e, definition: normalizedText } : e,
+          ),
         );
       });
     },
@@ -147,6 +150,30 @@ export const ExpressionBox = (props: IExpressionPanel) => {
 
   return (
     <div className='flex h-full flex-col'>
+      <header className='border-border flex items-center justify-between gap-2 border-b px-2 py-2'>
+        {readOnly ? (
+          <span className='text-foreground px-1 text-sm font-semibold'>Equations</span>
+        ) : (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                onClick={addExpression}
+                aria-label={`Add a new ${mode} expression`}
+                className='text-foreground hover:bg-surface hover:text-action cursor-pointer gap-1.5 rounded bg-transparent px-1.5 py-1 text-left text-sm font-semibold transition-colors'
+              >
+                <Plus className='size-4 shrink-0' />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side='bottom'>Add a new expression</TooltipContent>
+          </Tooltip>
+        )}
+        {hiddenCount > 0 && (
+          <span className='text-muted-foreground/70 shrink-0 font-mono text-[10px]'>
+            {hiddenCount} hidden in {is3D ? '2D' : '3D'}
+          </span>
+        )}
+      </header>
+
       <ScrollArea className='min-h-0 flex-1'>
         <ul className='flex min-w-0 flex-col gap-1 p-2'>
           {visibleExpressions.map((expression, index) => (
@@ -166,26 +193,6 @@ export const ExpressionBox = (props: IExpressionPanel) => {
           ))}
         </ul>
       </ScrollArea>
-
-      <footer className='border-border divide-border shrink-0 divide-y border-t'>
-        {!readOnly && (
-          <div className='p-2'>
-            <button
-              type='button'
-              onClick={addExpression}
-              className='border-border text-muted-foreground flex w-full cursor-pointer items-center justify-center gap-2 rounded border border-dashed py-2 font-mono text-xs transition-colors hover:border-indigo-500/50 hover:bg-indigo-500/10 hover:text-indigo-700 dark:hover:text-indigo-300'
-            >
-              <Plus className='size-3.5' />
-              Add {mode} expression
-            </button>
-            {hiddenCount > 0 && (
-              <p className='text-muted-foreground/70 mt-2 px-1 font-mono text-[10px]'>
-                {hiddenCount} hidden in {is3D ? '2D' : '3D'}
-              </p>
-            )}
-          </div>
-        )}
-      </footer>
     </div>
   );
 };

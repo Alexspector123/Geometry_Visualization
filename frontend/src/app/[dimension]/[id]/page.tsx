@@ -13,6 +13,7 @@ import { ApiError, CanvasDto, canvasApi } from '@/lib/api';
 import { useCanvasStore } from '@/stores';
 import { notify } from '@/util';
 import { useAuth } from '@clerk/nextjs';
+import { debounce } from 'lodash';
 import { ArrowRight, Link as LinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, useParams, useSearchParams } from 'next/navigation';
@@ -119,6 +120,30 @@ export default function SavedWorkspacePage() {
     dimension === '3d' ? '3d' : '2d',
   );
 
+  const canvasRef = useRef(canvas);
+  canvasRef.current = canvas;
+  const isOwnerRef = useRef(isOwner);
+  isOwnerRef.current = isOwner;
+
+  const saveHiddenTools = useRef(
+    debounce((hidden: string[]) => {
+      const current = canvasRef.current;
+      if (!current || !isOwnerRef.current || effectiveMode !== 'edit') return;
+      getToken()
+        .then((token) => {
+          if (!token) return;
+          return canvasApi.update(current.id, token, {
+            viewport_config: { ...viewport.current, hiddenTools: hidden },
+          });
+        })
+        .catch(() => {
+          notify.error('Tool bar layout not saved', {
+            description: 'Check your connection and try again.',
+          });
+        });
+    }, 600),
+  ).current;
+
   if (loadState === 'invalid-dimension' || loadState === 'not-found') notFound();
 
   if (loadState === 'forbidden') {
@@ -153,6 +178,7 @@ export default function SavedWorkspacePage() {
       readOnly={effectiveMode !== 'edit'}
       saveStatus={saveStatus}
       isAnonymous={isAnonymous}
+      onHiddenToolsChange={saveHiddenTools}
       rightSlot={
         isOwner ? (
           <Button variant='outline' size='sm' onClick={handleShare} className='gap-1.5'>

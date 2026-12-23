@@ -30,6 +30,7 @@ export interface IViewportData {
 export interface IGridStatus {
   showGrid: boolean;
   showAxes: boolean;
+  thickLines?: boolean;
 }
 
 export const CustomGrid = (props: {

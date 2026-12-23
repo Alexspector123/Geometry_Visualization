@@ -40,7 +40,7 @@ export function CanvasControl({
         <div
           role='group'
           aria-label='Zoom'
-          className='border-border bg-background/85 divide-border flex flex-col divide-y overflow-hidden rounded border backdrop-blur-md'
+          className='bg-background/85 flex flex-col gap-2 divide-y overflow-hidden rounded backdrop-blur-md'
         >
           <Button
             variant='outline'

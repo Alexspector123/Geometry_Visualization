@@ -71,7 +71,7 @@ export function Navbar() {
               <Button
                 variant='ghost'
                 size='lg'
-                className='hover:text-action-foreground text-foreground decoration-guide hover:decoration-action hover:bg-action hidden cursor-pointer px-4 transition-colors duration-300 ease-in-out sm:inline-flex'
+                className='dark:hover:bg-action hover:text-action-foreground text-foreground decoration-guide hover:decoration-action hover:bg-action hidden cursor-pointer px-4 transition-colors duration-300 ease-in-out sm:inline-flex'
               >
                 Login
               </Button>
