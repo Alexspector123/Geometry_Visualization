@@ -1,5 +1,6 @@
 import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
 import { GraphDisplayMode, IMeshChunk } from '@/interface/Meshing';
+import { picker3D } from '@/features/plotting-tool/hit/3DHandler/Picker3D';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -118,8 +119,9 @@ export const ImplicitGraph3D = (props: {
   visible: boolean;
   viewportRef: React.RefObject<any>;
   displayMode?: GraphDisplayMode;
+  ownerId: string;
 }) => {
-  const { stream, color, visible, viewportRef, displayMode = 'solid' } = props;
+  const { stream, color, visible, viewportRef, displayMode = 'solid', ownerId } = props;
   const groupRef = useRef<THREE.Group>(null);
   const slotsRef = useRef<Slot[]>([]);
   const usedSlotsRef = useRef(0);
@@ -152,13 +154,15 @@ export const ImplicitGraph3D = (props: {
   useEffect(
     () => () => {
       for (const slot of slotsRef.current) {
+        picker3D.unregisterMesh(slot.mesh);
         slot.mesh.geometry.dispose();
         slot.mesh.material.dispose();
       }
+      picker3D.unregisterOwner(ownerId);
       slotsRef.current = [];
       material.dispose();
     },
-    [material],
+    [material, ownerId],
   );
 
   useFrame((_state, delta) => {
@@ -187,6 +191,7 @@ export const ImplicitGraph3D = (props: {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         group.add(mesh);
+        picker3D.registerMesh(ownerId, mesh);
         slot = {
           mesh,
           vertexCapacity: MIN_VERTEX_CAPACITY,

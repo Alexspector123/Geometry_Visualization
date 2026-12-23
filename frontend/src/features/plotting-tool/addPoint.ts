@@ -5,7 +5,7 @@ import { hitManager } from './hit/HitTestManager';
 const ATTACHABLE_TYPES = new Set(['GRAPH', 'LINE', 'CIRCLE']);
 
 export const addPoint = (ctx: InteractionContext) => {
-  const { actions, data } = ctx;
+  const { actions, data, is3D } = ctx;
   const { elements } = data;
 
   const { pos, hit } = getSmartPoint(ctx);
@@ -26,13 +26,25 @@ export const addPoint = (ctx: InteractionContext) => {
 
   const refined =
     host?.type === 'GRAPH'
-      ? hitManager.refine(host.id, host.type, pos.x, pos.y, ctx.pickRadius)
+      ? hitManager.refine(
+          host.id,
+          host.type,
+          is3D ? '3D' : '2D',
+          pos.x,
+          pos.y,
+          is3D ? (pos.z ?? 0) : null,
+          ctx.pickRadius,
+        )
       : null;
   const finalPos = refined ? { ...pos, ...refined } : pos;
 
   const definition = host
-    ? `PointOn(${host.label}, ${finalPos.x}, ${finalPos.y})`
-    : `Point(${finalPos.x}, ${finalPos.y})`;
+    ? is3D
+      ? `PointOn(${host.label}, ${finalPos.x}, ${finalPos.y}, ${finalPos.z ?? 0})`
+      : `PointOn(${host.label}, ${finalPos.x}, ${finalPos.y})`
+    : is3D
+      ? `Point(${finalPos.x}, ${finalPos.y}, ${finalPos.z ?? 0})`
+      : `Point(${finalPos.x}, ${finalPos.y})`;
 
   actions.addElement({
     id: currentPointId,

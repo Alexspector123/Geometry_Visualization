@@ -77,8 +77,18 @@ pub fn parse_expression(expr: &str) -> Result<Vec<Op>, ParseError> {
                 expect_operand = false;
             }
             'a'..='z' | 'A'..='Z' => {
-                let func = consume_identifier(&mut chars);
-                operators.push(func_to_char(&func));
+                let ident = consume_identifier(&mut chars);
+                match ident.as_str() {
+                    "pi" => {
+                        output.push(Op::Const(std::f64::consts::PI));
+                        expect_operand = false;
+                    }
+                    "e" => {
+                        output.push(Op::Const(std::f64::consts::E));
+                        expect_operand = false;
+                    }
+                    _ => operators.push(func_to_char(&ident)?),
+                }
             }
             _ if c.is_whitespace() => {
                 chars.next();
@@ -103,7 +113,7 @@ fn precedence(op: char) -> u8 {
         '*' | '/' => 2,
         '~' => 3, // unary minus
         '^' => 4,
-        's' | 'c' | 'a' => 5, // sin, cos, abs
+        's' | 'c' | 't' | 'a' => 5, // sin, cos, tan, abs
         _ => 0,
     }
 }
@@ -135,18 +145,22 @@ fn char_to_op(c: char) -> Op {
         '^' => Op::Pow,
         's' => Op::Sin,
         'c' => Op::Cos,
+        't' => Op::Tan,
         'a' => Op::Abs,
         '~' => Op::Neg,
         _ => Op::Const(0.0),
     }
 }
 
-fn func_to_char(func: &str) -> char {
+fn func_to_char(func: &str) -> Result<char, ParseError> {
     match func {
-        "sin" => 's',
-        "cos" => 'c',
-        "abs" => 'a',
-        _ => '?',
+        "sin" => Ok('s'),
+        "cos" => Ok('c'),
+        "tan" => Ok('t'),
+        "abs" => Ok('a'),
+        _ => Err(ParseError::UnknownFunction {
+            name: func.to_string(),
+        }),
     }
 }
 
@@ -181,5 +195,32 @@ mod tests {
     #[test]
     fn unclosed_paren_is_rejected() {
         assert_eq!(parse_expression("(x + 1"), Err(ParseError::UnclosedParen));
+    }
+
+    #[test]
+    fn tan_compiles_to_its_own_op() {
+        assert_eq!(parse_expression("tan(x)").unwrap(), vec![Op::VarX, Op::Tan]);
+    }
+
+    #[test]
+    fn unknown_function_is_rejected() {
+        assert_eq!(
+            parse_expression("sqrt(x)"),
+            Err(ParseError::UnknownFunction {
+                name: "sqrt".to_string()
+            })
+        );
+    }
+
+    #[test]
+    fn pi_and_e_are_constants_not_functions() {
+        assert_eq!(
+            parse_expression("pi").unwrap(),
+            vec![Op::Const(std::f64::consts::PI)]
+        );
+        assert_eq!(
+            parse_expression("e").unwrap(),
+            vec![Op::Const(std::f64::consts::E)]
+        );
     }
 }

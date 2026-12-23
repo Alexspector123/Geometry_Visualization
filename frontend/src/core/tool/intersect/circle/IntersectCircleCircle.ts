@@ -1,5 +1,5 @@
 import { IRoot } from '../interface';
-import { byXThenY, EPS } from '../shared';
+import { byXThenY, EPS } from '../util';
 
 export const intersectCircleCircle = (circleA: any, circleB: any): IRoot[] => {
   const dx = circleB.center.x - circleA.center.x;

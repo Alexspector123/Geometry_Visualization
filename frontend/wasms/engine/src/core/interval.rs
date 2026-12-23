@@ -109,6 +109,18 @@ impl Interval {
         Interval::new(low, high)
     }
 
+    pub fn tan(self) -> Self {
+        let pi = std::f64::consts::PI;
+        if self.is_empty() || (self.max - self.min >= pi) {
+            return Interval::new(f64::NEG_INFINITY, f64::INFINITY);
+        }
+        let first_pole = ((self.min / pi - 0.5).ceil() + 0.5) * pi;
+        if first_pole <= self.max {
+            return Interval::new(f64::NEG_INFINITY, f64::INFINITY);
+        }
+        Interval::new(self.min.tan(), self.max.tan())
+    }
+
     pub fn abs(self) -> Self {
         if self.min >= 0.0 {
             self
@@ -177,6 +189,26 @@ mod tests {
         let res = Interval::new(0.1, 0.2).cos();
         assert!((res.min - 0.2_f64.cos()).abs() < 1e-12);
         assert!((res.max - 0.1_f64.cos()).abs() < 1e-12);
+    }
+
+    #[test]
+    fn tan_within_one_branch_uses_endpoints() {
+        let res = Interval::new(0.1, 0.2).tan();
+        assert!((res.min - 0.1_f64.tan()).abs() < 1e-12);
+        assert!((res.max - 0.2_f64.tan()).abs() < 1e-12);
+    }
+
+    #[test]
+    fn tan_spanning_a_pole_is_unbounded() {
+        let res = Interval::new(FRAC_PI_4, FRAC_PI_2 + 0.1).tan();
+        assert!(res.min.is_infinite() && res.min < 0.0);
+        assert!(res.max.is_infinite() && res.max > 0.0);
+    }
+
+    #[test]
+    fn tan_full_period_is_unbounded() {
+        let res = Interval::new(0.0, TAU).tan();
+        assert!(res.min.is_infinite() && res.max.is_infinite());
     }
 
     #[test]

@@ -1,9 +1,11 @@
 'use client';
 
 import { ExpressionInput } from '@/components/common/input/ExpressionInput';
+
 import type { MoveOutDirection } from '@/components/common/math-field';
 import { Button, ScrollArea } from '@/components/ui';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+
 import { createDefaultExpression } from '@/core/math/Expression';
 import { Dimension, IGeoElement } from '@/interface';
 import { activeDimension, isInDimension, useCanvasStore } from '@/stores';
@@ -193,6 +195,25 @@ export const ExpressionBox = (props: IExpressionPanel) => {
           ))}
         </ul>
       </ScrollArea>
+
+      <footer className='border-border divide-border shrink-0 divide-y border-t'>
+        {!readOnly && (
+          <div className='p-2'>
+            <Button
+              onClick={addExpression}
+              className='border-border text-muted-foreground flex w-full cursor-pointer items-center justify-center gap-2 rounded border border-dashed py-2 font-mono text-xs transition-colors hover:border-indigo-500/50 hover:bg-indigo-500/10 hover:text-indigo-700 dark:hover:text-indigo-300'
+            >
+              <Plus className='size-3.5' />
+              Add {mode} expression
+            </Button>
+            {hiddenCount > 0 && (
+              <p className='text-muted-foreground/70 mt-2 px-1 font-mono text-[10px]'>
+                {hiddenCount} hidden in {is3D ? '2D' : '3D'}
+              </p>
+            )}
+          </div>
+        )}
+      </footer>
     </div>
   );
 };

@@ -1,28 +1,35 @@
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
 import { IGeoElement } from '@/interface/GeoElement';
+import { useCanvasStore } from '@/stores/canvasStore';
 import { ElementType } from '@/util';
 import { evaluateGeoExpression } from '@/util/evaluateGeoExpression';
 import { getNextAvailableLabel } from '@/util/labelGenerator';
 import { formatDefinition, isValidLabel, renameLabel } from '@/util/labelHandler';
+import * as THREE from 'three';
 import { create } from 'zustand';
-import { useCanvasStore } from './canvasStore';
 
 interface IGeoState {
   elements: Map<string, IGeoElement>;
   getLabelById: (id: string) => string | undefined;
   getNextAvailableLabel: (type: ElementType, skipId?: string) => string;
   addElement: (el: IGeoElement) => any;
-  updateElement: (id: string, newParams: any) => void;
+  updateElement: (id: string, newParams: any, commit?: boolean) => void;
   moveElement: (
     id: string,
     delta: { x: number; y: number; z: number },
     cursor?: { x: number; y: number },
+    ray?: THREE.Ray,
+    commit?: boolean,
   ) => void;
   removeElement: (id: string) => void;
   syncElement: (id: string) => void;
 }
 
-const recomputeDescendants = (rootId: string, elements: Map<string, IGeoElement>) => {
+const recomputeDescendants = (
+  rootId: string,
+  elements: Map<string, IGeoElement>,
+  commit = true,
+) => {
   const visited = new Set<string>([rootId]);
   const queue = [...(elements.get(rootId)?.children ?? [])];
 
@@ -34,11 +41,17 @@ const recomputeDescendants = (rootId: string, elements: Map<string, IGeoElement>
     const child = elements.get(childId);
     if (!child) continue;
 
-    const result = evaluateGeoExpression(child.definition, elements, child.params, child.dimension);
+    const result = evaluateGeoExpression(
+      child.definition,
+      elements,
+      child.params,
+      child.dimension,
+      commit,
+    );
     if (!result.error && result.params) {
       const updated = { ...child, params: result.params, parents: result.parentIds };
       elements.set(childId, updated);
-      hitManager.unlink(childId, child.type);
+      hitManager.unlink(childId, child.type, child.dimension ?? '2D');
       hitManager.sync(childId, updated);
     }
     queue.push(...child.children);
@@ -102,6 +115,8 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
         params: result.params ?? (result.error ? (oldElement?.params ?? el.params) : null),
         parents: result.parentIds,
         children: oldElement?.children ?? el.children ?? [],
+        dimension:
+          oldElement?.dimension ?? el.dimension ?? (useCanvasStore.getState().is3D ? '3D' : '2D'),
       };
 
       uiResult = {
@@ -110,7 +125,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
         fullDisplay: formatDefinition(label, result.definition, result.isImplicit),
       };
 
-      hitManager.unlink(finalEl.id, el.type);
+      hitManager.unlink(finalEl.id, el.type, oldElement?.dimension ?? finalEl.dimension);
 
       (oldElement?.parents ?? []).forEach((parentId) => {
         if (finalEl.parents.includes(parentId)) return;
@@ -141,7 +156,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
     });
     return uiResult;
   },
-  updateElement: (id: string, updates: Partial<IGeoElement>) => {
+  updateElement: (id: string, updates: Partial<IGeoElement>, commit = true) => {
     const { elements } = get();
 
     const newElements = new Map(elements);
@@ -149,7 +164,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
       const el = newElements.get(targetId);
       if (!el) return;
 
-      hitManager.unlink(targetId, el.type);
+      hitManager.unlink(targetId, el.type, el.dimension ?? '2D');
 
       const updated = {
         ...el,
@@ -170,6 +185,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
             newElements,
             child.params,
             child.dimension,
+            commit,
           );
           if (!result.error && result.params) {
             internalUpdate(childId, { params: result.params });
@@ -188,6 +204,8 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
     id: string,
     delta: { x: number; y: number; z: number },
     cursor?: { x: number; y: number },
+    ray?: THREE.Ray,
+    commit = false,
   ) => {
     const { elements } = get();
     const el = elements.get(id);
@@ -196,27 +214,62 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
     if (el.type === 'POINT') {
       const movedX = el.params.x + delta.x;
       const movedY = el.params.y + delta.y;
+      const movedZ = (el.params.z ?? 0) + delta.z;
 
       const host = el.definition.startsWith('PointOn(') ? elements.get(el.parents[0]) : undefined;
 
       if (host) {
+        const is3D = (host.dimension ?? '2D') === '3D';
         const probe = cursor ?? { x: movedX, y: movedY };
-        const projected = hitManager.project(host.id, host.type, probe.x, probe.y);
+        const projected = hitManager.project(
+          host.id,
+          host.type,
+          host.dimension ?? '2D',
+          probe.x,
+          probe.y,
+          is3D ? movedZ : undefined,
+          ray,
+        );
 
         if (!projected) return;
 
-        get().updateElement(id, {
-          definition: `PointOn(${host.label}, ${projected.x}, ${projected.y})`,
-          params: { x: projected.x, y: projected.y, z: 0 },
-        });
+        const finalPosition = commit
+          ? (hitManager.refine(
+              host.id,
+              host.type,
+              host.dimension ?? '2D',
+              projected.x,
+              projected.y,
+              is3D ? (projected.z ?? 0) : null,
+              0.1,
+            ) ?? projected)
+          : projected;
+
+        get().updateElement(
+          id,
+          {
+            definition: is3D
+              ? `PointOn(${host.label}, ${projected.x}, ${projected.y}, ${projected.z ?? 0})`
+              : `PointOn(${host.label}, ${projected.x}, ${projected.y})`,
+            params: { x: finalPosition.x, y: finalPosition.y, z: finalPosition.z ?? 0 },
+          },
+          commit,
+        );
         return;
       }
 
       if (el.parents.length === 0 || el.definition.startsWith('Point(')) {
-        get().updateElement(id, {
-          definition: `Point(${movedX}, ${movedY})`,
-          params: { x: movedX, y: movedY, z: 0 },
-        });
+        const is3D = (el.dimension ?? '2D') === '3D';
+        get().updateElement(
+          id,
+          {
+            definition: is3D
+              ? `Point(${movedX}, ${movedY}, ${movedZ})`
+              : `Point(${movedX}, ${movedY})`,
+            params: { x: movedX, y: movedY, z: is3D ? movedZ : 0 },
+          },
+          commit,
+        );
         return;
       }
     }
@@ -225,7 +278,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
       el.parents.forEach((parentId) => {
         const parent = elements.get(parentId);
         if (parent && parent.type === 'POINT') {
-          get().moveElement(parentId, delta);
+          get().moveElement(parentId, delta, undefined, ray, commit);
         }
       });
     }
@@ -237,7 +290,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
 
       const collectChildren = (targetId: string) => {
         const el = newElements.get(targetId);
-        if (el) hitManager.unlink(targetId, el.type);
+        if (el) hitManager.unlink(targetId, el.type, el.dimension ?? '2D');
         el?.children.forEach((childId) => {
           if (toDelete.has(childId)) return;
           toDelete.add(childId);

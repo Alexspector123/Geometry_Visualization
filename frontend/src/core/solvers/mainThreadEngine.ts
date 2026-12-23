@@ -23,6 +23,7 @@ class EvaluatorCache {
     const entry = this.entries.get(ownerId);
     if (entry) {
       if (entry.expression === expression) return entry.evaluator;
+      this.entries.delete(ownerId);
       this.freeEntry(entry);
     }
 

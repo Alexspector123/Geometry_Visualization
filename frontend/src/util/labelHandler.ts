@@ -19,7 +19,7 @@ export const RESERVED_LABELS = new Set([
   'false',
 ]);
 
-const LABEL_PATTERN = /^[a-zA-Z](?:_\{[0-9a-zA-Z]+\}|_[0-9a-zA-Z]+)?$/;
+const LABEL_PATTERN = /^[a-zA-Z](?:_[0-9a-zA-Z]+)?$/;
 
 const COMPOSITE_RELATION = /^(<=|>=|==|!=)/;
 

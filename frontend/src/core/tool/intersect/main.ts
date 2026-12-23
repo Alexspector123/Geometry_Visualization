@@ -1,16 +1,27 @@
 import { intersectCircleCircle, intersectCircleGraph } from './circle';
 import { dedupeNear } from './dedupe';
-import { graphSegments, intersectGraphGraph, refineAgainstGraph } from './graph';
+import {
+  graphSegments,
+  intersectGraphGraph,
+  refineAgainstGraph,
+  refinePairAgainstGraph,
+} from './graph';
 import { IRoot } from './interface';
 import { intersectLineCircle, intersectLineGraph, intersectLineLine } from './line';
-import { byXThenY } from './shared';
+import { byXThenY } from './util';
 
-// Returns roots sorted lexicographically by =(x, then y)
+export interface ISolveOptions {
+  commit?: boolean;
+  dedupeTolerance?: number;
+}
+
+// Returns roots sorted lexicographically by (x, then y)
 export const solveIntersection = (
   elementA: any,
   elementB: any,
-  dedupeTolerance?: number,
+  opts: ISolveOptions = {},
 ): IRoot[] => {
+  const { commit = true, dedupeTolerance } = opts;
   const elementTypeA = elementA.type;
   const elementTypeB = elementB.type;
 
@@ -19,7 +30,9 @@ export const solveIntersection = (
       const segA = graphSegments(elementA.id);
       const segB = graphSegments(elementB.id);
       if (!segA || !segB) return [];
-      return dedupeNear(intersectGraphGraph(segA, segB), dedupeTolerance).sort(byXThenY);
+      const seeds = intersectGraphGraph(segA, segB);
+      const roots = commit ? refinePairAgainstGraph(seeds, elementA.id, elementB.id) : seeds;
+      return dedupeNear(roots, dedupeTolerance).sort(byXThenY);
     }
 
     const graphEl = elementTypeA === 'GRAPH' ? elementA : elementB;

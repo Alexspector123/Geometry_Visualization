@@ -1,3 +1,4 @@
+import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
 import { GEOMETRY_STYLE, PREVIEW_STYLE } from '@/features/plotting/style/geometryStyle';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
@@ -14,6 +15,7 @@ export const LinePreview = () => {
       transparent: true,
       opacity: PREVIEW_STYLE.opacity,
       depthWrite: false,
+      clippingPlanes: CLIP_PLANES,
     });
     material.color.set(GEOMETRY_STYLE.defaultColor);
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+
 import { useScenePalette } from '../scene-palette';
 import { AXIS_RADIUS, BOX_WORLD_SIZE, CLIP_PLANES } from './utils';
 

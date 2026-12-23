@@ -6,6 +6,8 @@ export class MoveTool extends BaseTool {
   label = 'Move';
   private draggingId: string | null = null;
   private lastMousePos: { x: number; y: number; z: number } | null = null;
+  // Flag to track if the element has been moved during the drag operation
+  private hasMoved = false;
 
   hint() {
     return 'Drag an object to move it';
@@ -17,6 +19,7 @@ export class MoveTool extends BaseTool {
 
     this.draggingId = hit.id;
     this.lastMousePos = { x: point.x, y: point.y, z: point.z };
+    this.hasMoved = false;
 
     if (event) event.stopPropagation();
   }
@@ -27,7 +30,7 @@ export class MoveTool extends BaseTool {
       return;
     }
 
-    const { point, actions } = ctx;
+    const { point, actions, ray } = ctx;
 
     const delta = {
       x: point.x - this.lastMousePos.x,
@@ -36,14 +39,19 @@ export class MoveTool extends BaseTool {
     };
 
     if (delta.x !== 0 || delta.y !== 0) {
-      actions.moveElement(this.draggingId, delta, { x: point.x, y: point.y });
+      actions.moveElement(this.draggingId, delta, { x: point.x, y: point.y }, ray);
       this.lastMousePos = { x: point.x, y: point.y, z: point.z || 0 };
+      this.hasMoved = true;
     }
   }
 
-  onPointerUp() {
+  onPointerUp(ctx: InteractionContext) {
+    if (this.draggingId && this.hasMoved) {
+      ctx.actions.moveElement(this.draggingId, { x: 0, y: 0, z: 0 }, undefined, ctx.ray, true);
+    }
     this.draggingId = null;
     this.lastMousePos = null;
+    this.hasMoved = false;
     setCursor('default');
   }
 }

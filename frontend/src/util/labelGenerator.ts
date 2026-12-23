@@ -34,7 +34,7 @@ export const getNextAvailableLabel = (
 
   for (let i = 0; ; i++) {
     const tier = Math.floor(i / series.length);
-    const label = series[i % series.length] + (tier === 0 ? '' : `_{${tier}}`);
+    const label = series[i % series.length] + (tier === 0 ? '' : `_${tier}`);
 
     if (!usedLabels.has(label)) return label;
   }

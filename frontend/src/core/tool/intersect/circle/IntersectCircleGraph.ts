@@ -1,7 +1,7 @@
 import { FLOATS_PER_SEGMENT } from '@/constants';
 import { ISegmentBuffer, segmentCount } from '@/interface/GraphGeometry';
 import { ISeed } from '../interface';
-import { EPS } from '../shared';
+import { EPS } from '../util';
 
 export const intersectCircleGraph = (segments: ISegmentBuffer, circle: any): ISeed[] => {
   const { center, radius: r } = circle;
