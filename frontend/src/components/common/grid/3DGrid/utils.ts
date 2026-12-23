@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import type { LabelRef } from '../LabelPool';
 
 export const BOX_WORLD_SIZE = 18;
 export const BOX_HALF = BOX_WORLD_SIZE / 2;
-export const MAX_LABELS = 24;
 export const AXIS_RADIUS = 0.1;
+export const MAX_LABELS = 24;
 export const LABEL_SIZE = 0.7;
 export const LABEL_OFFSET = 0.8;
 
@@ -27,11 +28,6 @@ export const CLIP_PLANES = [
   new THREE.Plane(new THREE.Vector3(0, 0, 1), BOX_HALF),
   new THREE.Plane(new THREE.Vector3(0, 0, -1), BOX_HALF),
 ];
-
-export type LabelRef = {
-  groupRef: React.RefObject<THREE.Group | null>;
-  textRef: React.RefObject<any>;
-};
 
 export const makeLabelRef = (): LabelRef => ({
   groupRef: { current: null },

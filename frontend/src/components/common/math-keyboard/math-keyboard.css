@@ -1,0 +1,65 @@
+body .ML__keyboard.ML__keyboard {
+  --mlk-accent: oklch(0.585 0.233 277.117);
+
+  --keyboard-zindex: 60;
+  --keyboard-accent-color: var(--mlk-accent);
+  --keyboard-background: var(--popover);
+  --keyboard-border: var(--border);
+  --keyboard-horizontal-rule: 1px solid var(--border);
+  --keyboard-padding-horizontal: 8px;
+  --keyboard-padding-top: 8px;
+  --keyboard-padding-bottom: 8px;
+
+  --keyboard-toolbar-text: var(--muted-foreground);
+  --keyboard-toolbar-text-active: var(--mlk-accent);
+  --keyboard-toolbar-background: transparent;
+  --keyboard-toolbar-background-hover: var(--muted);
+  --keyboard-toolbar-background-selected: transparent;
+  --keyboard-toolbar-font-size: 11px;
+
+  --keycap-height: 36px;
+  --keycap-max-width: 56px;
+  --keycap-gap: 2px;
+  --keycap-font-size: 15px;
+  --keycap-small-font-size: 12px;
+  --keycap-extra-small-font-size: 10px;
+  --keycap-shift-font-size: 10px;
+
+  --keycap-background: var(--background);
+  --keycap-background-hover: var(--muted);
+  --keycap-background-active: color-mix(in oklab, var(--mlk-accent) 22%, transparent);
+  --keycap-background-pressed: color-mix(in oklab, var(--mlk-accent) 30%, transparent);
+  --keycap-border: var(--border);
+  --keycap-border-bottom: var(--border);
+  --keycap-text: var(--foreground);
+  --keycap-text-active: var(--foreground);
+  --keycap-text-hover: var(--foreground);
+  --keycap-text-pressed: var(--foreground);
+  --keycap-secondary-text: var(--muted-foreground);
+  --keycap-shift-color: var(--mlk-accent);
+  --keycap-shift-text: var(--mlk-accent);
+
+  --keycap-secondary-background: var(--muted);
+  --keycap-secondary-background-hover: var(--accent);
+  --keycap-secondary-border: var(--border);
+  --keycap-secondary-border-bottom: var(--border);
+
+  --keycap-primary-background: color-mix(in oklab, var(--mlk-accent) 18%, transparent);
+  --keycap-primary-background-hover: color-mix(in oklab, var(--mlk-accent) 28%, transparent);
+  --keycap-primary-text: var(--foreground);
+
+  --variant-keycap-text: var(--foreground);
+  --variant-keycap-text-active: var(--foreground);
+  --variant-keycap-background-active: color-mix(in oklab, var(--mlk-accent) 22%, transparent);
+  --variant-keycap-font-size: 15px;
+  --variant-keycap-aside-font-size: 9px;
+
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  border-top: 1px solid var(--border);
+}
+
+/* Keycap labels are typeset by MathLive; only the small annotations are ours. */
+body .ML__keyboard.ML__keyboard .MLK__keycap small,
+body .ML__keyboard.ML__keyboard .MLK__keycap aside {
+  color: var(--muted-foreground);
+}

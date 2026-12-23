@@ -1,5 +1,5 @@
-
 import { customMath } from '@/core/math/customMath';
+import type { Dimension } from '@/interface';
 
 export const RESERVED_LABELS = new Set([
   'x',
@@ -99,11 +99,28 @@ export const splitRelation = (content: string): { lhs: string; rhs: string } | n
   };
 };
 
-export const normalizeToZeroForm = (content: string): string => {
-  const relation = splitRelation(content);
-  if (!relation || !relation.lhs || !relation.rhs) return content;
+const IDENTIFIER_PATTERN = /[A-Za-z_][A-Za-z0-9_]*/g;
 
-  return `(${relation.lhs}) - (${relation.rhs})`;
+export const DEPENDENT_VARIABLE: Record<Dimension, string> = { '2D': 'y', '3D': 'z' };
+export const FREE_VARIABLES: Record<Dimension, string[]> = { '2D': ['x'], '3D': ['x', 'y'] };
+
+export const usesVariable = (content: string, name: string): boolean => {
+  const identifiers = content.match(IDENTIFIER_PATTERN);
+  return identifiers !== null && identifiers.includes(name);
+};
+
+export const normalizeToZeroForm = (content: string, dimension?: Dimension): string => {
+  const relation = splitRelation(content);
+  if (relation && relation.lhs && relation.rhs) {
+    return `(${relation.lhs}) - (${relation.rhs})`;
+  }
+
+  if (!dimension) return content;
+
+  const dependent = DEPENDENT_VARIABLE[dimension];
+  if (!dependent || usesVariable(content, dependent)) return content;
+
+  return `(${dependent}) - (${content})`;
 };
 
 export const formatDefinition = (
@@ -115,9 +132,10 @@ export const formatDefinition = (
   const name = (label ?? '').trim();
 
   if (!name) return body;
-  if (!body) return name;
 
-  return `${name} ${isImplicit ? ':' : '='} ${body}`;
+  if (!body) return '';
+
+  return isImplicit ? `${name}: ${body}` : `${name} = ${body}`;
 };
 
 export const renameLabel = (definition: string, oldLabel: string, newLabel: string): string => {

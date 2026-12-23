@@ -1,26 +1,31 @@
 'use client';
 
 import { IGridStatus, IViewportData } from '@/components/common';
+import { FormulaNotes } from '@/components/common/note/FormulaNotes';
 import { Settingbar } from '@/components/common/Settingbar';
 import { SettingPanel } from '@/components/ui/canvas/setting-panel';
 import { CanvasControl } from '@/features/canvas-page/CanvasControl';
 import { GraphCanvas } from '@/features/canvas-page/GraphCanvas';
 import ToolSection from '@/features/plotting-tool/tool-section';
+import { Toolbar } from '@/features/plotting-tool/Toolbar';
 import { SaveStatus } from '@/hooks/useWorkspacePersistence';
 import { IGeoElement } from '@/interface';
-import { useGeoStore } from '@/stores';
+import { useCanvasStore, useGeoStore } from '@/stores';
+import { useToolStore } from '@/stores/toolStore';
 import { formatDefinition } from '@/util/labelHandler';
 import type { ReactNode, RefObject } from 'react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 interface WorkspaceShellProps {
   is3D: boolean;
-  viewport: RefObject<IViewportData>;
+  viewport: RefObject<IViewportData & { hiddenTools?: string[] }>;
   readOnly?: boolean;
   saveStatus?: SaveStatus;
   isAnonymous?: boolean;
   rightSlot?: ReactNode;
   banner?: ReactNode;
+
+  onHiddenToolsChange?: (hidden: string[]) => void;
 }
 
 export function WorkspaceShell({
@@ -31,16 +36,48 @@ export function WorkspaceShell({
   isAnonymous,
   rightSlot,
   banner,
+  onHiddenToolsChange,
 }: WorkspaceShellProps) {
-  const { elements } = useGeoStore();
+  const { elements, updateElement } = useGeoStore();
   const [expressions, setExpressions] = useState<IGeoElement[]>([]);
+  const [hiddenTools, setHiddenTools] = useState<Set<string>>(
+    () => new Set(viewport.current.hiddenTools ?? []),
+  );
+  const toolHint = useToolStore((state) => state.toolHint);
 
+  const toggleHiddenTool = useCallback(
+    (id: string) => {
+      setHiddenTools((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        const list = Array.from(next);
+        viewport.current.hiddenTools = list;
+        onHiddenToolsChange?.(list);
+        return next;
+      });
+    },
+    [viewport, onHiddenToolsChange],
+  );
+
+  const updateExpression = useCallback(
+    (id: string, updates: Partial<IGeoElement>) => {
+      setExpressions((prev) => prev.map((e) => (e.id === id ? { ...e, ...updates } : e)));
+      updateElement(id, updates);
+    },
+    [updateElement],
+  );
+
+  // Canvas configuration
   const [showGrid, setShowGrid] = useState(true);
   const [showAxes, setShowAxes] = useState(true);
-  const [wireframe, setWireframe] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const thickLines = useCanvasStore((state) => state.thickLines);
+  const setThickLines = useCanvasStore((state) => state.setThickLines);
+  const colourMode = useCanvasStore((state) => state.colourMode);
+  const setColourMode = useCanvasStore((state) => state.setColourMode);
 
-  const gridStatus: IGridStatus = { showGrid, showAxes };
+  const gridStatus: IGridStatus = { showGrid, showAxes, thickLines };
 
   useEffect(() => {
     const syncedExpressions = Array.from(elements.values()).map((el) => ({
@@ -52,7 +89,7 @@ export function WorkspaceShell({
   }, [elements]);
 
   return (
-    <div className='bg-background flex h-screen flex-col'>
+    <div className='bg-background flex h-screen flex-col overflow-hidden'>
       <Settingbar
         saveStatus={saveStatus}
         isAnonymous={isAnonymous}
@@ -60,26 +97,47 @@ export function WorkspaceShell({
         rightSlot={rightSlot}
       />
       {banner}
+      <Toolbar hiddenTools={hiddenTools} onToggleHidden={toggleHiddenTool} readOnly={readOnly} />
       <main className='flex min-h-0 flex-1 overflow-hidden'>
         <ToolSection
           expressions={expressions}
           onExpressionsChange={setExpressions}
+          updateExpression={updateExpression}
           readOnly={readOnly}
         />
-        <div className='relative flex-1 overflow-hidden'>
-          <GraphCanvas expressions={expressions} viewport={viewport} gridStatus={gridStatus} />
-          <CanvasControl setSettingsOpen={setSettingsOpen} viewport={viewport} />
-          <SettingPanel
-            open={settingsOpen}
-            onClose={() => setSettingsOpen(false)}
-            showGrid={showGrid}
-            onShowGridChange={setShowGrid}
-            showAxes={showAxes}
-            onShowAxesChange={setShowAxes}
-            wireframe={wireframe}
-            onWireframeChange={setWireframe}
-            mode={is3D}
-          />
+        <div className='relative flex min-h-0 flex-1 flex-col overflow-hidden'>
+          <div className='relative min-h-0 flex-1 overflow-hidden'>
+            <GraphCanvas
+              expressions={expressions}
+              viewport={viewport}
+              gridStatus={gridStatus}
+              updateExpression={updateExpression}
+            />
+            <CanvasControl setSettingsOpen={setSettingsOpen} viewport={viewport} />
+            <FormulaNotes />
+            <SettingPanel
+              open={settingsOpen}
+              onClose={() => setSettingsOpen(false)}
+              showGrid={showGrid}
+              onShowGridChange={setShowGrid}
+              showAxes={showAxes}
+              onShowAxesChange={setShowAxes}
+              thickLines={thickLines}
+              onThickLinesChange={setThickLines}
+              colourMode={colourMode}
+              onColourModeChange={setColourMode}
+              mode={is3D}
+            />
+          </div>
+
+          {toolHint && (
+            <p
+              role='status'
+              className='bg-surface text-foreground border-t-border border-l-action flex shrink-0 items-start gap-2 border-t border-l-2 px-3 py-2.5 text-sm min-[821px]:hidden'
+            >
+              <span className='min-w-0 flex-1'>{toolHint}</span>
+            </p>
+          )}
         </div>
       </main>
     </div>

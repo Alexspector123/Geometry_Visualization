@@ -8,6 +8,10 @@ export class SegmentTool extends BaseTool {
   label = 'Segment';
   private selectedPoints: { id: string; label: string }[] = [];
 
+  hint() {
+    return this.selectedPoints.length === 0 ? 'Click the start point' : 'Click the end point';
+  }
+
   onPointerDown(ctx: InteractionContext) {
     const { actions } = ctx;
 

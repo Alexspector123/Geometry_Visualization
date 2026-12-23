@@ -6,6 +6,10 @@ export class PointTool extends BaseTool {
   id = 'point';
   label = 'Point';
 
+  hint() {
+    return 'Click to add a point';
+  }
+
   onPointerDown(ctx: InteractionContext) {
     if (ctx.hit?.type === 'POINT') return;
 

@@ -34,7 +34,16 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         classNames: {
-          toast: 'cn-toast',
+          toast:
+            'group !w-auto !min-w-[18rem] !max-w-[22rem] !gap-2.5 !rounded !border-border ' +
+            '!bg-popover/95 !p-3 !shadow-none backdrop-blur-sm',
+          title: '!font-mono !text-xs !font-medium !tracking-tight',
+          description: '!text-muted-foreground !text-[11px] !leading-relaxed',
+          icon: '!m-0 !mt-0.5 !self-start',
+          success: '[&_[data-icon]]:text-indigo-600 dark:[&_[data-icon]]:text-indigo-300',
+          info: '[&_[data-icon]]:text-cyan-600 dark:[&_[data-icon]]:text-cyan-400',
+          warning: '[&_[data-icon]]:text-amber-600 dark:[&_[data-icon]]:text-amber-400',
+          error: '[&_[data-icon]]:text-destructive',
         },
       }}
       {...props}

@@ -41,7 +41,13 @@ const recomputeDescendants = (
     const child = elements.get(childId);
     if (!child) continue;
 
-    const result = evaluateGeoExpression(child.definition, elements, child.params, commit);
+    const result = evaluateGeoExpression(
+      child.definition,
+      elements,
+      child.params,
+      child.dimension,
+      commit,
+    );
     if (!result.error && result.params) {
       const updated = { ...child, params: result.params, parents: result.parentIds };
       elements.set(childId, updated);
@@ -73,7 +79,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
     set((state) => {
       const newElements = new Map(state.elements);
 
-      const result = evaluateGeoExpression(el.definition, newElements);
+      const result = evaluateGeoExpression(el.definition, newElements, undefined, el.dimension);
       const oldElement = newElements.get(el.id);
 
       const label =
@@ -174,7 +180,13 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
       el.children.forEach((childId) => {
         const child = newElements.get(childId);
         if (child) {
-          const result = evaluateGeoExpression(child.definition, newElements, child.params, commit);
+          const result = evaluateGeoExpression(
+            child.definition,
+            newElements,
+            child.params,
+            child.dimension,
+            commit,
+          );
           if (!result.error && result.params) {
             internalUpdate(childId, { params: result.params });
           }
@@ -317,7 +329,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
 
     const newElements = new Map(elements);
     // Re-calculate params based on current Expression and Pool
-    const result = evaluateGeoExpression(el.definition, newElements, el.params);
+    const result = evaluateGeoExpression(el.definition, newElements, el.params, el.dimension);
     if (!result.error) {
       newElements.set(id, {
         ...el,

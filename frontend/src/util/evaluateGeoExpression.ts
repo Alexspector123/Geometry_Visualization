@@ -1,7 +1,6 @@
-
 import { customMath } from '@/core/math/customMath';
 import { solveIntersection } from '@/core/tool/intersect/main';
-import { IGeoElement, subType } from '@/interface/GeoElement';
+import { Dimension, IGeoElement, subType } from '@/interface/GeoElement';
 import { ElementType } from '@/util';
 import { identifyElementType } from './classifier';
 import { normalizeToZeroForm, parseDefinition } from './labelHandler';
@@ -32,6 +31,7 @@ export const evaluateGeoExpression = (
   definition: string,
   elementsMap: Map<string, IGeoElement>,
   previousParams?: any,
+  dimension?: Dimension,
   commit = true,
 ): EvaluationResult => {
   const parsed = parseDefinition(definition);
@@ -39,15 +39,15 @@ export const evaluateGeoExpression = (
 
   if (!content) return emptyResult(parsed);
 
-  const expression = normalizeToZeroForm(content);
-  const type = identifyElementType(expression);
+  const type = identifyElementType(normalizeToZeroForm(content));
 
   try {
     if (type === 'GRAPH') {
+      const expression = normalizeToZeroForm(content, dimension);
       return {
         label: parsed.label,
         definition: content,
-        isImplicit: parsed.isImplicit,
+        isImplicit: true,
         type: 'GRAPH',
         params: customMath.parse(expression),
         parentIds: [],

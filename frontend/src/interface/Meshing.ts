@@ -7,3 +7,6 @@ export interface IMeshData {
 export interface IMeshChunk extends IMeshData {
   chunkIndex: number;
 }
+
+// How a 3D implicit surface's material renders: filled | edges only
+export type GraphDisplayMode = 'solid' | 'wireframe';

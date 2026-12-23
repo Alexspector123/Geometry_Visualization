@@ -1,6 +1,6 @@
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
-import { LABEL_SIZE } from './utils';
+import { LABEL_SIZE } from './3DGrid/utils';
 
 export type LabelRef = {
   groupRef: React.RefObject<THREE.Group | null>;

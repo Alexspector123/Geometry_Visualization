@@ -2,6 +2,7 @@
 
 import { canvasApi } from '@/lib/api';
 import { useGeoStore } from '@/stores/geoStore';
+import { notify, notifyID } from '@/util';
 import { useAuth } from '@clerk/nextjs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -29,6 +30,10 @@ function writeLocalDraft(dimension: '2d' | '3d') {
     localStorage.setItem(LOCAL_DRAFT_KEY, JSON.stringify(draft));
   } catch {
     console.warn('Failed to write local draft to localStorage');
+    notify.warning('Local draft not saved', {
+      id: notifyID.localDraft,
+      description: 'Browser storage is full or blocked.',
+    });
   }
 }
 
@@ -88,6 +93,7 @@ export function useWorkspacePersistence(
       lastSavedDataRef.current = currentData;
       setHasUnsavedChanges(false);
       setSaveStatus('saved');
+      notify.dismiss(notifyID.saveError);
       return;
     }
 
@@ -105,8 +111,13 @@ export function useWorkspacePersistence(
       lastSavedDataRef.current = currentData;
       setHasUnsavedChanges(false);
       setSaveStatus('saved');
+      notify.dismiss(notifyID.saveError);
     } catch {
       setSaveStatus('error');
+      notify.error('Changes not saved', {
+        id: notifyID.saveError,
+        description: 'Auto-save failed. Your work is kept locally and will retry.',
+      });
     }
   }, [canvasId, dimension, getToken, isSignedIn, isLoaded, mode]);
 
