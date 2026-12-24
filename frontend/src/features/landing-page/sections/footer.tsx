@@ -1,4 +1,3 @@
-import { Sigma } from 'lucide-react';
 import Link from 'next/link';
 
 const columns = [
@@ -34,11 +33,11 @@ export function Footer() {
       <div className='mx-auto max-w-7xl px-4 py-12 lg:px-6'>
         <div className='grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,0.6fr)]'>
           <div className='flex flex-col gap-3'>
-            <Link href='/' className='flex items-center gap-2.5'>
-              <span className='border-border bg-muted/50 flex size-8 items-center justify-center rounded border'>
-                <Sigma className='size-4 text-indigo-600 dark:text-indigo-400' />
-              </span>
-              <span className='text-foreground text-sm font-semibold tracking-tight'>Geost</span>
+            <Link
+              href='/'
+              className='focus-visible:outline-action text-foreground text-base font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4'
+            >
+              Geost
             </Link>
             <p className='text-muted-foreground max-w-xs text-xs leading-relaxed'>
               An interactive laboratory for mathematical geometry. Implicit surfaces meshed in the
@@ -48,15 +47,15 @@ export function Footer() {
 
           {columns.map((column) => (
             <nav key={column.heading} aria-label={column.heading} className='flex flex-col gap-3'>
-              <h2 className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.18em] uppercase'>
+              <p className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.18em] uppercase'>
                 {column.heading}
-              </h2>
+              </p>
               <ul className='flex flex-col gap-2'>
                 {column.links.map((link) => (
                   <li key={link.name}>
                     <Link
                       href={link.href}
-                      className='text-muted-foreground hover:text-foreground font-mono text-xs transition-colors'
+                      className='text-muted-foreground hover:text-foreground focus-visible:outline-action font-mono text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2'
                     >
                       {link.name}
                     </Link>

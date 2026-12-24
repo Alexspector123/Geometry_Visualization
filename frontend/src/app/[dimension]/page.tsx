@@ -1,7 +1,6 @@
 'use client';
 
 import { IViewportData } from '@/components/common';
-import { WorkspaceErrorState } from '@/components/common/WorkspaceErrorState';
 import { Button } from '@/components/ui';
 import { WorkspaceShell } from '@/features/workspace/WorkspaceShell';
 import {
@@ -14,7 +13,7 @@ import { canvasApi } from '@/lib/api';
 import { useCanvasStore, useGeoStore } from '@/stores';
 import { SignInButton, useAuth } from '@clerk/nextjs';
 import { Save } from 'lucide-react';
-import { useParams, useRouter } from 'next/navigation';
+import { notFound, useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export default function NewWorkspacePage() {
@@ -65,6 +64,7 @@ export default function NewWorkspacePage() {
     try {
       const token = await getToken();
       const canvas = await canvasApi.create(token as string, {
+        dimension: (dimension ?? '2d') as '2d' | '3d',
         viewport_config: viewport.current as unknown as Record<string, any>,
         state: Array.from(elements.values()) as any,
       });
@@ -75,14 +75,7 @@ export default function NewWorkspacePage() {
     }
   }, [dimension, elements, getToken, router]);
 
-  if (!dimension) {
-    return (
-      <WorkspaceErrorState
-        title="That workspace doesn't exist"
-        message="The link you followed doesn't point to a valid 2D or 3D workspace."
-      />
-    );
-  }
+  if (!dimension) notFound();
 
   return (
     <WorkspaceShell

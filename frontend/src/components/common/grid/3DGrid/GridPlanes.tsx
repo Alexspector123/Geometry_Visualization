@@ -1,18 +1,18 @@
 import { Grid } from '@react-three/drei';
 import { useMemo } from 'react';
-
-import { BOX_WORLD_SIZE, CLIP_PLANES } from './utils';
-
 import { useScenePalette } from '../scene-palette';
+import { BOX_WORLD_SIZE, CLIP_PLANES } from './utils';
 
 interface IGridPlanesProps {
   primary: number;
   secondary: number;
-  s: number;
+  scale: number;
+  thick?: boolean;
 }
 
 export function GridPlanes(props: IGridPlanesProps) {
-  const { primary, secondary, s } = props;
+  const { primary, secondary, scale, thick } = props;
+  const lineScale = thick ? 2 : 1;
   const palette = useScenePalette();
   const gridMaterialProps = useMemo(
     () => ({
@@ -26,15 +26,15 @@ export function GridPlanes(props: IGridPlanesProps) {
   );
 
   return (
-    <group scale={1 / s}>
+    <group scale={1 / scale}>
       <Grid
         args={[BOX_WORLD_SIZE, BOX_WORLD_SIZE]}
         rotation={[Math.PI / 2, 0, 0]}
-        sectionSize={primary * s}
-        cellSize={secondary * s}
-        sectionThickness={1}
+        sectionSize={primary * scale}
+        cellSize={secondary * scale}
+        sectionThickness={1 * lineScale}
         sectionColor={palette.gridSection}
-        cellThickness={0.8}
+        cellThickness={0.8 * lineScale}
         cellColor={palette.gridCell}
         infiniteGrid={false}
         {...gridMaterialProps}

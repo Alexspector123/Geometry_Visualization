@@ -7,6 +7,10 @@ export class CircleTool extends BaseTool {
   label = 'Circle';
   private selectedPoints: { id: string; label: string }[] = [];
 
+  hint() {
+    return this.selectedPoints.length === 0 ? 'Click the centre' : 'Click a point on the circle';
+  }
+
   onPointerDown(ctx: InteractionContext) {
     const { actions } = ctx;
 

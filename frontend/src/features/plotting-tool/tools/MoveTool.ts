@@ -9,6 +9,10 @@ export class MoveTool extends BaseTool {
   // Flag to track if the element has been moved during the drag operation
   private hasMoved = false;
 
+  hint() {
+    return 'Drag an object to move it';
+  }
+
   onPointerDown(ctx: InteractionContext) {
     const { point, hit, event } = ctx;
     if (!hit) return;

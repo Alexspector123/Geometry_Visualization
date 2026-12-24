@@ -5,6 +5,10 @@ export class SelectTool extends BaseTool {
   id = 'select';
   label = 'Select';
 
+  hint() {
+    return 'Click an object to select it';
+  }
+
   onPointerDown(ctx: InteractionContext) {
     ctx.actions.selectObject(ctx.hit?.id ?? null);
   }

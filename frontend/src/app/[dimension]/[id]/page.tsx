@@ -1,15 +1,22 @@
 'use client';
 
-import { IViewportData } from '@/components/common';
-import { WorkspaceErrorState } from '@/components/common/WorkspaceErrorState';
+import {
+  IViewportData,
+  StatusScreen,
+  statusActionPrimary,
+  statusActionSecondary,
+} from '@/components/common';
 import { Button } from '@/components/ui';
 import { WorkspaceShell } from '@/features/workspace/WorkspaceShell';
 import { loadSavedCanvas, useWorkspacePersistence } from '@/hooks/useWorkspacePersistence';
 import { ApiError, CanvasDto, canvasApi } from '@/lib/api';
 import { useCanvasStore } from '@/stores';
+import { notify } from '@/util';
 import { useAuth } from '@clerk/nextjs';
-import { Link as LinkIcon } from 'lucide-react';
-import { useParams, useSearchParams } from 'next/navigation';
+import { debounce } from 'lodash';
+import { ArrowRight, Link as LinkIcon } from 'lucide-react';
+import Link from 'next/link';
+import { notFound, useParams, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'invalid-dimension' | 'forbidden';
@@ -22,7 +29,6 @@ export default function SavedWorkspacePage() {
   const { is3D, setDimension } = useCanvasStore();
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [canvas, setCanvas] = useState<CanvasDto | null>(null);
-  const [shareCopied, setShareCopied] = useState(false);
 
   const dimension = params.dimension;
   const requestedMode = searchParams.get('mode') === 'edit' ? 'edit' : 'view';
@@ -92,13 +98,20 @@ export default function SavedWorkspacePage() {
 
   const handleShare = useCallback(async () => {
     if (!canvas) return;
-    const token = await getToken();
-    const result = await canvasApi.share(canvas.id, token as string);
-    const url = `${window.location.origin}/${dimension}/${canvas.id}?mode=view&token=${result.shareToken}`;
-    await navigator.clipboard.writeText(url);
-    setCanvas(result);
-    setShareCopied(true);
-    setTimeout(() => setShareCopied(false), 2000);
+    try {
+      const token = await getToken();
+      const result = await canvasApi.share(canvas.id, token as string);
+      const url = `${window.location.origin}/${dimension}/${canvas.id}?mode=view&token=${result.shareToken}`;
+      await navigator.clipboard.writeText(url);
+      setCanvas(result);
+      notify.success('Share link copied', {
+        description: 'Anyone with the link can view this sheet.',
+      });
+    } catch {
+      notify.error('Could not create share link', {
+        description: 'Check your connection and try again.',
+      });
+    }
   }, [canvas, dimension, getToken]);
 
   const { saveStatus, isAnonymous } = useWorkspacePersistence(
@@ -107,27 +120,50 @@ export default function SavedWorkspacePage() {
     dimension === '3d' ? '3d' : '2d',
   );
 
-  if (loadState === 'invalid-dimension') {
-    return (
-      <WorkspaceErrorState
-        title="That workspace doesn't exist"
-        message="The link you followed doesn't point to a valid 2D or 3D workspace."
-      />
-    );
-  }
+  const canvasRef = useRef(canvas);
+  canvasRef.current = canvas;
+  const isOwnerRef = useRef(isOwner);
+  isOwnerRef.current = isOwner;
+
+  const saveHiddenTools = useRef(
+    debounce((hidden: string[]) => {
+      const current = canvasRef.current;
+      if (!current || !isOwnerRef.current || effectiveMode !== 'edit') return;
+      getToken()
+        .then((token) => {
+          if (!token) return;
+          return canvasApi.update(current.id, token, {
+            viewport_config: { ...viewport.current, hiddenTools: hidden },
+          });
+        })
+        .catch(() => {
+          notify.error('Tool bar layout not saved', {
+            description: 'Check your connection and try again.',
+          });
+        });
+    }, 600),
+  ).current;
+
+  if (loadState === 'invalid-dimension' || loadState === 'not-found') notFound();
+
   if (loadState === 'forbidden') {
     return (
-      <WorkspaceErrorState
-        title="You can't edit this one"
-        message='This workspace is view-only for you. Ask the owner to share edit access, or open your own workspace.'
-      />
-    );
-  }
-  if (loadState === 'not-found') {
-    return (
-      <WorkspaceErrorState
-        title="We couldn't find that workspace"
-        message='It may have been deleted, made private, or the link is incorrect.'
+      <StatusScreen
+        code='403'
+        eyebrow='No access'
+        title='You cannot edit this sheet'
+        message='This sheet is view-only for you. Ask the owner to share edit access, or open your own sheet.'
+        actions={
+          <>
+            <Link href='/2d' className={statusActionPrimary}>
+              Open a sheet
+              <ArrowRight className='size-4 transition-transform group-hover:translate-x-0.5' />
+            </Link>
+            <Link href='/library' className={statusActionSecondary}>
+              Your library
+            </Link>
+          </>
+        }
       />
     );
   }
@@ -142,11 +178,12 @@ export default function SavedWorkspacePage() {
       readOnly={effectiveMode !== 'edit'}
       saveStatus={saveStatus}
       isAnonymous={isAnonymous}
+      onHiddenToolsChange={saveHiddenTools}
       rightSlot={
         isOwner ? (
           <Button variant='outline' size='sm' onClick={handleShare} className='gap-1.5'>
             <LinkIcon className='size-3.5' />
-            {shareCopied ? 'Link copied' : 'Share'}
+            Share
           </Button>
         ) : null
       }

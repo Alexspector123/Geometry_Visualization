@@ -1,11 +1,11 @@
 'use client';
 
 import { IViewportData } from '@/components/common';
+import { Button } from '@/components/ui';
 import { Home, Minus, Plus, Settings } from 'lucide-react';
 
 const ZOOM_IN_FACTOR = 1.4;
 const ZOOM_OUT_FACTOR = 0.5;
-const DEFAULT_ZOOM = 40;
 
 export function CanvasControl({
   setSettingsOpen,
@@ -17,55 +17,55 @@ export function CanvasControl({
   const zoomBy = (factor: number) => {
     viewport.current.command = {
       type: 'ZOOM',
-      value: (viewport.current.zoom || DEFAULT_ZOOM) * factor,
+      value: (viewport.current.zoom || 0) * factor,
     };
   };
 
   const handleHome = () => {
-    viewport.current.command = { type: 'HOME', value: DEFAULT_ZOOM };
+    viewport.current.command = { type: 'HOME', value: 0 };
   };
 
   return (
     <>
       <div className='absolute top-3 right-3 z-20 flex flex-col items-end gap-2'>
-        <button
-          type='button'
+        <Button
+          variant='outline'
           onClick={() => setSettingsOpen((v) => !v)}
           aria-label='Toggle viewport settings'
-          className='border-border bg-background/85 text-muted-foreground hover:text-foreground hover:border-foreground/25 flex size-8 cursor-pointer items-center justify-center rounded border backdrop-blur-md transition-colors'
+          className='bg-background/85 text-muted-foreground size-7 cursor-pointer px-3 py-2 backdrop-blur-md transition-colors duration-400 ease-in-out lg:size-10'
         >
           <Settings className='size-4' />
-        </button>
+        </Button>
 
         <div
           role='group'
           aria-label='Zoom'
-          className='border-border bg-background/85 divide-border flex flex-col divide-y overflow-hidden rounded border backdrop-blur-md'
+          className='bg-background/85 flex flex-col gap-2 divide-y overflow-hidden rounded backdrop-blur-md'
         >
-          <button
-            type='button'
+          <Button
+            variant='outline'
             onClick={() => zoomBy(ZOOM_IN_FACTOR)}
             aria-label='Zoom in'
-            className='text-muted-foreground hover:text-foreground hover:bg-muted/50 flex size-8 cursor-pointer items-center justify-center transition-colors'
+            className='bg-background/85 text-muted-foreground size-7 cursor-pointer px-3 py-2 backdrop-blur-md transition-colors duration-400 ease-in-out lg:size-10'
           >
             <Plus className='size-4' />
-          </button>
-          <button
-            type='button'
+          </Button>
+          <Button
+            variant='outline'
             onClick={() => zoomBy(ZOOM_OUT_FACTOR)}
             aria-label='Zoom out'
-            className='text-muted-foreground hover:text-foreground hover:bg-muted/50 flex size-8 cursor-pointer items-center justify-center transition-colors'
+            className='bg-background/85 text-muted-foreground size-7 cursor-pointer px-3 py-2 backdrop-blur-md transition-colors duration-400 ease-in-out lg:size-10'
           >
             <Minus className='size-4' />
-          </button>
-          <button
-            type='button'
+          </Button>
+          <Button
+            variant='outline'
             onClick={handleHome}
             aria-label='Reset view'
-            className='text-muted-foreground hover:text-foreground hover:bg-muted/50 flex size-8 cursor-pointer items-center justify-center transition-colors'
+            className='bg-background/85 text-muted-foreground size-7 cursor-pointer px-3 py-2 backdrop-blur-md transition-colors duration-400 ease-in-out lg:size-10'
           >
             <Home className='size-4' />
-          </button>
+          </Button>
         </div>
       </div>
     </>

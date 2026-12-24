@@ -1,13 +1,21 @@
 @layer theme, base, clerk, components, utilities;
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
 /* Using prose for typo */
 @plugin '@tailwindcss/typography';
 
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Radix ScrollArea wraps children in an inline `display: table; min-width: 100%` div so it can
+   detect horizontal overflow. That sizes the content to its widest row instead of the viewport,
+   which pushes grid/flex children (Toolbar, ExpressionBox) past the panel when it narrows. We only
+   ever use vertical scroll, so force the wrapper back to block layout. */
+[data-radix-scroll-area-viewport] > div {
+  display: block !important;
+  min-width: 0 !important;
+}
 
 :root {
   --nav-height: 60px;
@@ -48,6 +56,30 @@
   --color-5: oklch(90.7% 0.231 133);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
+
+  /* ---- landing/status token layer (claude/ui_improvement.md) ---- */
+  --surface: #f3f6fa;
+  --surface-raised: #ffffff; /* a card lifted off --surface */
+  --border-on-surface: #ccd7e3; /* hairline on the tinted band */
+  --guide: #9fb0c0; /* drawn construction lines, never a divider */
+  --action: #1f5fe0;
+  --action-foreground: #ffffff;
+
+  /* the inverted figure panel: one deep surface, used nowhere else */
+  --ink: #0b1118;
+  --ink-border: #1d2835;
+  --ink-grid: #182434;
+  --ink-axis: #3a4d61;
+  --ink-foreground: #e8eff6;
+  --ink-muted: #8296ab;
+  --curve: #63a4ff;
+  --curve-soft: rgba(99, 164, 255, 0.16);
+
+  /* four plot colours, shared by the plates, the gallery and the 404 objects */
+  --plot-1: #1f5fe0;
+  --plot-2: #c7443f;
+  --plot-3: #18925a;
+  --plot-4: #b7791f;
 }
 
 @theme inline {
@@ -84,6 +116,24 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-border-on-surface: var(--border-on-surface);
+  --color-guide: var(--guide);
+  --color-action: var(--action);
+  --color-action-foreground: var(--action-foreground);
+  --color-ink: var(--ink);
+  --color-ink-border: var(--ink-border);
+  --color-ink-grid: var(--ink-grid);
+  --color-ink-axis: var(--ink-axis);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-curve: var(--curve);
+  --color-curve-soft: var(--curve-soft);
+  --color-plot-1: var(--plot-1);
+  --color-plot-2: var(--plot-2);
+  --color-plot-3: var(--plot-3);
+  --color-plot-4: var(--plot-4);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -226,6 +276,22 @@
   --color-3: oklch(69.6% 0.165 251);
   --color-4: oklch(80.2% 0.134 225);
   --color-5: oklch(90.7% 0.231 133);
+
+  --surface: #101922;
+  --surface-raised: #1b2735; /* lighter than --surface, not darker */
+  --border-on-surface: #27384a;
+  --guide: #51657a;
+  --action: #63a4ff;
+  --action-foreground: #08121c;
+
+  --ink: #060b11;
+  --ink-border: #1a242f;
+  --ink-grid: #141f2c;
+
+  --plot-1: #63a4ff;
+  --plot-2: #f08a85;
+  --plot-3: #45bd7c;
+  --plot-4: #e0a33c;
 }
 
 @layer base {

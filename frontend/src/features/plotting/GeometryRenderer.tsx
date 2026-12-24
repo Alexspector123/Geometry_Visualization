@@ -1,13 +1,15 @@
 import { IViewportData } from '@/components/common/grid/Grid';
 import { compileExpression } from '@/core/solvers/compiledCache';
 import { IGeoElement } from '@/interface';
-import { useCanvasStore } from '@/stores/canvasStore';
+import { elementsInDimension, useCanvasStore } from '@/stores/canvasStore';
 import { useGeoStore } from '@/stores/geoStore';
 import { useToolStore } from '@/stores/toolStore';
+import { useMemo } from 'react';
 import { ImplicitGraph } from '../canvas-page/graph-render/ImplicitGraph';
 import { CircleEntity } from './entity/CircleEntity';
 import { LineEntity } from './entity/LineEntity';
 import { PointEntity } from './entity/PointEntity';
+import { LabelLayer } from './LabelLayer';
 
 const reportedDrops = new Set<string>();
 
@@ -33,9 +35,11 @@ export const GeometryRenderer = (props: {
   const selectedId = useToolStore((state) => state.selectedId);
   const is3D = useCanvasStore((state) => state.is3D);
 
+  const renderList = useMemo(() => elementsInDimension(expressions, is3D), [expressions, is3D]);
+
   return (
     <group>
-      {expressions.map((expr) => {
+      {renderList.map((expr) => {
         const geoEl = elements.get(expr.id);
         if (!geoEl || !expr.isVisible) return null;
         if ((geoEl.dimension ?? '2D') !== (is3D ? '3D' : '2D')) return null;
@@ -68,7 +72,14 @@ export const GeometryRenderer = (props: {
             );
 
           case 'GRAPH':
-            return <ImplicitGraph key={expr.id} element={geoEl} viewportRef={viewportRef} />;
+            return (
+              <ImplicitGraph
+                key={expr.id}
+                element={geoEl}
+                viewportRef={viewportRef}
+                displayMode={geoEl.displayMode}
+              />
+            );
 
           case 'CIRCLE':
             return (
@@ -84,6 +95,7 @@ export const GeometryRenderer = (props: {
             return null;
         }
       })}
+      <LabelLayer expressions={renderList} viewportRef={viewportRef} />
     </group>
   );
 };

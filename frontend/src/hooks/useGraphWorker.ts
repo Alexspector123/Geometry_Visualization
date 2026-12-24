@@ -4,6 +4,7 @@ import {
   IGraphMessage,
   submitGraphJob,
 } from '@/core/workers/graphWorkerClient';
+import { notify, notifyID } from '@/util';
 import { useCallback, useEffect, useRef } from 'react';
 
 type GraphRequest = Omit<IGraphJob, 'ownerId'>;
@@ -11,7 +12,13 @@ type GraphRequest = Omit<IGraphJob, 'ownerId'>;
 export const useGraphWorker = (ownerId: string) => {
   const isPendingRef = useRef(false);
 
-  useEffect(() => () => disposeGraphOwner(ownerId), [ownerId]);
+  useEffect(
+    () => () => {
+      disposeGraphOwner(ownerId);
+      notify.dismiss(notifyID.truncated(ownerId));
+    },
+    [ownerId],
+  );
 
   const calculate = useCallback(
     (request: GraphRequest, onMessage: (message: IGraphMessage) => void) => {
@@ -24,6 +31,17 @@ export const useGraphWorker = (ownerId: string) => {
           return;
         }
         if (message.type === '2D' || message.type === '3D_DONE') isPendingRef.current = false;
+
+        if (message.type === '2D') {
+          if (message.data?.truncated) {
+            notify.warning('Curve is incomplete', {
+              id: notifyID.truncated(ownerId),
+              description: 'The solver hit its budget. Zoom in to resolve more detail.',
+            });
+          } else {
+            notify.dismiss(notifyID.truncated(ownerId));
+          }
+        }
 
         onMessage(message);
       });

@@ -1,12 +1,14 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { compileExpression } from '@/core/solvers/compiledCache';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { IGeoElement } from '@/interface';
 import { cn } from '@/lib';
-import { normalizeToZeroForm, parseDefinition } from '@/util/labelHandler';
-import { Ban, Settings, Trash2 } from 'lucide-react';
-import { useCallback, useState } from 'react';
-import { MathField } from '../math-field';
-import { ExpressionSetting } from './ExpressionSetting';
+import { activeDimension, useCanvasStore } from '@/stores';
+import { Settings, Trash2, TriangleAlert } from 'lucide-react';
+import type { MathfieldElement } from 'mathlive';
+import { useCallback, useMemo, useState } from 'react';
+import { MathField, type MoveOutDirection } from '../math-field';
+import { errorExpressionHandler } from './errorExpressionHandler';
+import { ExpressionSettingBox } from './ExpressionSettingBox';
 
 export const ExpressionInput = (props: {
   expression: IGeoElement;
@@ -14,58 +16,96 @@ export const ExpressionInput = (props: {
   updateExpression: (id: string, updates: Partial<IGeoElement>) => void;
   removeExpression: (id: string) => void;
   readOnly?: boolean;
+  onMount?: (mathfield: MathfieldElement | null) => void;
+  onEnter?: () => void;
+  onDeleteEmpty?: () => void;
+  onMoveOut?: (direction: MoveOutDirection) => void;
 }) => {
-  const { expression, index, updateExpression, removeExpression, readOnly } = props;
+  const {
+    expression,
+    index,
+    updateExpression,
+    removeExpression,
+    readOnly,
+    onMount,
+    onEnter,
+    onDeleteEmpty,
+    onMoveOut,
+  } = props;
   const [isSetting, setIsSetting] = useState(false);
-  const [isError, setIsError] = useState(false);
+  const is3D = useCanvasStore((state) => state.is3D);
+
+  const errorMessage = useMemo(
+    () =>
+      errorExpressionHandler(expression.definition, expression.dimension ?? activeDimension(is3D)),
+    [expression.definition, expression.dimension, is3D],
+  );
+  const isError = errorMessage !== null;
 
   const handleChange = useCallback(
     (val: string) => {
-      try {
-        const { content } = parseDefinition(val);
-        const probe = content ? normalizeToZeroForm(content) : '';
-        setIsError(!!probe && !compileExpression(probe));
-        updateExpression(expression.id, { definition: val });
-      } catch (e: any) {
-        console.error(`Error in ${index + 1}: ${e.message}`);
-      }
+      updateExpression(expression.id, { definition: val });
     },
-    [expression.id, index, updateExpression],
+    [expression.id, updateExpression],
+  );
+
+  const statusButton = (
+    <button
+      type='button'
+      onClick={() => updateExpression(expression.id, { isVisible: !expression.isVisible })}
+      aria-label={expression.isVisible ? 'Hide this object' : 'Show this object'}
+      aria-pressed={expression.isVisible}
+      className={cn(
+        'flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition',
+        isError && 'border-destructive text-destructive border-2',
+      )}
+      style={
+        isError
+          ? undefined
+          : {
+              backgroundColor: expression.isVisible ? expression.color : 'transparent',
+              border: `2px solid ${expression.color}`,
+            }
+      }
+    >
+      {isError && <TriangleAlert className='size-3' aria-hidden='true' />}
+    </button>
   );
 
   return (
     <div
       className={cn(
-        'group hover:border-border hover:bg-muted/40 flex w-full items-center gap-2 rounded border border-transparent py-1.5 pr-1.5 transition-colors',
+        'group hover:border-border hover:bg-muted/40 flex w-full min-w-0 items-center gap-2 rounded border border-transparent py-1.5 pr-1.5 transition-colors',
         !expression.isVisible && 'opacity-50',
         isError && 'border-destructive/40',
       )}
     >
       <div className='flex min-w-0 flex-1 items-center gap-2'>
-        <button
-          type='button'
-          onClick={() => updateExpression(expression.id, { isVisible: !expression.isVisible })}
-          aria-label={expression.isVisible ? 'Hide this object' : 'Show this object'}
-          aria-pressed={expression.isVisible}
-          className='flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition'
-          style={{
-            backgroundColor: expression.isVisible ? expression.color : 'transparent',
-            border: `2px solid ${expression.color}`,
-          }}
-        >
-          {isError && <Ban size={3.5} />}
-        </button>
+        {errorMessage ? (
+          <Tooltip>
+            <TooltipTrigger asChild>{statusButton}</TooltipTrigger>
+            <TooltipContent side='right' className='flex max-w-xs flex-col items-start gap-1'>
+              <span className='font-mono text-[10px] tracking-[0.16em] uppercase'>
+                {errorMessage.message}
+              </span>
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          statusButton
+        )}
         <div className='flex min-w-0 flex-1 items-center gap-1'>
           <span className='text-muted-foreground font-mono text-xs'>{`${index + 1}.`}</span>
           <MathField
             value={expression.definition}
             onChange={handleChange}
-            outputFormat='ascii-math'
             readOnly={readOnly}
+            onMount={onMount}
+            onEnter={onEnter}
+            onDeleteEmpty={onDeleteEmpty}
+            onMoveOut={onMoveOut}
           />
         </div>
       </div>
-
       {!readOnly && (
         <div
           className={cn(
@@ -88,7 +128,7 @@ export const ExpressionInput = (props: {
               align='start'
               className='border-border bg-background w-56 overflow-hidden p-0'
             >
-              <ExpressionSetting expression={expression} updateExpression={updateExpression} />
+              <ExpressionSettingBox expression={expression} updateExpression={updateExpression} />
             </PopoverContent>
           </Popover>
 

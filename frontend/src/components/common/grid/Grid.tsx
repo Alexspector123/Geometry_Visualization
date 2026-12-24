@@ -6,6 +6,8 @@ import { useEffect } from 'react';
 import { Grid2D } from './2DGrid/Grid2D';
 import { Grid3D } from './3DGrid/Grid3D';
 
+type validCommandTye = 'ZOOM' | 'HOME';
+
 export interface IViewportData {
   minX: number;
   maxX?: number;
@@ -23,7 +25,8 @@ export interface IViewportData {
   // wrapping group by this factor to land at the right grid cell
   scale?: number;
   command?: {
-    type: string;
+    // ZOOM || HOME
+    type: validCommandTye;
     value: number;
   };
 }
@@ -31,6 +34,7 @@ export interface IViewportData {
 export interface IGridStatus {
   showGrid: boolean;
   showAxes: boolean;
+  thickLines?: boolean;
 }
 
 export const CustomGrid = (props: {

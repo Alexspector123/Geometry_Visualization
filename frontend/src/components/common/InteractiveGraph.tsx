@@ -3,7 +3,7 @@
 import { THRESHOLD } from '@/constants/Threshold';
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
 import { previewState } from '@/features/plotting-tool/preview/previewState';
-import { TOOL_REGISTRY, ToolType } from '@/features/plotting-tool/tools/ToolManager';
+import { TOOL_REGISTRY, ToolType, getToolHint } from '@/features/plotting-tool/tools/ToolManager';
 import { IGeoElement } from '@/interface/GeoElement';
 import { IHitResult } from '@/interface/HitTest';
 import { InteractionContext } from '@/interface/Tool';
@@ -21,8 +21,13 @@ interface IHitCache {
   y: number;
   zoom: number;
   elements: Map<string, IGeoElement>;
+  is3D: boolean;
   hit: IHitResult | null;
 }
+// Maximum time for double click (ms)
+const DOUBLE_CLICK_MS = 350;
+// Maxium pixel between 2 click
+const DOUBLE_CLICK_PX = 6;
 
 export const InteractiveGraph = ({
   viewportRef,
@@ -38,10 +43,14 @@ export const InteractiveGraph = ({
   // Check the mouse interacts in canvas or not
   const mouseInsideRef = useRef(false);
 
+  // Last pointerdown's time/screen position, for manual double-click detection
+  const lastPointerRef = useRef<{ time: number; x: number; y: number } | null>(null);
+
   const resolveHit = (
     zoom: number,
     pickRadius: number,
     elements: Map<string, IGeoElement>,
+    is3D: boolean,
   ): IHitResult | null => {
     const cache = hitCacheRef.current;
     const point = probe.current;
@@ -51,13 +60,14 @@ export const InteractiveGraph = ({
       cache.x === point.x &&
       cache.y === point.y &&
       cache.zoom === zoom &&
-      cache.elements === elements
+      cache.elements === elements &&
+      cache.is3D === is3D
     ) {
       return cache.hit;
     }
 
-    const hit = hitManager.hit({ point, threshold: pickRadius, zoom, elements });
-    hitCacheRef.current = { x: point.x, y: point.y, zoom, elements, hit };
+    const hit = hitManager.hit({ point, threshold: pickRadius, zoom, elements, is3D });
+    hitCacheRef.current = { x: point.x, y: point.y, zoom, elements, is3D, hit };
     return hit;
   };
 
@@ -76,11 +86,13 @@ export const InteractiveGraph = ({
       is3D,
       event,
       get hit() {
-        return resolveHit(zoom, pickRadius, elements);
+        return resolveHit(zoom, pickRadius, elements, is3D);
       },
       hitAll: () =>
-        hitManager.hitAll({ point: probe.current, threshold: pickRadius, zoom, elements }),
+        hitManager.hitAll({ point: probe.current, threshold: pickRadius, zoom, elements, is3D }),
       pickRadius,
+      ray: event?.ray,
+      camera: event?.camera,
       actions: {
         getNextAvailableLabel: geo.getNextAvailableLabel,
         addElement: geo.addElement,
@@ -102,17 +114,28 @@ export const InteractiveGraph = ({
 
   const activeTool = () => TOOL_REGISTRY[useToolStore.getState().activeTool as ToolType];
 
+  const publishToolHint = () => {
+    const { activeTool: toolId, toolHint, setToolHint } = useToolStore.getState();
+    const nextHint = getToolHint(toolId);
+    if (nextHint !== toolHint) setToolHint(nextHint);
+  };
+
   // Hit tests per second, for verifying that the pointer path really is frame-bound
   useEffect(() => {
     if (process.env.NODE_ENV === 'production') return;
     (window as any).__hitQueryCount = () => hitManager.queryCount;
   }, []);
 
+  const publishHoveredId = (id: string | null) => {
+    if (useToolStore.getState().hoveredId !== id) useToolStore.getState().setHoveredId(id);
+  };
+
   // One hit test per frame at most, regardless of pointer event rate
   useFrame(() => {
     if (!mouseInsideRef.current) {
       previewState.spec = null;
       previewState.hoverPoint = null;
+      publishHoveredId(null);
       return;
     }
     const ctx = buildContext();
@@ -124,6 +147,7 @@ export const InteractiveGraph = ({
 
     previewState.spec = activeTool()?.getPreview(ctx) ?? null;
     previewState.hoverPoint = ctx.hit ? getSmartPoint(ctx).pos : null;
+    publishHoveredId(ctx.hit?.id ?? null);
   });
 
   return (
@@ -133,10 +157,35 @@ export const InteractiveGraph = ({
         onPointerDown={(e) => {
           e.stopPropagation();
           trackPointer(e);
+
+          const now = performance.now();
+          const last = lastPointerRef.current;
+          const isDoubleClick =
+            !!last &&
+            now - last.time < DOUBLE_CLICK_MS &&
+            Math.hypot(e.clientX - last.x, e.clientY - last.y) < DOUBLE_CLICK_PX;
+          // Consuming the pair resets tracking, so a third click starts a fresh pair
+          lastPointerRef.current = isDoubleClick ? null : { time: now, x: e.clientX, y: e.clientY };
+
+          const { settingsPanel, closeSettingsPanel, openSettingsPanel } = useToolStore.getState();
+
+          if (isDoubleClick) {
+            const ctx = buildContext(e);
+            if (ctx.hit) openSettingsPanel(ctx.hit.id, getSmartPoint(ctx).pos);
+            else closeSettingsPanel();
+            return;
+          }
+
+          if (settingsPanel) {
+            const ctx = buildContext(e);
+            if (ctx.hit?.id !== settingsPanel.id) closeSettingsPanel();
+          }
+
           if (useToolStore.getState().activeTool === 'move') {
             useToolStore.getState().setIsDragging(true);
           }
           activeTool()?.onPointerDown(buildContext(e));
+          publishToolHint();
         }}
         onPointerMove={(e) => {
           trackPointer(e);
@@ -149,6 +198,7 @@ export const InteractiveGraph = ({
             useToolStore.getState().setIsDragging(false);
           }
           activeTool()?.onPointerUp(buildContext(e));
+          publishToolHint();
         }}
         onPointerLeave={() => {
           mouseInsideRef.current = false;

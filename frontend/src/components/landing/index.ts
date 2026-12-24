@@ -1,6 +1,6 @@
-export * from '../../features/landing-page/sections/modality-section';
 export * from './AnimatedGrid';
 export { default as AnimatedGrid } from './AnimatedGrid';
+export * from './DimensionSwitch';
 export * from './formula';
 export * from './galleryArrowButton';
 export * from './galleryBar';
@@ -8,7 +8,9 @@ export * from './galleryBox';
 export * from './galleryDemo';
 export * from './galleryDemo2D';
 export * from './galleryDemo3D';
+export * from './hero-figure';
 export * from './monoChip';
+export * from './motion-variants';
 export { default as PipelineDemo } from './pipeline-demo';
 export * from './section';
 export * from './sectionHeader';

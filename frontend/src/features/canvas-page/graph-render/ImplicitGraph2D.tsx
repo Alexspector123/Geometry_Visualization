@@ -1,5 +1,6 @@
 import { FLOATS_PER_SEGMENT } from '@/constants';
 import { ISegmentBuffer, segmentCount } from '@/interface/GraphGeometry';
+import { useCanvasStore } from '@/stores/canvasStore';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -10,6 +11,8 @@ const FLOATS_PER_MATRIX = 16;
 
 const MIN_CAPACITY = 1024;
 const MAX_CAPACITY = 1 << 16;
+
+const THICK_LINE_FACTOR = 2.2;
 
 const tempMatrixObject = new THREE.Object3D();
 
@@ -82,7 +85,8 @@ export const ImplicitGraph2D = (props: { linePositions: ISegmentBuffer; color: s
     if (!mesh) return;
 
     const cam = camera as THREE.OrthographicCamera;
-    const thickness = (2 * (cam.top - cam.bottom)) / (size.height * cam.zoom);
+    const lineFactor = useCanvasStore.getState().thickLines ? THICK_LINE_FACTOR : 1;
+    const thickness = ((2 * (cam.top - cam.bottom)) / (size.height * cam.zoom)) * lineFactor;
 
     if (
       uploadedMeshRef.current === mesh &&

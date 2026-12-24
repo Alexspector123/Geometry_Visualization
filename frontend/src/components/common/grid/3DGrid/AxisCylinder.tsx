@@ -9,14 +9,19 @@ const AXIS_ROTATIONS: [number, number, number][] = [
   [Math.PI / 2, 0, 0], // Z-axis
 ];
 
-export function AxisCylinders({ meshRefs }: { meshRefs: React.RefObject<THREE.Mesh | null>[] }) {
+export function AxisCylinders(props: {
+  meshRefs: React.RefObject<THREE.Mesh | null>[];
+  thick?: boolean;
+}) {
+  const { meshRefs, thick } = props;
   const palette = useScenePalette();
+  const radius = thick ? AXIS_RADIUS * 2 : AXIS_RADIUS;
 
   return (
     <>
       {AXIS_ROTATIONS.map((rot, i) => (
         <mesh key={i} ref={meshRefs[i]} rotation={rot}>
-          <cylinderGeometry args={[AXIS_RADIUS, AXIS_RADIUS, BOX_WORLD_SIZE * 6, 6]} />
+          <cylinderGeometry args={[radius, radius, BOX_WORLD_SIZE * 6, 6]} />
           <meshBasicMaterial
             color={palette.axis3D}
             transparent

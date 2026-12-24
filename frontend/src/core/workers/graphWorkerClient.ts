@@ -28,6 +28,11 @@ const getWorker = (): Worker => {
   if (worker) return worker;
 
   worker = new Worker(new URL('./graph.worker.ts', import.meta.url));
+
+  worker.addEventListener('error', (event) =>
+    console.error('graph.worker failed', event.message, event.filename, event.lineno),
+  );
+
   worker.addEventListener('message', (event: MessageEvent<IGraphMessage>) => {
     const message = event.data;
     const handler = handlers.get(message.jobId);

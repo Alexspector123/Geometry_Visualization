@@ -12,7 +12,7 @@ export default function ThemeButton() {
     setMounted(true);
   }, []);
 
-  // Reserve the slot before hydration so the toolbar does not reflow on mount.
+  // Reserve the slot before hydration so the toolbar does not reflow on mount
   if (!mounted) {
     return <span className='size-8' aria-hidden='true' />;
   }
@@ -24,7 +24,7 @@ export default function ThemeButton() {
       type='button'
       onClick={() => setTheme(isLight ? 'dark' : 'light')}
       aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
-      className='border-border text-muted-foreground hover:text-foreground hover:border-foreground/25 flex size-8 cursor-pointer items-center justify-center rounded border transition-all duration-300 ease-out'
+      className='text-muted-foreground hover:text-action ring-action flex size-8 cursor-pointer items-center justify-center rounded transition-all duration-300 ease-out hover:ring-2'
     >
       {isLight ? <Moon className='size-4' /> : <Sun className='size-4' />}
     </button>
