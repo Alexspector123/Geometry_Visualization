@@ -23,7 +23,8 @@ interface Props {
   displayMode?: GraphDisplayMode;
 }
 
-export const ImplicitGraph = ({ viewportRef, element, displayMode }: Props) => {
+export const ImplicitGraph = (props: Props) => {
+  const { viewportRef, element, displayMode } = props;
   const is3D = useCanvasStore((state) => state.is3D);
   const syncGraphGeometry = useCanvasStore((state) => state.syncGraphGeometry);
   const removeGraphGeometry = useCanvasStore((state) => state.removeGraphGeometry);
