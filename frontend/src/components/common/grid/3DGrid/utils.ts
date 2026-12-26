@@ -12,6 +12,8 @@ export const LABEL_OFFSET = 0.8;
 export const MIN_SPAN = 1e-3;
 export const MAX_SPAN = 1e6;
 
+export const PLOT_VIEW_OFFSET = { x: 0, y: 0.08 };
+
 export const roundNum = (num: number) => Math.round(num * 1000000) / 1000000;
 
 export function calcNiceStep(zoom: number, targetPixelSpacing = 80): number {
