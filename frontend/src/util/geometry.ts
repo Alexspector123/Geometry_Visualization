@@ -1,14 +1,85 @@
 import type { IViewportData } from '@/components/common/grid/Grid';
 import { InteractionContext } from '@/interface';
+import * as THREE from 'three';
 import { snapToGrid } from './snap';
 
 type Point2D = { x: number; y: number };
+type Point3Dish = { x: number; y: number; z?: number };
 
-export const getSmartPoint = (ctx: InteractionContext) => {
-  const { point, data, hit, pickRadius } = ctx;
+// Attach circle to which plane
+export const circlePlaneFromPoints = (
+  center: Point3Dish,
+  rim: Point3Dish,
+): { radius: number; normalAxis: number } => {
+  const centerZ = center.z ?? 0;
+  const rimZ = rim.z ?? 0;
+  const distanceX = Math.abs(rim.x - center.x);
+  const distanceY = Math.abs(rim.y - center.y);
+  const distanceZ = Math.abs(rimZ - centerZ);
+  const normalAxis =
+    distanceZ <= distanceX && distanceZ <= distanceY ? 2 : distanceX <= distanceY ? 0 : 1;
+  return { radius: Math.hypot(distanceX, distanceY, distanceZ), normalAxis };
+};
+
+const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+const MAX_CONSTRUCTION_DISTANCE = 1000;
+const cameraForward = new THREE.Vector3();
+const anchorVector = new THREE.Vector3();
+
+type Anchor = { x: number; y: number; z?: number };
+
+// Keep 3D points at same construction depth
+// by using the most camera-facing axis-aligned plane, passing through the anchor
+const construct3DPoint = (
+  ctx: InteractionContext,
+  anchor?: Anchor,
+): { x: number; y: number; z: number } | null => {
+  const { ray, camera } = ctx;
+  if (!ray || !camera) return null;
+
+  camera.getWorldDirection(cameraForward);
+  let axis = AXES[0];
+  let best = -1;
+  for (const candidate of AXES) {
+    const alignment = Math.abs(cameraForward.dot(candidate));
+    if (alignment > best) {
+      best = alignment;
+      axis = candidate;
+    }
+  }
+
+  const denom = ray.direction.dot(axis);
+  if (Math.abs(denom) < 1e-6) return null;
+
+  const planeConstant = anchor ? axis.dot(anchorVector.set(anchor.x, anchor.y, anchor.z ?? 0)) : 0;
+  const t = (planeConstant - ray.origin.dot(axis)) / denom;
+  if (t < 0 || t > MAX_CONSTRUCTION_DISTANCE) return null;
+
+  const point = ray.origin.clone().addScaledVector(ray.direction, t);
+  return { x: point.x, y: point.y, z: point.z };
+};
+
+export const getSmartPoint = (ctx: InteractionContext, anchor?: Anchor) => {
+  const { point, data, hit, pickRadius, is3D } = ctx;
+
+  const scale = is3D ? (data.viewport?.scale ?? 1) : 1;
 
   if (hit?.data) {
-    return { pos: { x: hit.data.x, y: hit.data.y, z: hit.data.z ?? 0 }, hit };
+    return {
+      pos: { x: hit.data.x / scale, y: hit.data.y / scale, z: (hit.data.z ?? 0) / scale },
+      hit,
+    };
+  }
+
+  if (is3D) {
+    const worldSpaceAnchor = anchor
+      ? { x: anchor.x * scale, y: anchor.y * scale, z: (anchor.z ?? 0) * scale }
+      : undefined;
+    const world = construct3DPoint(ctx, worldSpaceAnchor);
+    const pos = world
+      ? { x: world.x / scale, y: world.y / scale, z: world.z / scale }
+      : { x: point.x / scale, y: point.y / scale, z: 0 };
+    return { pos, hit: null };
   }
 
   const gx = snapToGrid(point.x, data.gridStep);
@@ -28,7 +99,7 @@ export const getSmartPoint = (ctx: InteractionContext) => {
   };
 };
 
-/// Unit direction vector of a line from its params
+// Unit direction vector of a line from its params
 export const lineDirectionFromParams = (params: any): { x: number; y: number } | null => {
   if (!params) return null;
 
@@ -86,4 +157,34 @@ export const clipLineToViewport = (
   }
 
   return pts.length >= 2 ? [pts[0], pts[1]] : null;
+};
+
+type Point3D = { x: number; y: number; z: number };
+
+export const clipLineToBox3D = (
+  p1: Point3D,
+  p2: Point3D,
+  half: number,
+): [Point3D, Point3D] | null => {
+  const distance = { x: p2.x - p1.x, y: p2.y - p1.y, z: p2.z - p1.z };
+  let tMin = -Infinity;
+  let tMax = Infinity;
+
+  for (const axis of ['x', 'y', 'z'] as const) {
+    if (Math.abs(distance[axis]) < 1e-9) {
+      if (p1[axis] < -half || p1[axis] > half) return null;
+      continue;
+    }
+    let t1 = (-half - p1[axis]) / distance[axis];
+    let t2 = (half - p1[axis]) / distance[axis];
+    if (t1 > t2) [t1, t2] = [t2, t1];
+    tMin = Math.max(tMin, t1);
+    tMax = Math.min(tMax, t2);
+  }
+
+  if (tMin > tMax) return null;
+  return [
+    { x: p1.x + tMin * distance.x, y: p1.y + tMin * distance.y, z: p1.z + tMin * distance.z },
+    { x: p1.x + tMax * distance.x, y: p1.y + tMax * distance.y, z: p1.z + tMax * distance.z },
+  ];
 };

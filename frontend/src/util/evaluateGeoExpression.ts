@@ -3,6 +3,7 @@ import { solveIntersection } from '@/core/tool/intersect/main';
 import { Dimension, IGeoElement, subType } from '@/interface/GeoElement';
 import { ElementType } from '@/util';
 import { identifyElementType } from './classifier';
+import { circlePlaneFromPoints } from './geometry';
 import { normalizeToZeroForm, parseDefinition } from './labelHandler';
 
 interface EvaluationResult {
@@ -135,10 +136,12 @@ export const evaluateGeoExpression = (
             const rim = args[1];
             if (!center || !rim) throw new Error('Invalid Parameter Circle.');
 
+            const { radius, normalAxis } = circlePlaneFromPoints(center, rim);
             return {
               type: 'CIRCLE',
-              center: { x: center.x, y: center.y, z: 0 },
-              radius: Math.hypot(rim.x - center.x, rim.y - center.y),
+              center: { x: center.x, y: center.y, z: center.z ?? 0 },
+              radius,
+              normalAxis,
             };
           }
           case 'Line':

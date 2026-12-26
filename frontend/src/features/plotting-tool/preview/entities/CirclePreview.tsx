@@ -36,15 +36,18 @@ export const CirclePreview = () => {
       return;
     }
 
-    const { center, radius } = spec;
+    const { center, radius, normalAxis = 2 } = spec;
+    const uAxis = (normalAxis + 1) % 3;
+    const vAxis = (normalAxis + 2) % 3;
+    const centerArr = [center.x, center.y, center.z ?? 0];
+
     const flat: number[] = [];
     for (let i = 0; i < 64; i++) {
       const theta = (i / 64) * Math.PI * 2;
-      flat.push(
-        center.x + Math.cos(theta) * radius,
-        center.y + Math.sin(theta) * radius,
-        center.z ?? 0,
-      );
+      const out = [...centerArr];
+      out[uAxis] += Math.cos(theta) * radius;
+      out[vAxis] += Math.sin(theta) * radius;
+      flat.push(out[0], out[1], out[2]);
     }
     flat.push(flat[0], flat[1], flat[2]);
 

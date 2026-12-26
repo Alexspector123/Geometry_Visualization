@@ -1,3 +1,4 @@
+import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
 import { GEOMETRY_STYLE, PREVIEW_STYLE } from '@/features/plotting/style/geometryStyle';
 import { useFrame } from '@react-three/fiber';
 import { useMemo } from 'react';
@@ -22,10 +23,12 @@ export const VectorPreview = () => {
     const lineMaterial = helper.line.material as THREE.LineBasicMaterial;
     lineMaterial.transparent = true;
     lineMaterial.opacity = PREVIEW_STYLE.opacity;
+    lineMaterial.clippingPlanes = CLIP_PLANES;
 
     const coneMaterial = helper.cone.material as THREE.MeshBasicMaterial;
     coneMaterial.transparent = true;
     coneMaterial.opacity = PREVIEW_STYLE.opacity;
+    coneMaterial.clippingPlanes = CLIP_PLANES;
 
     return helper;
   }, []);

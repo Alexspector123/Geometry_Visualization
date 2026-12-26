@@ -1,5 +1,5 @@
 import { BaseTool, InteractionContext, PreviewElement } from '@/interface/Tool';
-import { getSmartPoint, setCursor } from '@/util';
+import { circlePlaneFromPoints, getSmartPoint, setCursor } from '@/util';
 import { addPoint } from '../addPoint';
 
 export class CircleTool extends BaseTool {
@@ -55,7 +55,12 @@ export class CircleTool extends BaseTool {
 
     if (this.selectedPoints.length === 0 || !center) return { type: 'point', point: pos };
 
-    const radius = Math.hypot(pos.x - center.x, pos.y - center.y, (pos.z ?? 0) - (center.z ?? 0));
-    return { type: 'circle', center: { x: center.x, y: center.y, z: center.z ?? 0 }, radius };
+    const { radius, normalAxis } = circlePlaneFromPoints(center, pos);
+    return {
+      type: 'circle',
+      center: { x: center.x, y: center.y, z: center.z ?? 0 },
+      radius,
+      normalAxis,
+    };
   }
 }
