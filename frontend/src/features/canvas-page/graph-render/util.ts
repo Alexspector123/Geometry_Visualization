@@ -5,6 +5,8 @@ export interface IViewportBounds {
   maxX: number;
   minY: number;
   maxY: number;
+  minZ: number;
+  maxZ?: number;
   step: number;
   zoom: number;
   scale?: number;
@@ -45,11 +47,12 @@ export function calculate3DBounds(bounds: IViewportBounds) {
 
   const centerX = (bounds.maxX + bounds.minX) / 2;
   const centerY = (bounds.maxY + bounds.minY) / 2;
+  const centerZ = ((bounds.maxZ ?? -bounds.minZ) + bounds.minZ) / 2;
 
   return {
     minX: centerX - renderSize / 2,
     minY: centerY - renderSize / 2,
-    minZ: -renderSize / 2,
+    minZ: centerZ - renderSize / 2,
     initialSize: renderSize,
     step: bounds.step,
     targetDepth: finalDepth,

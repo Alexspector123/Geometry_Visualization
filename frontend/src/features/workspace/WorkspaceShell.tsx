@@ -117,6 +117,7 @@ export function WorkspaceShell({
             <FormulaNotes />
             <SettingPanel
               open={settingsOpen}
+              viewport={viewport}
               onClose={() => setSettingsOpen(false)}
               showGrid={showGrid}
               onShowGridChange={setShowGrid}

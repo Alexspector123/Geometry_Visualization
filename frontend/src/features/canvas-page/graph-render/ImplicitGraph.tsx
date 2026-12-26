@@ -68,7 +68,7 @@ export const ImplicitGraph = ({ viewportRef, element, displayMode }: Props) => {
 
     const bounds = is3D ? calculate3DBounds(viewport) : calculate2DBounds(viewport);
     const resolution = is3D ? (bounds as { targetDepth: number }).targetDepth : viewport.zoom;
-    const key = `${is3D}_${expression}_${bounds.minX.toFixed(3)}_${bounds.minY.toFixed(3)}_${bounds.initialSize.toFixed(3)}_${resolution}`;
+    const key = `${is3D}_${expression}_${bounds.minX.toFixed(3)}_${bounds.minY.toFixed(3)}_${bounds.minZ.toFixed(3)}_${bounds.initialSize.toFixed(3)}_${resolution}`;
 
     // The viewport moved: restart the wait
     if (key !== lastKeyRef.current) {

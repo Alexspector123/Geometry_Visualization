@@ -26,19 +26,17 @@ export function GridPlanes(props: IGridPlanesProps) {
   );
 
   return (
-    <group scale={1 / scale}>
-      <Grid
-        args={[BOX_WORLD_SIZE, BOX_WORLD_SIZE]}
-        rotation={[Math.PI / 2, 0, 0]}
-        sectionSize={primary * scale}
-        cellSize={secondary * scale}
-        sectionThickness={1 * lineScale}
-        sectionColor={palette.gridSection}
-        cellThickness={0.8 * lineScale}
-        cellColor={palette.gridCell}
-        infiniteGrid={false}
-        {...gridMaterialProps}
-      />
-    </group>
+    <Grid
+      args={[BOX_WORLD_SIZE, BOX_WORLD_SIZE]}
+      rotation={[Math.PI / 2, 0, 0]}
+      sectionSize={primary * scale}
+      cellSize={secondary * scale}
+      sectionThickness={1 * lineScale}
+      sectionColor={palette.gridSection}
+      cellThickness={0.8 * lineScale}
+      cellColor={palette.gridCell}
+      infiniteGrid={false}
+      {...gridMaterialProps}
+    />
   );
 }

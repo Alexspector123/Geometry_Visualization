@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import type { LabelRef } from '../LabelPool';
 
-export const BOX_WORLD_SIZE = 18;
+export const BOX_WORLD_SIZE = 20;
 export const BOX_HALF = BOX_WORLD_SIZE / 2;
 export const AXIS_RADIUS = 0.1;
 export const MAX_LABELS = 24;
 export const LABEL_SIZE = 0.7;
 export const LABEL_OFFSET = 0.8;
+
+// Bounds on a typed range
+export const MIN_SPAN = 1e-3;
+export const MAX_SPAN = 1e6;
 
 export const roundNum = (num: number) => Math.round(num * 1000000) / 1000000;
 
@@ -37,14 +41,14 @@ export const makeLabelRef = (): LabelRef => ({
 export function updateAxis(
   pool: LabelRef[],
   start: number,
-  half: number,
+  end: number,
   step: number,
   fontSize: number,
   offset: number,
   pos: (v: number, o: number) => [number, number, number],
 ) {
   let index = 0;
-  for (let v = start; v <= half + step * 0.01 && index < MAX_LABELS; v += step) {
+  for (let v = start; v <= end + step * 0.01 && index < MAX_LABELS; v += step) {
     if (Math.abs(v) < step * 0.01) continue;
     const { groupRef, textRef } = pool[index];
     const group = groupRef.current;
