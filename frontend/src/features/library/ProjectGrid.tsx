@@ -15,7 +15,6 @@ export function ProjectGrid({
 }: {
   projects: CanvasDto[];
   isFiltered: boolean;
-  onCreate: () => void;
   onRename: (id: string, title: string) => Promise<void>;
   onDuplicate: (project: CanvasDto) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
