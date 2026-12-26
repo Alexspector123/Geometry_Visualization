@@ -1,16 +1,14 @@
 'use client';
 
 import { appearOnceViewport, staggerContainer } from '@/components/landing/motion-variants';
-import { Button } from '@/components/ui';
 import { CanvasDto } from '@/lib/api';
 import { motion } from 'framer-motion';
-import { Plus, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { ProjectCard } from './ProjectCard';
 
 export function ProjectGrid({
   projects,
   isFiltered,
-  onCreate,
   onRename,
   onDuplicate,
   onDelete,
@@ -31,21 +29,6 @@ export function ProjectGrid({
         viewport={appearOnceViewport}
         variants={staggerContainer(0.06)}
       >
-        <li>
-          <Button
-            onClick={onCreate}
-            className='border-guide text-muted-foreground hover:border-action hover:text-foreground flex size-full min-h-46.25 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed p-5 text-center transition-colors'
-          >
-            <Plus className='mb-1 size-5' />
-            <strong className='text-foreground text-sm font-semibold tracking-tight'>
-              New project
-            </strong>
-            <span className='max-w-[26ch] text-xs'>
-              Start empty, or pick a shape from the examples.
-            </span>
-          </Button>
-        </li>
-
         {projects.map((project) => (
           <ProjectCard
             key={project.id}

@@ -40,6 +40,7 @@ export const GraphCanvas = (props: {
       <color attach='background' args={[palette.background]} />
       <SceneController />
       <CustomGrid viewportRef={viewport} gridStatus={gridStatus} />
+
       {is3D ? (
         <GeometryRenderer expressions={expressions} viewportRef={viewport} />
       ) : (
@@ -49,6 +50,7 @@ export const GraphCanvas = (props: {
         </Bounds>
       )}
       <ToolPreview />
+
       <InteractiveGraph viewportRef={viewport} />
       <ElementSettingsOverlay expressions={expressions} updateExpression={updateExpression} />
     </Canvas>
