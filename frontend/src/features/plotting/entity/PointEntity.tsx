@@ -1,6 +1,7 @@
 import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
 import { IViewportData } from '@/components/common/grid/Grid';
 import { picker3D } from '@/features/plotting-tool/hit/3DHandler/Picker3D';
+import { logicalToWorld } from '@/util/viewportSpace';
 import { Sphere } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { memo, useEffect, useRef } from 'react';
@@ -34,8 +35,9 @@ export const PointEntity = memo(function PointEntity({
 
     if (!(camera instanceof THREE.PerspectiveCamera)) return;
 
-    const scale = viewportRef?.current?.scale ?? 1;
-    mesh.position.set(x * scale, y * scale, (z ?? 0) * scale);
+    // World position = offset + logical position * scale
+    const world = logicalToWorld({ x, y, z: z ?? 0 }, viewportRef?.current);
+    mesh.position.set(world.x, world.y, world.z);
 
     mesh.getWorldPosition(worldPos);
     const radius = visibleWorldRadius(camera, worldPos, GEOMETRY_STYLE.pointRadius);

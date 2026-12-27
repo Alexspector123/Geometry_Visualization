@@ -1,14 +1,21 @@
 import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
+import { IViewportData } from '@/components/common/grid/Grid';
 import { GEOMETRY_STYLE, PREVIEW_STYLE } from '@/features/plotting/style/geometryStyle';
+import { viewportOffset, viewportScale } from '@/util/viewportSpace';
 import { useFrame } from '@react-three/fiber';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { previewState } from '../previewState';
 
 const DIRECTION = new THREE.Vector3(1, 0, 0);
 const ORIGIN = new THREE.Vector3();
 
-export const VectorPreview = () => {
+export const VectorPreview = ({
+  viewportRef,
+}: {
+  viewportRef?: React.RefObject<IViewportData>;
+}) => {
+  const groupRef = useRef<THREE.Group>(null!);
   const arrow = useMemo(() => {
     const helper = new THREE.ArrowHelper(
       DIRECTION,
@@ -34,6 +41,16 @@ export const VectorPreview = () => {
   }, []);
 
   useFrame(() => {
+    // World position/length = offset + logical position/length * scale
+    const viewport = viewportRef?.current;
+    const scale = viewportScale(viewport);
+    const [offsetX, offsetY, offsetZ] = viewportOffset(viewport);
+    const group = groupRef.current;
+    if (group) {
+      if (group.scale.x !== scale) group.scale.setScalar(scale);
+      group.position.set(offsetX, offsetY, offsetZ);
+    }
+
     const spec = previewState.spec;
     if (!spec || spec.type !== 'line' || spec.subType !== 'VECTOR') {
       arrow.visible = false;
@@ -57,5 +74,9 @@ export const VectorPreview = () => {
     arrow.visible = true;
   });
 
-  return <primitive object={arrow} />;
+  return (
+    <group ref={groupRef}>
+      <primitive object={arrow} />
+    </group>
+  );
 };

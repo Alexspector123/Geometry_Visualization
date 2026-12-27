@@ -1,11 +1,13 @@
 import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
+import { IViewportData } from '@/components/common/grid/Grid';
 import { GEOMETRY_STYLE, PREVIEW_STYLE } from '@/features/plotting/style/geometryStyle';
+import { viewportOffset, viewportScale } from '@/util/viewportSpace';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { Line2, LineGeometry, LineMaterial } from 'three-stdlib';
 import { previewState } from '../previewState';
 
-export const LinePreview = () => {
+export const LinePreview = ({ viewportRef }: { viewportRef?: React.RefObject<IViewportData> }) => {
   const size = useThree((state) => state.size);
 
   const { line2, geometry, material } = useMemo(() => {
@@ -30,6 +32,15 @@ export const LinePreview = () => {
   }, [material, size]);
 
   useFrame(() => {
+    // LineMaterial sizes strokes in screen pixels
+    // Line2 customs world = offset + scale * logical
+
+    const viewport = viewportRef?.current;
+    const scale = viewportScale(viewport);
+    const [offsetX, offsetY, offsetZ] = viewportOffset(viewport);
+    if (line2.scale.x !== scale) line2.scale.setScalar(scale);
+    line2.position.set(offsetX, offsetY, offsetZ);
+
     const spec = previewState.spec;
     const points =
       spec?.type === 'line' && spec.subType !== 'VECTOR'
