@@ -107,7 +107,7 @@ export function Settingbar({ saveStatus, isAnonymous, readOnly, rightSlot }: Set
                     'relative z-10 cursor-pointer rounded-md border border-transparent bg-transparent px-3.5 py-1.5 text-sm font-medium transition-colors',
                     active
                       ? 'text-foreground'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-action-foreground dark:hover:bg-action-foreground',
+                      : 'text-muted-foreground hover:bg-action dark:hover:bg-action-foreground hover:text-white',
                   )}
                 >
                   {active && (

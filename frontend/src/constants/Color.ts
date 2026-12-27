@@ -1,4 +1,10 @@
-export const GRAPH_COLORS = [
+export type ColourMode = 'default' | 'high-contrast' | 'deuteranopia';
+
+export const PALETTE_SIZE = 9;
+
+type Palette = readonly [string, string, string, string, string, string, string, string, string];
+
+export const GRAPH_COLORS: Palette = [
   '#4F46E5', // indigo
   '#059669', // emerald
   '#D97706', // amber
@@ -11,7 +17,7 @@ export const GRAPH_COLORS = [
 ];
 
 // Bolder, more saturated than the default set — for a projector or a bright room
-export const HIGH_CONTRAST_COLORS = [
+export const HIGH_CONTRAST_COLORS: Palette = [
   '#DC2626', // red
   '#2563EB', // blue
   '#059669', // green
@@ -24,11 +30,11 @@ export const HIGH_CONTRAST_COLORS = [
 ];
 
 // Okabe–Ito palette — stays distinguishable under deuteranopia and protanopia
-export const DEUTERANOPIA_COLORS = [
+export const DEUTERANOPIA_COLORS: Palette = [
   '#E69F00', // orange
   '#56B4E9', // sky blue
   '#009E73', // bluish green
-  '#F0E442', // yellow
+  '#8A6D00', // dark yellow (stands in for Okabe–Ito #F0E442)
   '#0072B2', // blue
   '#D55E00', // vermillion
   '#CC79A7', // reddish purple
@@ -36,10 +42,10 @@ export const DEUTERANOPIA_COLORS = [
   '#999999', // grey
 ];
 
-export type ColourMode = 'default' | 'high-contrast' | 'deuteranopia';
-
-export const COLOUR_MODE_PALETTES: Record<ColourMode, string[]> = {
+export const COLOUR_MODE_PALETTES: Record<ColourMode, Palette> = {
   default: GRAPH_COLORS,
   'high-contrast': HIGH_CONTRAST_COLORS,
   deuteranopia: DEUTERANOPIA_COLORS,
 };
+
+export const paletteFor = (mode: ColourMode): Palette => COLOUR_MODE_PALETTES[mode];

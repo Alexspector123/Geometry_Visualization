@@ -1,5 +1,7 @@
 'use client';
 
+import type { ColourMode } from '@/constants/Color';
+import { useCanvasStore } from '@/stores';
 import { useEffect, useState } from 'react';
 
 export interface ScenePalette {
@@ -47,6 +49,36 @@ const LIGHT: ScenePalette = {
   axisZ: '#4f46e5', // indigo-600
 };
 
+const HIGH_CONTRAST: ScenePalette = {
+  background: '#ffffff',
+  gridSection: '#767676', // 4.5:1 on white
+  gridCell: '#c8c8c8',
+  axis: '#000000',
+  axisOpacity: 1,
+  axisLabel: '#000000',
+  axis3D: '#000000',
+  axisLabel3D: '#000000',
+  boxEdge: '#000000',
+  axisX: '#cc0000',
+  axisY: '#006600',
+  axisZ: '#0000cc',
+};
+
+const DEUTERANOPIA: ScenePalette = {
+  background: '#ffffff',
+  gridSection: '#8a8a8a',
+  gridCell: '#d4d4d4',
+  axis: '#000000',
+  axisOpacity: 1,
+  axisLabel: '#000000',
+  axis3D: '#3f3f46',
+  axisLabel3D: '#000000',
+  boxEdge: '#52525b',
+  axisX: '#d55e00', // vermillion
+  axisY: '#0072b2', // blue
+  axisZ: '#000000', // black — legible only because the background is light
+};
+
 export function useIsDarkMode() {
   const [isDark, setIsDark] = useState(() =>
     typeof document === 'undefined' ? true : document.documentElement.classList.contains('dark'),
@@ -65,6 +97,14 @@ export function useIsDarkMode() {
   return isDark;
 }
 
+export function scenePaletteFor(mode: ColourMode, isDark: boolean): ScenePalette {
+  if (mode === 'high-contrast') return HIGH_CONTRAST;
+  if (mode === 'deuteranopia') return DEUTERANOPIA;
+  return isDark ? DARK : LIGHT;
+}
+
 export function useScenePalette(): ScenePalette {
-  return useIsDarkMode() ? DARK : LIGHT;
+  const isDark = useIsDarkMode();
+  const colourMode = useCanvasStore((state) => state.colourMode);
+  return scenePaletteFor(colourMode, isDark);
 }

@@ -7,4 +7,5 @@ export * from './GeoElement';
 export * from './GraphGeometry';
 export * from './HitTest';
 export * from './Meshing';
+export * from './Palette';
 export * from './Tool';

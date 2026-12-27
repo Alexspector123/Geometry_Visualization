@@ -164,8 +164,6 @@ export function SettingPanel(props: ISettingPanelProps) {
     { id: 'axes-toggle', label: 'Show axes', value: showAxes, onChange: onShowAxesChange },
   ];
 
-  console.log(colourMode);
-
   return (
     <aside
       aria-label='Canvas settings'
@@ -205,7 +203,7 @@ export function SettingPanel(props: ISettingPanelProps) {
               <Label htmlFor='thick-lines-toggle' className='text-foreground text-xs'>
                 Thick lines
               </Label>
-              <p className='text-muted-foreground/60 text-[11px]'>For a projector</p>
+              <p className='text-muted-foreground/60 text-[11px]'>For a projector or low vision</p>
             </div>
             <Switch
               id='thick-lines-toggle'
