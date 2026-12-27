@@ -7,19 +7,29 @@ import {
   statusActionSecondary,
 } from '@/components/common';
 import { Button } from '@/components/ui';
+import type { ColourMode } from '@/constants/Color';
 import { WorkspaceShell } from '@/features/workspace/WorkspaceShell';
+import { useViewportConfigSave } from '@/hooks/useViewportConfigSave';
 import { loadSavedCanvas, useWorkspacePersistence } from '@/hooks/useWorkspacePersistence';
 import { ApiError, CanvasDto, canvasApi } from '@/lib/api';
 import { useCanvasStore } from '@/stores';
 import { notify } from '@/util';
 import { useAuth } from '@clerk/nextjs';
-import { debounce } from 'lodash';
+
 import { ArrowRight, Link as LinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, useParams, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type LoadState = 'loading' | 'ready' | 'not-found' | 'invalid-dimension' | 'forbidden';
+
+const COLOUR_MODES: ColourMode[] = ['default', 'high-contrast', 'deuteranopia'];
+
+function applySavedSettings(config: Record<string, any>) {
+  const store = useCanvasStore.getState();
+  if (COLOUR_MODES.includes(config.colourMode)) store.setColourMode(config.colourMode);
+  if (typeof config.thickLines === 'boolean') store.setThickLines(config.thickLines);
+}
 
 export default function SavedWorkspacePage() {
   const params = useParams<{ dimension: string; id: string }>();
@@ -76,6 +86,7 @@ export default function SavedWorkspacePage() {
         loadSavedCanvas(result);
         if (result.viewport_config) {
           viewport.current = { ...viewport.current, ...result.viewport_config };
+          applySavedSettings(result.viewport_config);
         }
         setLoadState('ready');
       } catch (err) {
@@ -125,24 +136,30 @@ export default function SavedWorkspacePage() {
   const isOwnerRef = useRef(isOwner);
   isOwnerRef.current = isOwner;
 
-  const saveHiddenTools = useRef(
-    debounce((hidden: string[]) => {
-      const current = canvasRef.current;
-      if (!current || !isOwnerRef.current || effectiveMode !== 'edit') return;
-      getToken()
-        .then((token) => {
-          if (!token) return;
-          return canvasApi.update(current.id, token, {
-            viewport_config: { ...viewport.current, hiddenTools: hidden },
-          });
-        })
-        .catch(() => {
-          notify.error('Tool bar layout not saved', {
-            description: 'Check your connection and try again.',
-          });
-        });
-    }, 600),
-  ).current;
+  const { saveViewportConfig } = useViewportConfigSave({
+    canvas,
+    isOwner,
+    mode: effectiveMode,
+    viewport,
+  });
+
+  const saveHiddenTools = useCallback(
+    (hidden: string[]) => saveViewportConfig({ hiddenTools: hidden }),
+    [saveViewportConfig],
+  );
+  const colourMode = useCanvasStore((state) => state.colourMode);
+  const thickLines = useCanvasStore((state) => state.thickLines);
+  
+  const settingsHydratedRef = useRef(false);
+
+  useEffect(() => {
+    if (loadState !== 'ready') return;
+    if (!settingsHydratedRef.current) {
+      settingsHydratedRef.current = true;
+      return;
+    }
+    saveViewportConfig({ colourMode, thickLines });
+  }, [loadState, colourMode, thickLines, saveViewportConfig]);
 
   if (loadState === 'invalid-dimension' || loadState === 'not-found') notFound();
 
