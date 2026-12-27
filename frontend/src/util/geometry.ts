@@ -29,6 +29,41 @@ const anchorVector = new THREE.Vector3();
 
 type Anchor = { x: number; y: number; z?: number };
 
+// Select the axis most aligned with the camera direction (lower axis index)
+export const cameraFacingAxis = (camera: THREE.Camera): number => {
+  camera.getWorldDirection(cameraForward);
+
+  let axis = 0;
+  let best = -1;
+  for (let i = 0; i < 3; i++) {
+    const alignment = Math.abs(cameraForward.dot(AXES[i]));
+    if (alignment > best) {
+      best = alignment;
+      axis = i;
+    }
+  }
+  return axis;
+};
+
+// Intersect a ray with the axis-aligned plane
+export const intersectAxisPlane = (
+  ray: THREE.Ray,
+  axis: number,
+  planeConstant: number,
+  maxDistance = Infinity,
+): { x: number; y: number; z: number } | null => {
+  const normal = AXES[axis];
+  const denom = ray.direction.dot(normal);
+
+  if (Math.abs(denom) < 1e-6) return null;
+
+  const t = (planeConstant - ray.origin.dot(normal)) / denom;
+  if (t < 0 || t > maxDistance) return null;
+
+  const point = ray.origin.clone().addScaledVector(ray.direction, t);
+  return { x: point.x, y: point.y, z: point.z };
+};
+
 // Keep 3D points at same construction depth
 // by using the most camera-facing axis-aligned plane, passing through the anchor
 const construct3DPoint = (
@@ -38,26 +73,12 @@ const construct3DPoint = (
   const { ray, camera } = ctx;
   if (!ray || !camera) return null;
 
-  camera.getWorldDirection(cameraForward);
-  let axis = AXES[0];
-  let best = -1;
-  for (const candidate of AXES) {
-    const alignment = Math.abs(cameraForward.dot(candidate));
-    if (alignment > best) {
-      best = alignment;
-      axis = candidate;
-    }
-  }
+  const axis = cameraFacingAxis(camera);
+  const planeConstant = anchor
+    ? AXES[axis].dot(anchorVector.set(anchor.x, anchor.y, anchor.z ?? 0))
+    : 0;
 
-  const denom = ray.direction.dot(axis);
-  if (Math.abs(denom) < 1e-6) return null;
-
-  const planeConstant = anchor ? axis.dot(anchorVector.set(anchor.x, anchor.y, anchor.z ?? 0)) : 0;
-  const t = (planeConstant - ray.origin.dot(axis)) / denom;
-  if (t < 0 || t > MAX_CONSTRUCTION_DISTANCE) return null;
-
-  const point = ray.origin.clone().addScaledVector(ray.direction, t);
-  return { x: point.x, y: point.y, z: point.z };
+  return intersectAxisPlane(ray, axis, planeConstant, MAX_CONSTRUCTION_DISTANCE);
 };
 
 export const getSmartPoint = (ctx: InteractionContext, anchor?: Anchor) => {

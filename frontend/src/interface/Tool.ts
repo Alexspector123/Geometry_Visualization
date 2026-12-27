@@ -31,7 +31,7 @@ export interface InteractionContext {
     moveElement: (
       id: string,
       delta: { x: number; y: number; z: number },
-      cursor?: { x: number; y: number },
+      cursor?: { x: number; y: number; z: number },
       ray?: THREE.Ray,
       commit?: boolean,
     ) => void;
