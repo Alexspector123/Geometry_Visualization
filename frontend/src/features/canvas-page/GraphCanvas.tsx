@@ -49,7 +49,7 @@ export const GraphCanvas = (props: {
           <GeometryRenderer expressions={expressions} viewportRef={viewport} />
         </Bounds>
       )}
-      <ToolPreview />
+      <ToolPreview viewportRef={viewport} />
 
       <InteractiveGraph viewportRef={viewport} />
       <ElementSettingsOverlay expressions={expressions} updateExpression={updateExpression} />

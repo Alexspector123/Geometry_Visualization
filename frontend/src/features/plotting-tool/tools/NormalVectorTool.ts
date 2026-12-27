@@ -3,8 +3,6 @@ import { setCursor } from '@/util';
 import { addPoint } from '../addPoint';
 import { picker3D } from '../hit/3DHandler/Picker3D';
 
-// Visual length of the drawn arrow, in world units. The normal itself is a unit vector,
-// so this is the only knob needed to keep the arrow a readable size on any surface.
 const NORMAL_LEN = 1;
 
 export class NormalVectorTool extends BaseTool {
@@ -74,7 +72,11 @@ export class NormalVectorTool extends BaseTool {
       type: 'line',
       points: [
         { x, y, z },
-        { x: x + normal.x * NORMAL_LEN, y: y + normal.y * NORMAL_LEN, z: z + normal.z * NORMAL_LEN },
+        {
+          x: x + normal.x * NORMAL_LEN,
+          y: y + normal.y * NORMAL_LEN,
+          z: z + normal.z * NORMAL_LEN,
+        },
       ],
       subType: 'VECTOR',
     };

@@ -1,6 +1,7 @@
 import { BOX_HALF, CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
 import { IViewportData } from '@/components/common/grid/Grid';
 import { clipLineToBox3D, clipLineToViewport } from '@/util/geometry';
+import { viewportOffset, viewportScale } from '@/util/viewportSpace';
 import { Line as DreiLine } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { memo, useEffect, useRef, useState } from 'react';
@@ -27,9 +28,14 @@ export const LineEntity = memo(function LineEntity(lineProps: LineProps) {
   const arrowRef = useRef<THREE.ArrowHelper>(null);
 
   useFrame(() => {
-    const scale = is3D ? (viewportRef?.current?.scale ?? 1) : 1;
+    const viewport = is3D ? viewportRef?.current : null;
+    const scale = viewportScale(viewport);
+    const [offsetX, offsetY, offsetZ] = viewportOffset(viewport);
     const group = groupRef.current;
-    if (group && group.scale.x !== scale) group.scale.setScalar(scale);
+    if (group) {
+      if (group.scale.x !== scale) group.scale.setScalar(scale);
+      group.position.set(offsetX, offsetY, offsetZ);
+    }
 
     if (!isInfinite || subType === 'RAY') return;
 
@@ -37,23 +43,36 @@ export const LineEntity = memo(function LineEntity(lineProps: LineProps) {
       if (!p1 || !p2) return;
       // The box is BOX_HALF in world units, so it is BOX_HALF / scale wide in logical ones
       const logicalHalf = BOX_HALF / scale;
-      const key = `3d|${p1.x}|${p1.y}|${p1.z}|${p2.x}|${p2.y}|${p2.z}|${logicalHalf}`;
+      const centre = [-offsetX / scale, -offsetY / scale, -offsetZ / scale];
+      const key = `3d|${p1.x}|${p1.y}|${p1.z}|${p2.x}|${p2.y}|${p2.z}|${logicalHalf}|${centre}`;
       if (key === lastClipKey.current) return;
       lastClipKey.current = key;
 
-      const points = clipLineToBox3D(p1, p2, logicalHalf);
-      setClipped(points ? points.map((p) => new THREE.Vector3(p.x, p.y, p.z)) : null);
+      const shift = (p: { x: number; y: number; z?: number }, sign: number) => ({
+        x: p.x + sign * centre[0],
+        y: p.y + sign * centre[1],
+        z: (p.z ?? 0) + sign * centre[2],
+      });
+      const points = clipLineToBox3D(shift(p1, -1), shift(p2, -1), logicalHalf);
+      setClipped(
+        points
+          ? points.map((p) => {
+              const back = shift(p, 1);
+              return new THREE.Vector3(back.x, back.y, back.z);
+            })
+          : null,
+      );
       return;
     }
 
-    const viewport = viewportRef?.current;
-    if (!viewport) return;
+    const view2D = viewportRef?.current;
+    if (!view2D) return;
 
-    const key = `${a}|${b}|${c}|${viewport.minX}|${viewport.minY}|${viewport.maxX}|${viewport.maxY}`;
+    const key = `${a}|${b}|${c}|${view2D.minX}|${view2D.minY}|${view2D.maxX}|${view2D.maxY}`;
     if (key === lastClipKey.current) return;
     lastClipKey.current = key;
 
-    const points = clipLineToViewport(a, b, c, viewport);
+    const points = clipLineToViewport(a, b, c, view2D);
     setClipped(points ? points.map((p) => new THREE.Vector3(p.x, p.y, 0)) : null);
   });
 

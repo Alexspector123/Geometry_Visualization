@@ -1,6 +1,6 @@
 import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
-import { GraphDisplayMode, IMeshChunk } from '@/interface/Meshing';
 import { picker3D } from '@/features/plotting-tool/hit/3DHandler/Picker3D';
+import { GraphDisplayMode, IMeshChunk } from '@/interface/Meshing';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -169,6 +169,8 @@ export const ImplicitGraph3D = (props: {
     const group = groupRef.current;
     if (!group) return;
     group.scale.setScalar(viewportRef.current?.scale ?? 1);
+    const offset = viewportRef.current?.offset;
+    if (offset) group.position.set(offset[0], offset[1], offset[2]);
 
     const slots = slotsRef.current;
     if (stream.resetRequested) {

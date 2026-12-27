@@ -1,5 +1,6 @@
 import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
 import { IViewportData } from '@/components/common/grid/Grid';
+import { viewportOffset, viewportScale } from '@/util/viewportSpace';
 import { Line as DreiLine } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { memo, useMemo, useRef } from 'react';
@@ -24,8 +25,11 @@ export const CircleEntity = memo(function CircleEntity({
     const group = groupRef.current;
     if (!group) return;
 
-    const scale = is3D ? (viewportRef?.current?.scale ?? 1) : 1;
+    const viewport = is3D ? viewportRef?.current : null;
+    const scale = viewportScale(viewport);
+    const [offsetX, offsetY, offsetZ] = viewportOffset(viewport);
     if (group.scale.x !== scale) group.scale.setScalar(scale);
+    group.position.set(offsetX, offsetY, offsetZ);
   });
 
   const points = useMemo(() => {
