@@ -6,6 +6,7 @@ import {
   SEGMENT_BOUNDS,
 } from '@/features/plotting-tool/hit/3DHandler/strategy/util';
 import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
+import { logicalToWorld, worldToLogical } from '@/util/viewportSpace';
 
 interface IFoot extends IProjection {
   distance: number;
@@ -26,12 +27,15 @@ export class Line3DHitStrategy implements IHitStrategy {
   }
 
   collectCandidate(ctx: IHitContext, out: IHitResult[]) {
-    const { point, renderer, screenPoint } = ctx;
+    const { point, renderer, screenPoint, viewport } = ctx;
     if (!renderer || !screenPoint) return;
 
+    // The pointer lands on the picking plane in world space while the index is logical
+    const probe = worldToLogical(point, viewport);
+
     for (const [id, el] of this.lines.entries()) {
-      const foot = this.footOf(el, point.x, point.y, point.z);
-      if (!foot || !isUnderCursor(foot, screenPoint, renderer)) continue;
+      const foot = this.footOf(el, probe.x, probe.y, probe.z);
+      if (!foot || !isUnderCursor(logicalToWorld(foot, viewport), screenPoint, renderer)) continue;
 
       out.push({
         type: el.type,

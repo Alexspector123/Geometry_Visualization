@@ -1,3 +1,4 @@
+import type { IViewportData } from '@/components/common/grid/Grid';
 import * as THREE from 'three';
 import { Dimension, IGeoElement } from './GeoElement';
 
@@ -24,6 +25,8 @@ export interface IHitContext {
   is3D: boolean;
   ray?: THREE.Ray;
   renderer?: IRendererHandles;
+  // 3D only: the scale/offset that maps logical coordinates to world space
+  viewport?: IViewportData | null;
   // Native client coordinates of the pointer, for pixel-accurate GPU id-picking
   screenPoint?: { x: number; y: number };
 }

@@ -7,3 +7,4 @@ export * from './labelGenerator';
 export * from './labelHandler';
 export * from './notify';
 export * from './snap';
+export * from './viewportSpace';

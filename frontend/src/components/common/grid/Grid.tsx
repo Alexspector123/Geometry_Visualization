@@ -24,6 +24,9 @@ export interface IViewportData {
   // any 3D entity rendered directly at its logical (math) coordinates must counter-scale a
   // wrapping group by this factor to land at the right grid cell
   scale?: number;
+  /// 3D only: world offset that pins the zoom pivot
+  // world = offset + scale * logical
+  offset?: [number, number, number];
   command?: {
     // ZOOM || HOME
     type: validCommandTye;

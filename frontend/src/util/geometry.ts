@@ -2,6 +2,7 @@ import type { IViewportData } from '@/components/common/grid/Grid';
 import { InteractionContext } from '@/interface';
 import * as THREE from 'three';
 import { snapToGrid } from './snap';
+import { logicalToWorld, worldToLogical } from './viewportSpace';
 
 type Point2D = { x: number; y: number };
 type Point3Dish = { x: number; y: number; z?: number };
@@ -62,23 +63,22 @@ const construct3DPoint = (
 export const getSmartPoint = (ctx: InteractionContext, anchor?: Anchor) => {
   const { point, data, hit, pickRadius, is3D } = ctx;
 
-  const scale = is3D ? (data.viewport?.scale ?? 1) : 1;
+  const viewport = is3D ? data.viewport : null;
 
   if (hit?.data) {
     return {
-      pos: { x: hit.data.x / scale, y: hit.data.y / scale, z: (hit.data.z ?? 0) / scale },
+      pos: { x: hit.data.x, y: hit.data.y, z: hit.data.z ?? 0 },
       hit,
     };
   }
 
   if (is3D) {
-    const worldSpaceAnchor = anchor
-      ? { x: anchor.x * scale, y: anchor.y * scale, z: (anchor.z ?? 0) * scale }
-      : undefined;
-    const world = construct3DPoint(ctx, worldSpaceAnchor);
+    // construct3DPoint intersects the pointer ray, so the anchor has to go in as world space
+    const world = construct3DPoint(ctx, anchor ? logicalToWorld(anchor, viewport) : undefined);
     const pos = world
-      ? { x: world.x / scale, y: world.y / scale, z: world.z / scale }
-      : { x: point.x / scale, y: point.y / scale, z: 0 };
+      ? worldToLogical(world, viewport)
+      : // Ray parallel to the construction plane
+        { ...worldToLogical(point, viewport), z: 0 };
     return { pos, hit: null };
   }
 

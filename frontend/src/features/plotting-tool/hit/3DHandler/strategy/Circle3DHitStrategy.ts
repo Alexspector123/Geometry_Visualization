@@ -1,5 +1,6 @@
 import { isUnderCursor } from '@/features/plotting-tool/hit/3DHandler/strategy/util';
 import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
+import { logicalToWorld, worldToLogical } from '@/util/viewportSpace';
 
 interface IOnRim extends IProjection {
   distance: number;
@@ -20,12 +21,15 @@ export class Circle3DHitStrategy implements IHitStrategy {
   }
 
   collectCandidate(ctx: IHitContext, out: IHitResult[]) {
-    const { point, renderer, screenPoint } = ctx;
+    const { point, renderer, screenPoint, viewport } = ctx;
     if (!renderer || !screenPoint) return;
 
+    // The pointer lands on the picking plane in world space while the index is logical
+    const probe = worldToLogical(point, viewport);
+
     for (const [id, el] of this.circles.entries()) {
-      const rim = this.rimOf(el.params, point.x, point.y, point.z);
-      if (!rim || !isUnderCursor(rim, screenPoint, renderer)) continue;
+      const rim = this.rimOf(el.params, probe.x, probe.y, probe.z);
+      if (!rim || !isUnderCursor(logicalToWorld(rim, viewport), screenPoint, renderer)) continue;
 
       out.push({
         type: 'CIRCLE',
