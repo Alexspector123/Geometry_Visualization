@@ -1,3 +1,4 @@
+import type { ColorRole } from '@/features/plotting/style/geometryStyle';
 import { GraphDisplayMode } from './Meshing';
 import { ICircle, ILine, IPoint } from './elements';
 
@@ -21,4 +22,8 @@ export interface IGeoElement {
   children: string[];
   // GRAPH-only, 3D-only
   displayMode?: GraphDisplayMode;
+  colorIndex?: number;
+  colorRole?: ColorRole;
+  // Trigger to check custom colour from user
+  colorPinned?: boolean;
 }

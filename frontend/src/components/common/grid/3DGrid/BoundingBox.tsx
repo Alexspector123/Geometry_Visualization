@@ -1,3 +1,4 @@
+import { useCanvasStore } from '@/stores';
 import { Billboard, Segment, Segments, Text } from '@react-three/drei';
 import { useMemo } from 'react';
 import { useScenePalette } from '../scene-palette';
@@ -31,6 +32,7 @@ const BOX_EDGES = [
 
 export function BoundingBox() {
   const palette = useScenePalette();
+  const thick = useCanvasStore((state) => state.thickLines);
   const edges = useMemo(
     () => BOX_EDGES.map(([a, b]) => ({ start: BOX_CORNERS[a], end: BOX_CORNERS[b] })),
     [],
@@ -38,7 +40,7 @@ export function BoundingBox() {
 
   return (
     <group>
-      <Segments limit={12} lineWidth={1.5} transparent opacity={0.7}>
+      <Segments limit={12} lineWidth={thick ? 3 : 1.5} transparent opacity={0.7}>
         {edges.map((edge, i) => (
           <Segment key={i} {...edge} color={palette.boxEdge} />
         ))}

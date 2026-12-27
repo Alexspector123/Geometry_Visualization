@@ -4,6 +4,7 @@ import { IGridStatus, IViewportData } from '@/components/common';
 import { FormulaNotes } from '@/components/common/note/FormulaNotes';
 import { Settingbar } from '@/components/common/Settingbar';
 import { SettingPanel } from '@/components/ui/canvas/setting-panel';
+import type { ColourMode } from '@/constants/Color';
 import { CanvasControl } from '@/features/canvas-page/CanvasControl';
 import { GraphCanvas } from '@/features/canvas-page/GraphCanvas';
 import ToolSection from '@/features/plotting-tool/tool-section';
@@ -76,6 +77,15 @@ export function WorkspaceShell({
   const setThickLines = useCanvasStore((state) => state.setThickLines);
   const colourMode = useCanvasStore((state) => state.colourMode);
   const setColourMode = useCanvasStore((state) => state.setColourMode);
+  const recolorForMode = useGeoStore((state) => state.recolorForMode);
+
+  const changeColourMode = useCallback(
+    (mode: ColourMode) => {
+      setColourMode(mode);
+      recolorForMode(mode);
+    },
+    [setColourMode, recolorForMode],
+  );
 
   const gridStatus: IGridStatus = { showGrid, showAxes, thickLines };
 
@@ -126,7 +136,7 @@ export function WorkspaceShell({
               thickLines={thickLines}
               onThickLinesChange={setThickLines}
               colourMode={colourMode}
-              onColourModeChange={setColourMode}
+              onColourModeChange={changeColourMode}
               mode={is3D}
             />
           </div>

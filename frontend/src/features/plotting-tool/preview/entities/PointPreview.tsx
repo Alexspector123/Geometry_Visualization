@@ -1,6 +1,10 @@
 import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
 import { IViewportData } from '@/components/common/grid/Grid';
-import { GEOMETRY_STYLE, PREVIEW_STYLE } from '@/features/plotting/style/geometryStyle';
+import {
+  GEOMETRY_STYLE,
+  PREVIEW_STYLE,
+  useGeometryPalette,
+} from '@/features/plotting/style/geometryStyle';
 import { logicalToWorld } from '@/util/viewportSpace';
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
@@ -8,6 +12,7 @@ import * as THREE from 'three';
 import { previewState } from '../previewState';
 
 export const PointPreview = ({ viewportRef }: { viewportRef?: React.RefObject<IViewportData> }) => {
+  const palette = useGeometryPalette();
   const meshRef = useRef<THREE.Mesh>(null!);
   const worldPos = new THREE.Vector3();
 
@@ -45,8 +50,8 @@ export const PointPreview = ({ viewportRef }: { viewportRef?: React.RefObject<IV
         args={[GEOMETRY_STYLE.pointRadius * PREVIEW_STYLE.pointRadiusScale, 16, 16]}
       />
       <meshStandardMaterial
-        color={GEOMETRY_STYLE.pointColor}
-        emissive={GEOMETRY_STYLE.pointColor}
+        color={palette.point}
+        emissive={palette.point}
         emissiveIntensity={0.5}
         transparent
         opacity={PREVIEW_STYLE.pointOpacity}

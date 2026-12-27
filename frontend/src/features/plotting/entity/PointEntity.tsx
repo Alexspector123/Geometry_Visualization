@@ -6,7 +6,7 @@ import { Sphere } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { memo, useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { GEOMETRY_STYLE } from '../style/geometryStyle';
+import { GEOMETRY_STYLE, useGeometryPalette } from '../style/geometryStyle';
 import { visibleWorldRadius } from '../style/pointScale';
 
 export const PointEntity = memo(function PointEntity({
@@ -23,6 +23,13 @@ export const PointEntity = memo(function PointEntity({
   const is3D = (element.dimension ?? '2D') === '3D';
   const sphereRef = useRef<THREE.Mesh>(null!);
   const worldPos = new THREE.Vector3();
+  const palette = useGeometryPalette();
+
+  const color = isSelected
+    ? palette.selected
+    : element.colorRole
+      ? palette[element.colorRole as keyof typeof palette]
+      : element.color || palette.point;
 
   useFrame(({ camera }) => {
     const mesh = sphereRef.current;
@@ -61,12 +68,8 @@ export const PointEntity = memo(function PointEntity({
   return (
     <Sphere ref={sphereRef} position={[x, y, z ?? 0]} args={[GEOMETRY_STYLE.pointRadius, 16, 16]}>
       <meshStandardMaterial
-        color={
-          isSelected ? GEOMETRY_STYLE.selectedColor : element.color || GEOMETRY_STYLE.pointColor
-        }
-        emissive={
-          isSelected ? GEOMETRY_STYLE.selectedColor : element.color || GEOMETRY_STYLE.pointColor
-        }
+        color={color}
+        emissive={color}
         emissiveIntensity={0.5}
         clippingPlanes={CLIP_PLANES}
       />

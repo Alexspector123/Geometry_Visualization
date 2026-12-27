@@ -1,9 +1,9 @@
 import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
 import { IViewportData } from '@/components/common/grid/Grid';
-import { GEOMETRY_STYLE, PREVIEW_STYLE } from '@/features/plotting/style/geometryStyle';
+import { PREVIEW_STYLE, useGeometryPalette } from '@/features/plotting/style/geometryStyle';
 import { viewportOffset, viewportScale } from '@/util/viewportSpace';
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { previewState } from '../previewState';
 
@@ -16,15 +16,9 @@ export const VectorPreview = ({
   viewportRef?: React.RefObject<IViewportData>;
 }) => {
   const groupRef = useRef<THREE.Group>(null!);
+  const palette = useGeometryPalette();
   const arrow = useMemo(() => {
-    const helper = new THREE.ArrowHelper(
-      DIRECTION,
-      ORIGIN,
-      1,
-      GEOMETRY_STYLE.defaultColor,
-      0.2,
-      0.1,
-    );
+    const helper = new THREE.ArrowHelper(DIRECTION, ORIGIN, 1, 0xffffff, 0.2, 0.1);
     helper.visible = false;
 
     const lineMaterial = helper.line.material as THREE.LineBasicMaterial;
@@ -39,6 +33,11 @@ export const VectorPreview = ({
 
     return helper;
   }, []);
+
+  // Track the colour mode to align the ghost and object
+  useEffect(() => {
+    arrow.setColor(palette.construction);
+  }, [arrow, palette]);
 
   useFrame(() => {
     // World position/length = offset + logical position/length * scale
