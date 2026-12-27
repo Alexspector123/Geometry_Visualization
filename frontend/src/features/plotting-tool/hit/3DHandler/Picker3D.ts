@@ -278,17 +278,43 @@ class Picker3D {
   }
 
   nearestVertexOnOwnerMesh(ownerId: string, x: number, y: number, z: number): THREE.Vector3 | null {
+    return this.locateNearestVertex(ownerId, x, y, z)?.vertex ?? null;
+  }
+
+  // Surface normal at the vertex nearest position
+  nearestVertexNormal(ownerId: string, x: number, y: number, z: number): THREE.Vector3 | null {
+    const found = this.locateNearestVertex(ownerId, x, y, z);
+    if (!found) return null;
+
+    const normalAttr = found.mesh.geometry.getAttribute('normal');
+    if (!normalAttr) return null;
+
+    return new THREE.Vector3().fromBufferAttribute(normalAttr, found.vertexIndex).normalize();
+  }
+
+  // Nearest drawn vertex across all of an owner's meshes kept in logical
+  private locateNearestVertex(
+    ownerId: string,
+    x: number,
+    y: number,
+    z: number,
+  ): { mesh: THREE.Mesh; vertex: THREE.Vector3; vertexIndex: number } | null {
     const target = new THREE.Vector3(x, y, z);
-    let best: { vertex: THREE.Vector3; distSq: number } | null = null;
+    let best: {
+      mesh: THREE.Mesh;
+      vertex: THREE.Vector3;
+      vertexIndex: number;
+      distSq: number;
+    } | null = null;
 
     for (const mesh of this.registry.visibleMeshes(ownerId)) {
       if (mesh.geometry.drawRange.count <= 0) continue;
 
       const candidate = nearestVertexOnMesh(mesh, target);
-      if (candidate && (!best || candidate.distSq < best.distSq)) best = candidate;
+      if (candidate && (!best || candidate.distSq < best.distSq)) best = { mesh, ...candidate };
     }
 
-    return best?.vertex ?? null;
+    return best;
   }
 }
 
@@ -296,7 +322,7 @@ class Picker3D {
 function nearestVertexOnMesh(
   mesh: THREE.Mesh,
   target: THREE.Vector3,
-): { vertex: THREE.Vector3; distSq: number } | null {
+): { vertex: THREE.Vector3; vertexIndex: number; distSq: number } | null {
   const position = mesh.geometry.getAttribute('position');
   if (!position) return null;
   const index = mesh.geometry.getIndex();
@@ -312,7 +338,7 @@ function nearestVertexOnMesh(
 
   // Scratch vector to avoid allocations in the inner loop
   const vertex = new THREE.Vector3();
-  let best: { vertex: THREE.Vector3; distSq: number } | null = null;
+  let best: { vertex: THREE.Vector3; vertexIndex: number; distSq: number } | null = null;
 
   for (let i = start; i < end; i++) {
     const vertexIndex = index ? index.getX(i) : i;
@@ -321,7 +347,7 @@ function nearestVertexOnMesh(
 
     vertex.fromBufferAttribute(position, vertexIndex);
     const distSq = vertex.distanceToSquared(localTarget);
-    if (!best || distSq < best.distSq) best = { vertex: vertex.clone(), distSq };
+    if (!best || distSq < best.distSq) best = { vertex: vertex.clone(), vertexIndex, distSq };
   }
 
   return best;

@@ -25,12 +25,18 @@ export const PointEntity = memo(function PointEntity({
 
   useFrame(({ camera }) => {
     const mesh = sphereRef.current;
-    if (!is3D || !mesh || !hasPosition) return;
+    if (!mesh || !hasPosition) return;
+
+    if (camera instanceof THREE.OrthographicCamera) {
+      mesh.scale.setScalar(40 / camera.zoom);
+      return;
+    }
+
+    if (!(camera instanceof THREE.PerspectiveCamera)) return;
 
     const scale = viewportRef?.current?.scale ?? 1;
     mesh.position.set(x * scale, y * scale, (z ?? 0) * scale);
 
-    if (!(camera instanceof THREE.PerspectiveCamera)) return;
     mesh.getWorldPosition(worldPos);
     const radius = visibleWorldRadius(camera, worldPos, GEOMETRY_STYLE.pointRadius);
     mesh.scale.setScalar(radius / GEOMETRY_STYLE.pointRadius);

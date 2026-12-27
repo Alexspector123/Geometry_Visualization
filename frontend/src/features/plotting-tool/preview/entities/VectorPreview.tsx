@@ -43,7 +43,8 @@ export const VectorPreview = () => {
     const [from, to] = spec.points;
     const dx = to.x - from.x;
     const dy = to.y - from.y;
-    const length = Math.hypot(dx, dy);
+    const dz = (to.z ?? 0) - (from.z ?? 0);
+    const length = Math.hypot(dx, dy, dz);
 
     if (length < 1e-9) {
       arrow.visible = false;
@@ -51,7 +52,7 @@ export const VectorPreview = () => {
     }
 
     arrow.position.set(from.x, from.y, from.z ?? 0);
-    arrow.setDirection(DIRECTION.set(dx / length, dy / length, 0));
+    arrow.setDirection(DIRECTION.set(dx / length, dy / length, dz / length));
     arrow.setLength(length, Math.min(0.2, length * 0.5), Math.min(0.1, length * 0.5));
     arrow.visible = true;
   });

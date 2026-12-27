@@ -4,6 +4,7 @@ import { IntersectTool } from './IntersectTool';
 import { LineTool } from './LineTool';
 import { MidpointTool } from './MidpointTool';
 import { MoveTool } from './MoveTool';
+import { NormalVectorTool } from './NormalVectorTool';
 import { ParallelLineTool } from './ParallelLineTool';
 import { PerpendicularLineTool } from './PerpendicularLineTool';
 import { PointTool } from './PointTool';
@@ -28,6 +29,7 @@ export const TOOL_REGISTRY = {
   perpendicularLine: new PerpendicularLineTool(),
   circle: new CircleTool(),
   move: new MoveTool(),
+  normalVector: new NormalVectorTool(),
 } as const;
 
 export type ToolType = keyof typeof TOOL_REGISTRY;
