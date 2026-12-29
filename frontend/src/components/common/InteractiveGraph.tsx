@@ -11,7 +11,7 @@ import { useCanvasStore } from '@/stores';
 import { useGeoStore } from '@/stores/geoStore';
 import { useToolStore } from '@/stores/toolStore';
 import { getSmartPoint } from '@/util';
-import { ThreeEvent, useFrame } from '@react-three/fiber';
+import { ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { IViewportData } from './grid/Grid';
@@ -34,9 +34,13 @@ export const InteractiveGraph = ({
 }: {
   viewportRef: React.RefObject<IViewportData>;
 }) => {
+  const { gl, camera: liveCamera } = useThree();
+
   // Latest pointer position, written on the DOM event and consumed one per frame
   const probe = useRef(new THREE.Vector3());
   const screenProbe = useRef({ x: 0, y: 0 });
+  const rayRef = useRef(new THREE.Ray());
+  const cameraRef = useRef<THREE.Camera | null>(null);
   const movePendingRef = useRef(false);
   const hitCacheRef = useRef<IHitCache | null>(null);
 
@@ -66,7 +70,18 @@ export const InteractiveGraph = ({
       return cache.hit;
     }
 
-    const hit = hitManager.hit({ point, threshold: pickRadius, zoom, elements, is3D });
+    const camera = cameraRef.current ?? liveCamera;
+    const hit = hitManager.hit({
+      point,
+      threshold: pickRadius,
+      zoom,
+      elements,
+      is3D,
+      ray: rayRef.current,
+      viewport: viewportRef.current,
+      screenPoint: screenProbe.current,
+      renderer: { gl, camera },
+    });
     hitCacheRef.current = { x: point.x, y: point.y, zoom, elements, is3D, hit };
     return hit;
   };
@@ -89,10 +104,21 @@ export const InteractiveGraph = ({
         return resolveHit(zoom, pickRadius, elements, is3D);
       },
       hitAll: () =>
-        hitManager.hitAll({ point: probe.current, threshold: pickRadius, zoom, elements, is3D }),
+        hitManager.hitAll({
+          point: probe.current,
+          threshold: pickRadius,
+          zoom,
+          elements,
+          is3D,
+          ray: rayRef.current,
+          viewport: viewportRef.current,
+          screenPoint: screenProbe.current,
+          renderer: { gl, camera: cameraRef.current ?? liveCamera },
+        }),
       pickRadius,
-      ray: event?.ray,
-      camera: event?.camera,
+      // Falls back to the last known pointer ray/camera when called with no event
+      ray: event?.ray ?? rayRef.current,
+      camera: event?.camera ?? cameraRef.current ?? liveCamera,
       actions: {
         getNextAvailableLabel: geo.getNextAvailableLabel,
         addElement: geo.addElement,
@@ -110,6 +136,8 @@ export const InteractiveGraph = ({
     probe.current.copy(event.point);
     screenProbe.current.x = event.clientX;
     screenProbe.current.y = event.clientY;
+    if (event.ray) rayRef.current.copy(event.ray);
+    if (event.camera) cameraRef.current = event.camera;
   };
 
   const activeTool = () => TOOL_REGISTRY[useToolStore.getState().activeTool as ToolType];
@@ -206,6 +234,8 @@ export const InteractiveGraph = ({
         }}
       >
         <planeGeometry args={[1000, 1000]} />
+
+        <meshBasicMaterial side={THREE.DoubleSide} transparent opacity={0} depthWrite={false} />
       </mesh>
     </group>
   );

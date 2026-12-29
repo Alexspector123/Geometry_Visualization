@@ -43,14 +43,23 @@ export const GeometryRenderer = (props: {
         const geoEl = elements.get(expr.id);
         if (!geoEl || !expr.isVisible) return null;
         if ((geoEl.dimension ?? '2D') !== (is3D ? '3D' : '2D')) return null;
-        if (!compileExpression(geoEl.expression || geoEl.definition)) {
+
+        if (geoEl.type === 'GRAPH' && !compileExpression(geoEl.expression || geoEl.definition)) {
           reportDrop(geoEl, 'definition does not parse');
           return null;
         }
+
         const elKey = `${expr.id}-${geoEl.definition}`;
         switch (geoEl.type) {
           case 'POINT':
-            return <PointEntity key={elKey} element={geoEl} isSelected={selectedId === expr.id} />;
+            return (
+              <PointEntity
+                key={elKey}
+                element={geoEl}
+                isSelected={selectedId === expr.id}
+                viewportRef={viewportRef}
+              />
+            );
 
           case 'LINE':
             return (
@@ -73,7 +82,14 @@ export const GeometryRenderer = (props: {
             );
 
           case 'CIRCLE':
-            return <CircleEntity key={elKey} element={geoEl} isSelected={selectedId === expr.id} />;
+            return (
+              <CircleEntity
+                key={elKey}
+                element={geoEl}
+                isSelected={selectedId === expr.id}
+                viewportRef={viewportRef}
+              />
+            );
           default:
             reportDrop(geoEl, `no renderer for type ${geoEl.type}`);
             return null;

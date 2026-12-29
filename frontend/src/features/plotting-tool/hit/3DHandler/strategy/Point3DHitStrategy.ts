@@ -43,13 +43,16 @@ export class Point3DHitStrategy implements IHitStrategy {
     const hit = picker3D.pickPoint(renderer.gl, renderer.camera, screenPoint.x, screenPoint.y, ray);
     if (!hit || !this.points.has(hit.ownerId)) return;
 
+    // Snapping the point to its coordinates and the index holds in logical space
+    const snapped = this.points.get(hit.ownerId)!;
+
     out.push({
       type: 'POINT',
       id: hit.ownerId,
       priority: this.priority,
       distance: ray.origin.distanceTo(hit.point),
-      data: { x: hit.point.x, y: hit.point.y, z: hit.point.z },
-      label: this.points.get(hit.ownerId)?.label ?? '',
+      data: { x: snapped.x, y: snapped.y, z: snapped.z },
+      label: snapped.label ?? '',
     });
   }
 }

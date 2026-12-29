@@ -4,6 +4,7 @@ export * from './DeleteTool';
 export * from './LineTool';
 export * from './MidpointTool';
 export * from './MoveTool';
+export * from './NormalVectorTool';
 export * from './ParallelLineTool';
 export * from './PerpendicularLineTool';
 export * from './PointTool';

@@ -10,7 +10,7 @@ export type Vec3 = { x: number; y: number; z: number };
 export type PreviewElement =
   | { type: 'point'; point: Vec3 }
   | { type: 'line'; points: [Vec3, Vec3]; subType?: GeoSubType }
-  | { type: 'circle'; center: Vec3; radius: number }
+  | { type: 'circle'; center: Vec3; radius: number; normalAxis?: number }
   | { type: 'polyline'; points: Vec3[] };
 
 export interface InteractionContext {
@@ -31,7 +31,7 @@ export interface InteractionContext {
     moveElement: (
       id: string,
       delta: { x: number; y: number; z: number },
-      cursor?: { x: number; y: number },
+      cursor?: { x: number; y: number; z: number },
       ray?: THREE.Ray,
       commit?: boolean,
     ) => void;
@@ -66,5 +66,12 @@ export abstract class BaseTool {
 
   getPreview(ctx: InteractionContext): PreviewElement | null {
     return null;
+  }
+
+  // Params of a point this tool has already placed
+  // Passed to getSmartPoint/addPoint as the construction-plane anchor
+  // Ensure the next 3D click stays at the same depth as that point
+  protected anchorOf(ctx: InteractionContext, ref?: { id: string } | null) {
+    return ref ? ctx.data.elements.get(ref.id)?.params : undefined;
   }
 }

@@ -17,7 +17,7 @@ interface IGeoState {
   moveElement: (
     id: string,
     delta: { x: number; y: number; z: number },
-    cursor?: { x: number; y: number },
+    cursor?: { x: number; y: number; z?: number },
     ray?: THREE.Ray,
     commit?: boolean,
   ) => void;
@@ -125,7 +125,12 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
         fullDisplay: formatDefinition(label, result.definition, result.isImplicit),
       };
 
-      hitManager.unlink(finalEl.id, el.type, oldElement?.dimension ?? finalEl.dimension);
+      // Unlink under the type it was indexed with
+      hitManager.unlink(
+        finalEl.id,
+        oldElement?.type ?? el.type,
+        oldElement?.dimension ?? finalEl.dimension,
+      );
 
       (oldElement?.parents ?? []).forEach((parentId) => {
         if (finalEl.parents.includes(parentId)) return;
@@ -203,7 +208,7 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
   moveElement: (
     id: string,
     delta: { x: number; y: number; z: number },
-    cursor?: { x: number; y: number },
+    cursor?: { x: number; y: number; z?: number },
     ray?: THREE.Ray,
     commit = false,
   ) => {
@@ -220,14 +225,15 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
 
       if (host) {
         const is3D = (host.dimension ?? '2D') === '3D';
-        const probe = cursor ?? { x: movedX, y: movedY };
+        // Use the logical cursor as a fallback; 3D projection prefers the ray when available
+        const probe = cursor ?? { x: movedX, y: movedY, z: movedZ };
         const projected = hitManager.project(
           host.id,
           host.type,
           host.dimension ?? '2D',
           probe.x,
           probe.y,
-          is3D ? movedZ : undefined,
+          is3D ? (probe.z ?? movedZ) : undefined,
           ray,
         );
 

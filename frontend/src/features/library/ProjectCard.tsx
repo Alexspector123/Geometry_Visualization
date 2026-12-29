@@ -107,7 +107,7 @@ export function ProjectCard({
     >
       <Link href={href} className='absolute inset-0 z-0' aria-label={`Open ${project.title}`} />
 
-      <figure className='border-border bg-background relative z-10 aspect-16/10 overflow-hidden border-b'>
+      <figure className='border-border bg-background pointer-events-none relative z-10 aspect-16/10 overflow-hidden border-b'>
         {hasThumbnail ? (
           <img
             src={project.thumbnail_url}
@@ -160,7 +160,7 @@ export function ProjectCard({
         </DropdownMenu>
       </div>
 
-      <div className='relative z-10 flex flex-1 flex-col gap-2 p-3.5'>
+      <div className='pointer-events-none relative z-10 flex flex-1 flex-col gap-2 p-3.5'>
         <div className='flex items-start justify-between gap-2 pr-7'>
           {renaming ? (
             <Input
@@ -180,7 +180,7 @@ export function ProjectCard({
                 }
               }}
               aria-label='Project title'
-              className='h-7 text-sm'
+              className='pointer-events-auto h-7 text-sm'
             />
           ) : (
             <h3 className='text-foreground line-clamp-1 text-sm font-semibold tracking-tight'>

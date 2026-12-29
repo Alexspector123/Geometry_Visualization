@@ -4,11 +4,11 @@ import { hitManager } from './hit/HitTestManager';
 
 const ATTACHABLE_TYPES = new Set(['GRAPH', 'LINE', 'CIRCLE']);
 
-export const addPoint = (ctx: InteractionContext) => {
+export const addPoint = (ctx: InteractionContext, anchor?: { x: number; y: number; z?: number }) => {
   const { actions, data, is3D } = ctx;
   const { elements } = data;
 
-  const { pos, hit } = getSmartPoint(ctx);
+  const { pos, hit } = getSmartPoint(ctx, anchor);
 
   if (hit?.type === 'POINT') {
     const existing = elements.get(hit.id);

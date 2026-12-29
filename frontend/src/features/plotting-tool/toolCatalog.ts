@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  ArrowUpRight,
   Circle as CircleDot,
   CircleIcon,
   Columns2,
@@ -43,6 +44,7 @@ export const TOOL_PRESENTATION: Record<ToolType, IToolPresentation> = {
 
   parallelLine: { icon: Columns2, label: 'Parallel', category: 'Construct', shortcut: 'a' },
   perpendicularLine: { icon: Plus, label: 'Perpendicular', category: 'Construct', shortcut: 'd' },
+  normalVector: { icon: ArrowUpRight, label: 'Normal Vector', category: 'Construct', shortcut: 'n' },
 
   circle: { icon: CircleIcon, label: 'Circle', category: 'Shape', shortcut: 'c' },
   polygon: { icon: Pentagon, label: 'Polygon', category: 'Shape', shortcut: 'g' },

@@ -18,6 +18,7 @@ export type GeometryTool =
   | 'ray'
   | 'segmentLength'
   | 'vector'
+  | 'normalVector'
   | 'polygon'
   | 'circle'
   | 'rotate'

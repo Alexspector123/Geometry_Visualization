@@ -127,10 +127,6 @@ export function LibraryPage() {
     [projects, getToken],
   );
 
-  const handleCreate = useCallback(() => {
-    window.location.href = '/2d';
-  }, []);
-
   const isFiltered = filter !== 'all' || debouncedSearch !== '';
   const shared = projects.filter((p) => p.visibility === 'PUBLIC').length;
 
@@ -143,15 +139,7 @@ export function LibraryPage() {
         <ProfileHeader />
 
         <div className='mx-auto max-w-7xl px-4 py-8 lg:px-6'>
-          {isUserSignedIn ? (
-            <p className='text-muted-foreground mb-1.5 w-full text-sm'>
-              {stats === undefined
-                ? ''
-                : stats.total !== 0 &&
-                  `${stats.total} project${stats.total === 1 ? '' : 's'}, ${stats.shared} of them shared.` +
-                    (joined ? ` Joined ${joined}.` : '')}
-            </p>
-          ) : (
+          {!isUserSignedIn && (
             <p className='border-border bg-surface-raised border-l-action mb-2 w-full rounded-lg border border-l-3 px-3.5 py-3 text-sm'>
               <strong className='text-foreground font-semibold'>You are not signed in.</strong>{' '}
               <span className='text-muted-foreground'>
@@ -211,7 +199,6 @@ export function LibraryPage() {
             <ProjectGrid
               projects={projects}
               isFiltered={isFiltered}
-              onCreate={handleCreate}
               onRename={handleRename}
               onDuplicate={handleDuplicate}
               onDelete={handleDelete}

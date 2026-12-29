@@ -1,11 +1,13 @@
 import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
+import { IViewportData } from '@/components/common/grid/Grid';
 import { GEOMETRY_STYLE, PREVIEW_STYLE } from '@/features/plotting/style/geometryStyle';
+import { logicalToWorld } from '@/util/viewportSpace';
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import * as THREE from 'three';
 import { previewState } from '../previewState';
 
-export const PointPreview = () => {
+export const PointPreview = ({ viewportRef }: { viewportRef?: React.RefObject<IViewportData> }) => {
   const meshRef = useRef<THREE.Mesh>(null!);
   const worldPos = new THREE.Vector3();
 
@@ -20,12 +22,16 @@ export const PointPreview = () => {
     }
 
     mesh.visible = true;
-    mesh.position.set(spec.point.x, spec.point.y, spec.point.z ?? 0);
 
     if (camera instanceof THREE.OrthographicCamera) {
+      mesh.position.set(spec.point.x, spec.point.y, spec.point.z ?? 0);
       const s = 40 / camera.zoom;
       mesh.scale.set(s, s, s);
     } else if (camera instanceof THREE.PerspectiveCamera) {
+      // World position = offset + logical position * scale
+      const world = logicalToWorld(spec.point, viewportRef?.current);
+      mesh.position.set(world.x, world.y, world.z);
+
       meshRef.current.getWorldPosition(worldPos);
       const dist = camera.position.distanceTo(worldPos);
       const s = dist * 0.05;

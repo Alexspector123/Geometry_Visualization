@@ -15,7 +15,8 @@ export class LineTool extends BaseTool {
   onPointerDown(ctx: InteractionContext) {
     const { actions } = ctx;
 
-    const { currentPointId, currentPointLabel } = addPoint(ctx);
+    const anchor = this.anchorOf(ctx, this.selectedPoints[0]);
+    const { currentPointId, currentPointLabel } = addPoint(ctx, anchor);
 
     if (this.selectedPoints.find((p) => p.id === currentPointId)) return;
 
@@ -49,7 +50,8 @@ export class LineTool extends BaseTool {
   }
 
   getPreview(ctx: InteractionContext): PreviewElement {
-    const { pos } = getSmartPoint(ctx);
+    const anchor = this.anchorOf(ctx, this.selectedPoints[0]);
+    const { pos } = getSmartPoint(ctx, anchor);
     return linePreview(this.selectedPoints, ctx.data.elements, pos, ctx.data.viewport);
   }
 }

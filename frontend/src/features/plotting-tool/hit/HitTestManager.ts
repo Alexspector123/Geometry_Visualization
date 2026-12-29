@@ -1,3 +1,4 @@
+import type { IViewportData } from '@/components/common/grid/Grid';
 import { Dimension } from '@/interface/GeoElement';
 import { IHitContext, IHitResult, IHitStrategy, IProjection } from '@/interface/HitTest';
 import * as THREE from 'three';
@@ -30,6 +31,7 @@ export class HitTestManager {
   // hit() runs at frame rate and must not allocate per call
   private scratch: IHitResult[] = [];
   private queries = 0;
+  private lastViewport: IViewportData | null = null;
 
   constructor(strategies: IHitStrategy[]) {
     this.strategies = [...strategies].sort((a, b) => a.priority - b.priority);
@@ -77,6 +79,12 @@ export class HitTestManager {
     return candidates.sort((a, b) => (isBetterCandidate(a, b) ? -1 : 1));
   }
 
+  // Return the viewport used by the most recent hit test
+  // project() uses the same viewport during dragging to keep coordinates consistent
+  get viewport(): IViewportData | null {
+    return this.lastViewport;
+  }
+
   project(
     ownerId: string,
     ownerType: string,
@@ -86,7 +94,11 @@ export class HitTestManager {
     z?: number,
     ray?: THREE.Ray,
   ): IProjection | null {
-    return this.typeMap.get(typeKey(ownerType, dimension))?.project(ownerId, x, y, z, ray) ?? null;
+    return (
+      this.typeMap
+        .get(typeKey(ownerType, dimension))
+        ?.project(ownerId, x, y, z, ray, this.lastViewport) ?? null
+    );
   }
 
   refine(
@@ -113,6 +125,7 @@ export class HitTestManager {
     this.queries++;
     // One GPU id-pick readback per hit-test pass to share strategy
     picker3D.invalidate();
+    this.lastViewport = ctx.viewport ?? null;
     const dimension: Dimension = ctx.is3D ? '3D' : '2D';
     for (const strategy of this.strategies) {
       if (strategy.dimension !== dimension) continue;
