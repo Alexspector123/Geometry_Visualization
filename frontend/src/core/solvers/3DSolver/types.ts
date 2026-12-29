@@ -3,5 +3,4 @@ export interface Bounds {
   minY: number;
   minZ: number;
   initialSize: number;
-  targetDepth?: number;
 }

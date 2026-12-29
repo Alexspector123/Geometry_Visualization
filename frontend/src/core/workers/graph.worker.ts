@@ -1,9 +1,13 @@
 import { Implicit2DSolver } from '@/core/solvers/2DSolver/Implicit2DSolver';
-import { Implicit3DSolver, reportJobCost, setWasmMemory } from '@/core/solvers/3DSolver';
+import { Implicit3DSolver } from '@/core/solvers/3DSolver';
 import initWasm from '../../../public/wasm/engine';
+import { setWasmMemory } from '../solvers/wasmMemory';
 
 // Max time spent meshing between event-loop yields; bounds how long a superseded job keeps running
 const YIELD_INTERVAL_MS = 16;
+
+// Prints one line per finished 3D job, for calibrating BUDGET_MS on the target machine
+const LOG_DEPTH = process.env.NODE_ENV !== 'production';
 
 interface ISolveRequest {
   kind: 'SOLVE';
@@ -39,6 +43,8 @@ const post = (message: unknown, transfer: Transferable[] = []) =>
   (self as unknown as Worker).postMessage(message, transfer);
 
 const yieldToEventLoop = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const round = (ms: number): number => Math.round(ms * 10) / 10;
 
 class SolverCache<T extends IDisposable> {
   private entries = new Map<string, { expression: string; solver: T }>();
@@ -85,10 +91,18 @@ function solve2D(request: ISolveRequest): void {
 
 async function solve3D(request: ISolveRequest): Promise<void> {
   const solver = solvers3D.get(request.ownerId, request.definition);
-  const startedAt = performance.now();
-  let lastYield = startedAt;
+  const chunks = solver.solveChunks(request.bounds);
+  // Meshing time only: the clock runs across next(), not across the yields or the posts
+  let meshMs = 0;
+  let lastYield = performance.now();
 
-  for (const chunk of solver.solveChunks(request.bounds)) {
+  for (;;) {
+    const enteredAt = performance.now();
+    const step = chunks.next();
+    meshMs += performance.now() - enteredAt;
+    if (step.done) break;
+
+    const chunk = step.value;
     if (chunk) {
       post({ type: '3D_CHUNK', jobId: request.jobId, data: chunk }, [
         chunk.verticePositions.buffer,
@@ -104,7 +118,24 @@ async function solve3D(request: ISolveRequest): Promise<void> {
   }
 
   // Only a job that ran to the end says what this machine can sustain
-  reportJobCost(performance.now() - startedAt, solver.truncated);
+  const plan = solver.lastPlan;
+  const solveMs = Math.max(0, meshMs - (plan?.probeTotalMs ?? 0));
+  solver.reportJobCost(solveMs);
+
+  if (LOG_DEPTH && plan && !plan.empty) {
+    console.info('3D solve', {
+      expr: request.definition,
+      depth: plan.depth,
+      effectiveProbeDepth: plan.effectiveProbeDepth,
+      probeMs: round(plan.probeMs),
+      predictedMs: round(plan.predictedMs),
+      solveMs: round(solveMs),
+      tris: plan.triangles,
+      estimatedBytes: plan.estimatedBytes,
+      probeReused: plan.probeReused,
+      truncated: solver.truncated,
+    });
+  }
   post({ type: '3D_DONE', jobId: request.jobId });
 }
 

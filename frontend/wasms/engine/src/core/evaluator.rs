@@ -9,6 +9,9 @@ const GRADIENT_EPS: f64 = 1e-12;
 const CONVERGE_EPS: f64 = 1e-12;
 const JACOBIAN_DET_EPS: f64 = 1e-12;
 
+/// Stack almost every expression fits in
+const SMALL_STACK: usize = 16;
+
 #[inline(always)]
 pub fn sign(v: f64) -> f64 {
     if v > 0.0 {
@@ -20,13 +23,36 @@ pub fn sign(v: f64) -> f64 {
     }
 }
 
+/// Largest exponent still safe from overflowing to infinity over a plot-sized box
+const SAFE_POWER: f64 = 32.0;
+
+/// Whether `Pow` can only raise to a small, non-negative, whole power written as a literal
+#[inline]
+fn safe_power(previous: Option<&Op>) -> bool {
+    match previous {
+        Some(Op::Const(k)) => {
+            k.is_finite() && *k >= 0.0 && *k <= SAFE_POWER && k.fract() == 0.0
+        }
+        _ => false,
+    }
+}
+
 pub struct Engine {
     pub bytecode: Vec<Op>,
+    /// Whether this expression can hold a pole or a jump
+    /// Ensure an edge's sign flip may not be a real root
+    pub pole_risk: bool,
+    /// Deepest the operand stack ever gets
+    pub stack_len: usize,
 }
 
 impl Engine {
     pub fn new(bytecode: Vec<Op>) -> Result<Self, ParseError> {
         let mut depth: usize = 0;
+        let mut stack_len: usize = 0;
+        let mut pole_risk = false;
+        let mut previous: Option<&Op> = None;
+
         for op in &bytecode {
             let pops = match op {
                 Op::Const(_) | Op::VarX | Op::VarY | Op::VarZ => 0,
@@ -42,13 +68,53 @@ impl Engine {
                     max: STACK_CAPACITY,
                 });
             }
+            stack_len = stack_len.max(depth);
+
+            pole_risk |= match op {
+                Op::Div | Op::Tan => true,
+                Op::Pow => !safe_power(previous),
+                _ => false,
+            };
+            previous = Some(op);
         }
-        Ok(Self { bytecode })
+
+        Ok(Self {
+            bytecode,
+            pole_risk,
+            stack_len,
+        })
     }
 
     #[inline(always)]
     pub fn eval_f64(&self, x: f64, y: f64, z: f64) -> f64 {
-        let mut stack = [0.0_f64; STACK_CAPACITY];
+        if self.stack_len <= SMALL_STACK {
+            self.eval_f64_n::<SMALL_STACK>(x, y, z)
+        } else {
+            self.eval_f64_n::<STACK_CAPACITY>(x, y, z)
+        }
+    }
+
+    #[inline(always)]
+    pub fn eval_interval(&self, x: Interval, y: Interval, z: Interval) -> Interval {
+        if self.stack_len <= SMALL_STACK {
+            self.eval_interval_n::<SMALL_STACK>(x, y, z)
+        } else {
+            self.eval_interval_n::<STACK_CAPACITY>(x, y, z)
+        }
+    }
+
+    #[inline(always)]
+    pub fn eval_dual(&self, x: Dual3, y: Dual3, z: Dual3) -> Dual3 {
+        if self.stack_len <= SMALL_STACK {
+            self.eval_dual_n::<SMALL_STACK>(x, y, z)
+        } else {
+            self.eval_dual_n::<STACK_CAPACITY>(x, y, z)
+        }
+    }
+
+    #[inline(always)]
+    fn eval_f64_n<const N: usize>(&self, x: f64, y: f64, z: f64) -> f64 {
+        let mut stack = [0.0_f64; N];
         let mut sp: usize = 0;
 
         for op in &self.bytecode {
@@ -114,8 +180,8 @@ impl Engine {
     }
 
     #[inline(always)]
-    pub fn eval_interval(&self, x: Interval, y: Interval, z: Interval) -> Interval {
-        let mut stack = [Interval::new(0.0, 0.0); STACK_CAPACITY];
+    fn eval_interval_n<const N: usize>(&self, x: Interval, y: Interval, z: Interval) -> Interval {
+        let mut stack = [Interval::new(0.0, 0.0); N];
         let mut sp: usize = 0;
 
         for op in &self.bytecode {
@@ -182,8 +248,8 @@ impl Engine {
 
     // Chain rule
     #[inline(always)]
-    pub fn eval_dual(&self, x: Dual3, y: Dual3, z: Dual3) -> Dual3 {
-        let mut stack = [Dual3::ZERO; STACK_CAPACITY];
+    fn eval_dual_n<const N: usize>(&self, x: Dual3, y: Dual3, z: Dual3) -> Dual3 {
+        let mut stack = [Dual3::ZERO; N];
         let mut sp: usize = 0;
 
         for op in &self.bytecode {

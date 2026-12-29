@@ -236,7 +236,9 @@ impl Mesher {
                 continue;
             }
             let (ex, ey, ez) = corner_of(ix, iy, iz, corner_a);
-            if let Some(hit) = self.edge_intersection(ex, ey, ez, axis, values[corner_a]) {
+            if let Some(hit) =
+                self.edge_intersection(ex, ey, ez, axis, values[corner_a], values[corner_b])
+            {
                 let comp_id = topo.edge_comp[edge_idx] as usize;
                 comp_hits[comp_id].0[comp_hits[comp_id].1] = hit;
                 comp_hits[comp_id].1 += 1;
@@ -371,7 +373,9 @@ impl Mesher {
         ey: i64,
         ez: i64,
         axis: usize,
-        min_value: f64,
+        /// Expression values at the edge's two end corners
+        val_a: f64,
+        val_b: f64,
     ) -> Option<Intersection> {
         let key = self.grid.grid_key(ex, ey, ez) * 3 + axis as u64;
         if let Some(&cached) = self.cache.edges.get(&key) {
@@ -383,8 +387,15 @@ impl Mesher {
             ey + (axis == 1) as i64,
             ez + (axis == 2) as i64,
         );
-        let (l, r) = self.find_root(p1, p2, min_value);
-        if !self.brackets_root(l, r, axis) {
+        let (l, r) = self.find_root(p1, p2, val_a);
+        /// For continuous expressions, finite endpoints with opposite signs guarantee a root
+        /// Keep the finite check to guard against overflow
+        let real_root = if self.engine.pole_risk {
+            self.brackets_root(l, r, axis)
+        } else {
+            val_a.is_finite() && val_b.is_finite()
+        };
+        if !real_root {
             self.cache.edges.insert(key, None);
             return None;
         }

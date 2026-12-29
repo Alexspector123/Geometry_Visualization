@@ -1,54 +1,199 @@
 import { IMeshChunk } from '@/interface/Meshing';
-import { WasmMesher } from '../../../../public/wasm/engine/engine';
+import { WasmEvaluator, WasmMesher } from '../../../../public/wasm/engine';
 import { getWasmMemory } from '../wasmMemory';
 import { Bounds } from './types';
 
-const MIN_CHUNKS_PER_AXIS = 4;
-// Upper bound on a chunk's edge in cells
-const MAX_CHUNK_SPAN = 128;
-const MIN_TARGET_DEPTH = Math.log2(MIN_CHUNKS_PER_AXIS);
-const MAX_DEPTH = 10;
-// Hard cap on streamed vertices per job (~48MB of pos+normal data)
-const MAX_VERTICES = 2_000_000;
+const COMPONENTS_PER_VEC3 = 3;
+const BYTES_PER_VERTEX = COMPONENTS_PER_VEC3 * Float32Array.BYTES_PER_ELEMENT * 2; // pos + normal
+const BYTES_PER_TRIANGLE = COMPONENTS_PER_VEC3 * Uint32Array.BYTES_PER_ELEMENT;
 
-// Cheap first pass that sizes the real one: 32^3 cells, buffers never copied out
-const PROBE_DEPTH = 5;
-// A surface quadruples its triangles per depth level (area / voxel^2)
-const TRIANGLES_PER_LEVEL = 4;
+export interface ISolverConfig {
+  grid: {
+    minDepth: number;
+    maxDepth: number;
+    // Shallow grids mesh as one chunk: no seam vertices, one pooled GPU slot
+    singleChunkDepth: number;
+    chunksPerAxis: number;
+    maxChunkSpan: number;
+    // Hard OOM safety cap (~48MB pos+normal + ~24MB indices), far above target transfer size
+    maxVertices: number;
+  };
+  probe: {
+    // Must stay <= grid.singleChunkDepth so a reused probe stays a single chunk
+    initialDepth: number;
+    retryDepth: number;
+    minTriangles: number;
+    retryBudgetShare: number;
+    // Worker clocks resolve to ~100us; floor extrapolation denominator
+    minMs: number;
+    smoothing: number;
+  };
+  budget: {
+    // Provisional: calibrate from the dev log on the target machine
+    targetMs: number;
+    // Soft limit so cheap-but-excessively-dense meshes stay out
+    maxTransferBytes: number;
+    costPerLevel: number;
+    // Dense surfaces can grow up to ~4.45x triangles per level
+    growthSafety: number;
+  };
+  scale: {
+    slowFactor: number;
+    trim: number;
+    recover: number;
+    min: number;
+    max: number;
+    fastJobsToRecover: number;
+  };
+}
 
-// Triangles one job may mesh
-const MIN_BUDGET = 25_000;
-const SLOW_JOB_MS = 350;
-let triangleBudget = 100_000;
-
-// Called once per finished job
-export const reportJobCost = (elapsedMs: number, truncated: boolean): void => {
-  const scale = truncated ? 0.5 : elapsedMs > SLOW_JOB_MS ? 0.75 : 1;
-  if (scale === 1) return;
-  triangleBudget = Math.max(MIN_BUDGET, Math.round(triangleBudget * scale));
+export const DEFAULT_SOLVER_CONFIG: ISolverConfig = {
+  grid: {
+    minDepth: 4,
+    maxDepth: 10,
+    // Chunk layout. Shallow grids mesh as one chunk
+    singleChunkDepth: 5,
+    chunksPerAxis: 4,
+    maxChunkSpan: 128,
+    maxVertices: 2_000_000,
+  },
+  probe: {
+    // Cheap first pass that sizes the real one: 16^3 cells, buffers reused when the pick stays here
+    initialDepth: 4,
+    retryDepth: 5,
+    minTriangles: 500,
+    retryBudgetShare: 0.25,
+    // Worker clocks resolve to ~100us
+    minMs: 0.2,
+    // Weight of the newest probe in the running average, per probe depth
+    smoothing: 0.5,
+  },
+  budget: {
+    // Time one job may spend meshing
+    targetMs: 1100,
+    // Bytes one job may stream
+    maxTransferBytes: 14 * 1024 * 1024,
+    // A surface quadruples its cells per depth level (area / voxel^2)
+    costPerLevel: 4,
+    // Triangles grow up to 4.45x per level on dense surfaces, so round size estimates up
+    growthSafety: 1.15,
+  },
+  scale: {
+    // How far past its prediction a job may run before the budget is trimmed
+    slowFactor: 2,
+    trim: 0.75,
+    recover: 1.25,
+    min: 0.5,
+    max: 1,
+    fastJobsToRecover: 3,
+  },
 };
 
-export { setWasmMemory } from '../wasmMemory';
+// What the last job chose, and why. Read by the worker for the calibration log
+export interface IDepthPlan {
+  depth: number;
+  // Depth the prediction was extrapolated from: probe.initialDepth, or probe.retryDepth after a re-probe
+  effectiveProbeDepth: number;
+  probeMs: number;
+  // The final probe's own reading, before smoothing and before the minMs floor. Dev log only:
+  // nothing extrapolates from it, so it shows what this machine measured on this job alone
+  rawProbeMs: number;
+  predictedMs: number;
+  estimatedBytes: number;
+  probeTriangles: number;
+  // Total probe time, including a re-probe. The worker subtracts it to get solve-only time
+  probeTotalMs: number;
+  // The probe mesh was emitted as the result, so there was no separate solve pass
+  probeReused: boolean;
+  empty: boolean;
+  triangles: number;
+}
+
+interface IProbeResult {
+  depth: number;
+  ms: number;
+  // Same measurement before the minMs floor, carried through for the dev log
+  rawMs: number;
+  triangles: number;
+  bytes: number;
+}
+
+const emptyPlan = (): IDepthPlan => ({
+  depth: 0,
+  effectiveProbeDepth: 0,
+  probeMs: 0,
+  rawProbeMs: 0,
+  predictedMs: 0,
+  estimatedBytes: 0,
+  probeTriangles: 0,
+  probeTotalMs: 0,
+  probeReused: false,
+  empty: true,
+  triangles: 0,
+});
 
 export class Implicit3DSolver {
   private mesher: WasmMesher;
-  // Whether the last solveChunks() run stopped at MAX_VERTICES
+  // Interval bounds for the whole box, to tell an empty box from a surface too thin to see
+  private evaluator: WasmEvaluator;
+  private config: ISolverConfig;
+  // Running average of probe time, keyed by the depth it was measured at
+  private probeAverage = new Map<number, number>();
+  private lastDepth: number | null = null;
+  private pendingDepth: number | null = null;
+  // Correction on budget.targetMs for this expression; only this solver's jobs move it
+  private scale = 1;
+  private fastJobs = 0;
+  private plan: IDepthPlan | null = null;
+
+  // Whether the last solveChunks() run stopped at grid.maxVertices
   public truncated = false;
 
-  constructor(expression: string) {
+  constructor(expression: string, config: ISolverConfig = DEFAULT_SOLVER_CONFIG) {
     getWasmMemory();
     this.mesher = new WasmMesher(expression);
+    this.evaluator = new WasmEvaluator(expression);
+    this.config = config;
+    this.scale = config.scale.max;
+  }
+
+  public get lastPlan(): IDepthPlan | null {
+    return this.plan;
   }
 
   // Yields one entry per chunk (null when the chunk has no surface) so callers can yield between chunks
-  public *solveChunks(bounds: Bounds, targetDepth?: number): Generator<IMeshChunk | null> {
-    const depth = targetDepth === undefined ? this.pickDepth(bounds) : clamp(targetDepth);
-    const cells = 1 << depth;
-    const chunksPerAxis = Math.max(MIN_CHUNKS_PER_AXIS, cells / MAX_CHUNK_SPAN);
+  public *solveChunks(bounds: Bounds): Generator<IMeshChunk | null> {
+    this.truncated = false;
+
+    if (this.isEmptyBox(bounds)) {
+      this.plan = emptyPlan();
+      return;
+    }
+
+    const plan = this.pickDepth(bounds);
+    this.plan = plan;
+
+    // Stop the replaced jobs before the full mesh pass
+    if (!plan.probeReused) yield null;
+
+    // Reuse the probe mesh when it already matches the target depth
+    if (plan.probeReused) {
+      const indexCount = this.mesher.index_count();
+      plan.triangles = indexCount / 3;
+      this.truncated = this.mesher.truncated();
+      yield indexCount > 0 ? this.readChunk(0, indexCount) : null;
+      return;
+    }
+
+    const { grid } = this.config;
+    const cells = 1 << plan.depth;
+    const chunksPerAxis =
+      plan.depth <= grid.singleChunkDepth
+        ? 1
+        : Math.max(grid.chunksPerAxis, cells / grid.maxChunkSpan);
     const span = cells / chunksPerAxis;
 
-    this.setGrid(bounds, depth);
-    this.truncated = false;
+    this.setGrid(bounds, plan.depth);
 
     let totalVertices = 0;
     let chunkIndex = 0;
@@ -60,16 +205,17 @@ export class Implicit3DSolver {
             cy * span,
             cz * span,
             span,
-            MAX_VERTICES - totalVertices,
+            grid.maxVertices - totalVertices,
           );
           const chunk = indexCount > 0 ? this.readChunk(chunkIndex, indexCount) : null;
+          plan.triangles += indexCount / 3;
           yield chunk;
 
           if (chunk) totalVertices += chunk.verticePositions.length / 3;
-          if (this.mesher.truncated() || totalVertices >= MAX_VERTICES) {
+          if (this.mesher.truncated() || totalVertices >= grid.maxVertices) {
             this.truncated = true;
             console.warn(
-              `Implicit3DSolver: vertex budget (${MAX_VERTICES}) reached at depth ${depth}, mesh truncated.`,
+              `Implicit3DSolver: vertex budget (${grid.maxVertices}) reached at depth ${plan.depth}, mesh truncated.`,
             );
             return;
           }
@@ -78,21 +224,142 @@ export class Implicit3DSolver {
     }
   }
 
-  // Deepest grid whose triangle count still fits the budget
-  private pickDepth(bounds: Bounds): number {
-    this.setGrid(bounds, PROBE_DEPTH);
-    let triangles = this.mesher.solve_chunk(0, 0, 0, 1 << PROBE_DEPTH, MAX_VERTICES) / 3;
+  // Called once per finished job with the meshing time only (no probe, no yields, no posts)
+  public reportJobCost(solveMs: number): void {
+    const plan = this.plan;
+    if (!plan || plan.empty) return;
 
-    let depth = PROBE_DEPTH;
+    const { scale } = this.config;
+    // Check truncated instead when a reused probe has no solve pass to compare
+    const overran = !plan.probeReused && solveMs > plan.predictedMs * scale.slowFactor;
+    if (this.truncated || overran) {
+      this.scale = Math.max(scale.min, this.scale * scale.trim);
+      this.fastJobs = 0;
+      return;
+    }
+
+    this.fastJobs += 1;
+    if (this.fastJobs >= scale.fastJobsToRecover) {
+      this.fastJobs = 0;
+      this.scale = Math.min(scale.max, this.scale * scale.recover);
+    }
+  }
+
+  // True only when the interval bounds are finite and strictly exclude zero
+  private isEmptyBox(bounds: Bounds): boolean {
+    const { minX, minY, minZ, initialSize } = bounds;
+    this.evaluator.eval_interval(
+      minX,
+      minX + initialSize,
+      minY,
+      minY + initialSize,
+      minZ,
+      minZ + initialSize,
+    );
+    const [min, max] = new Float64Array(
+      getWasmMemory().buffer,
+      this.evaluator.get_interval_result(),
+      2,
+    );
+    return Number.isFinite(min) && Number.isFinite(max) && (min > 0 || max < 0);
+  }
+
+  // Deepest grid whose predicted time and size both fit the budget
+  private pickDepth(bounds: Bounds): IDepthPlan {
+    const { grid, probe, budget } = this.config;
+
+    let result = this.runProbe(bounds, probe.initialDepth);
+    let probeTotalMs = result.ms;
+
+    if (
+      result.triangles < probe.minTriangles &&
+      result.ms * budget.costPerLevel <= budget.targetMs * probe.retryBudgetShare
+    ) {
+      const retry = this.runProbe(bounds, probe.retryDepth);
+      probeTotalMs += retry.ms;
+      result = retry;
+    }
+
+    const { depth: probeDepth, triangles, bytes } = result;
+    const smoothed = this.smoothProbeMs(probeDepth, result.ms);
+    const scaledBudget = budget.targetMs * this.scale;
+
+    const msAt = (depth: number) => smoothed * budget.costPerLevel ** (depth - probeDepth);
+    const bytesAt = (depth: number) =>
+      bytes * budget.costPerLevel ** (depth - probeDepth) * budget.growthSafety;
+
+    let depth = probeDepth;
     while (
-      depth < MAX_DEPTH &&
-      triangles > 0 &&
-      triangles * TRIANGLES_PER_LEVEL <= triangleBudget
+      depth < grid.maxDepth &&
+      msAt(depth + 1) <= scaledBudget &&
+      bytesAt(depth + 1) <= budget.maxTransferBytes
     ) {
       depth += 1;
-      triangles *= TRIANGLES_PER_LEVEL;
     }
-    return depth;
+    depth = this.steadyDepth(Math.max(grid.minDepth, depth));
+
+    return {
+      depth,
+      effectiveProbeDepth: probeDepth,
+      probeMs: smoothed,
+      rawProbeMs: result.rawMs,
+      predictedMs: msAt(depth),
+      estimatedBytes: Math.round(bytesAt(depth)),
+      probeTriangles: triangles,
+      probeTotalMs,
+      probeReused: depth === probeDepth,
+      empty: false,
+      triangles: 0,
+    };
+  }
+
+  private runProbe(bounds: Bounds, depth: number): IProbeResult {
+    this.setGrid(bounds, depth);
+    const startedAt = performance.now();
+    this.mesher.solve_chunk(0, 0, 0, 1 << depth, this.config.grid.maxVertices);
+    const rawMs = performance.now() - startedAt;
+    return {
+      depth,
+      ms: Math.max(this.config.probe.minMs, rawMs),
+      rawMs,
+      triangles: this.mesher.index_count() / 3,
+      bytes: this.probeBytes(),
+    };
+  }
+
+  // Estimate the bytes streamed by the probe mesh
+  private probeBytes(): number {
+    return (
+      this.mesher.vertex_count() * BYTES_PER_VERTEX +
+      (this.mesher.index_count() / 3) * BYTES_PER_TRIANGLE
+    );
+  }
+
+  private smoothProbeMs(depth: number, probeMs: number): number {
+    const previous = this.probeAverage.get(depth);
+    const smoothed =
+      previous === undefined
+        ? probeMs
+        : previous + (probeMs - previous) * this.config.probe.smoothing;
+    this.probeAverage.set(depth, smoothed);
+    return smoothed;
+  }
+
+  // Apply shallower depths (Require two consecutive picks before increasing depth)
+  // Prevent budget-boundary fluctuations from causing mesh instability
+  private steadyDepth(depth: number): number {
+    if (this.lastDepth === null || depth <= this.lastDepth) {
+      this.lastDepth = depth;
+      this.pendingDepth = null;
+      return depth;
+    }
+    if (this.pendingDepth === depth) {
+      this.lastDepth = depth;
+      this.pendingDepth = null;
+      return depth;
+    }
+    this.pendingDepth = depth;
+    return this.lastDepth;
   }
 
   private setGrid(bounds: Bounds, depth: number): void {
@@ -109,10 +376,9 @@ export class Implicit3DSolver {
       indices: new Uint32Array(buffer, this.mesher.indices_ptr(), indexCount).slice(),
     };
   }
+
   public free(): void {
     this.mesher.free();
+    this.evaluator.free();
   }
 }
-
-const clamp = (depth: number): number =>
-  Math.min(MAX_DEPTH, Math.max(MIN_TARGET_DEPTH, Math.floor(depth)));
