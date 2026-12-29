@@ -203,11 +203,17 @@ class Picker3D {
     const restoreMeshes = meshes.map((mesh) => this.moveToScratchScene(mesh));
     this.rendererState.capture(gl);
 
+    const previousView = camera.view?.enabled ? { ...camera.view } : null;
+    const perspective = camera instanceof THREE.PerspectiveCamera ? camera : null;
+    const previousAspect = perspective?.aspect ?? 0;
+
     try {
       this.rendererState.setColorSpace(gl, THREE.LinearSRGBColorSpace);
       gl.toneMapping = THREE.NoToneMapping;
       gl.autoClear = true;
-      camera.setViewOffset(width, height, px, py, 1, 1);
+      const shiftX = previousView ? (previousView.offsetX / previousView.fullWidth) * width : 0;
+      const shiftY = previousView ? (previousView.offsetY / previousView.fullHeight) * height : 0;
+      camera.setViewOffset(width, height, shiftX + px, shiftY + py, 1, 1);
 
       gl.setRenderTarget(this.renderTarget);
       gl.setClearColor(0x000000, 1);
@@ -217,9 +223,24 @@ class Picker3D {
 
       return decodeId(this.pixelBuffer);
     } finally {
-      // Restore meshes to their original parents and materials, and the camera view offset
+      // Restore meshes to their original parents and materials
       restoreMeshes.forEach((restore) => restore());
-      camera.clearViewOffset();
+
+      // setViewOffset recomputes from the restored full size
+      // clearViewOffset leaves the framebuffer ratio behind
+      if (perspective) perspective.aspect = previousAspect;
+      if (previousView) {
+        camera.setViewOffset(
+          previousView.fullWidth,
+          previousView.fullHeight,
+          previousView.offsetX,
+          previousView.offsetY,
+          previousView.width,
+          previousView.height,
+        );
+      } else {
+        camera.clearViewOffset();
+      }
       this.rendererState.restore(gl);
     }
   }

@@ -5,7 +5,8 @@ import { Line as DreiLine } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { memo, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { GEOMETRY_STYLE } from '../style/geometryStyle';
+import { elementColor } from '../style/color.util';
+import { useGeometryLineWidth, useGeometryPalette } from '../style/geometryStyle';
 
 export const CircleEntity = memo(function CircleEntity({
   element,
@@ -18,6 +19,8 @@ export const CircleEntity = memo(function CircleEntity({
 }) {
   const { center, radius, normalAxis = 2 } = element.params ?? {};
   const is3D = (element.dimension ?? '2D') === '3D';
+  const palette = useGeometryPalette();
+  const lineWidth = useGeometryLineWidth();
 
   const groupRef = useRef<THREE.Group>(null);
 
@@ -57,8 +60,8 @@ export const CircleEntity = memo(function CircleEntity({
     <group ref={groupRef}>
       <DreiLine
         points={points}
-        color={isSelected ? GEOMETRY_STYLE.selectedColor : element.color}
-        lineWidth={GEOMETRY_STYLE.lineWidth}
+        color={isSelected ? palette.selected : elementColor(element, palette)}
+        lineWidth={lineWidth}
         clippingPlanes={is3D ? CLIP_PLANES : null}
       />
     </group>

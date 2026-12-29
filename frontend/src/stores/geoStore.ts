@@ -1,4 +1,6 @@
+import { PALETTE_SIZE, paletteFor, type ColourMode } from '@/constants/Color';
 import { hitManager } from '@/features/plotting-tool/hit/HitTestManager';
+import { geometryPaletteFor } from '@/features/plotting/style/geometryStyle';
 import { IGeoElement } from '@/interface/GeoElement';
 import { useCanvasStore } from '@/stores/canvasStore';
 import { ElementType } from '@/util';
@@ -23,7 +25,20 @@ interface IGeoState {
   ) => void;
   removeElement: (id: string) => void;
   syncElement: (id: string) => void;
+  recolorForMode: (mode: ColourMode) => void;
+  resetColor: (id: string) => void;
 }
+
+const isDarkNow = () =>
+  typeof document === 'undefined' ? true : document.documentElement.classList.contains('dark');
+
+/// The colour an element should carry under `mode`, or undefined to leave it be
+const colorUnderMode = (el: IGeoElement, mode: ColourMode): string | undefined => {
+  if (el.colorPinned) return undefined;
+  if (el.colorRole) return geometryPaletteFor(mode, isDarkNow())[el.colorRole];
+  if (el.colorIndex === undefined) return undefined;
+  return paletteFor(mode)[el.colorIndex % PALETTE_SIZE];
+};
 
 const recomputeDescendants = (
   rootId: string,
@@ -117,6 +132,11 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
         children: oldElement?.children ?? el.children ?? [],
         dimension:
           oldElement?.dimension ?? el.dimension ?? (useCanvasStore.getState().is3D ? '3D' : '2D'),
+        color:
+          colorUnderMode(el, useCanvasStore.getState().colourMode) ||
+          el.color ||
+          oldElement?.color ||
+          '',
       };
 
       uiResult = {
@@ -347,5 +367,35 @@ export const useGeoStore = create<IGeoState>()((set, get) => ({
     }
     recomputeDescendants(id, newElements);
     set({ elements: newElements });
+  },
+
+  // --------------------------------------------------------------
+  // Repaints all elements that follows a palette
+  recolorForMode: (mode: ColourMode) => {
+    const { elements } = get();
+    let changed = false;
+    const newElements = new Map(elements);
+
+    elements.forEach((el, id) => {
+      const next = colorUnderMode(el, mode);
+      if (!next || next === el.color) return;
+      newElements.set(id, { ...el, color: next });
+      changed = true;
+    });
+
+    if (changed) set({ elements: newElements });
+  },
+
+  // Lifts a manual colour and hands the element back to the palette
+  resetColor: (id: string) => {
+    const { elements } = get();
+    const el = elements.get(id);
+    if (!el) return;
+
+    const unpinned = { ...el, colorPinned: false };
+    const next = colorUnderMode(unpinned, useCanvasStore.getState().colourMode);
+    if (!next) return;
+
+    set({ elements: new Map(elements).set(id, { ...unpinned, color: next }) });
   },
 }));

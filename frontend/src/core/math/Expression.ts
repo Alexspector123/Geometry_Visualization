@@ -1,17 +1,19 @@
-import { COLOUR_MODE_PALETTES } from '@/constants';
+import { PALETTE_SIZE, paletteFor } from '@/constants';
 import { Dimension, IGeoElement } from '@/interface';
 import { useCanvasStore } from '@/stores/canvasStore';
 import { isSymbolNode, MathNode } from 'mathjs';
 import { customMath } from './customMath';
 
 export function createDefaultExpression(index: number, dimension: Dimension): IGeoElement {
-  const palette = COLOUR_MODE_PALETTES[useCanvasStore.getState().colourMode];
+  const palette = paletteFor(useCanvasStore.getState().colourMode);
+  const colorIndex = index % PALETTE_SIZE;
   return {
     dimension,
     id: crypto.randomUUID(),
     label: '',
     definition: '',
-    color: palette[index % palette.length],
+    color: palette[colorIndex],
+    colorIndex,
     isVisible: true,
     type: 'GRAPH',
     params: null,

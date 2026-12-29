@@ -1,4 +1,5 @@
 'use client';
+import { PLOT_VIEW_OFFSET } from '@/components/common/grid/3DGrid/utils';
 import { useCanvasStore, useToolStore } from '@/stores';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -12,6 +13,7 @@ export const SceneController = () => {
 
   const orbitRef = useRef<any>(null);
   const { camera } = useThree();
+  const size = useThree((state) => state.size);
   const isDragging = useToolStore((state) => state.isDragging);
   const DISTANCE = 35;
   useEffect(() => {
@@ -50,6 +52,21 @@ export const SceneController = () => {
       orbitRef.current.update();
     }
   }, [is3D, camera]);
+
+  // Nudges the plot on screen by shifting the frustum
+  useEffect(() => {
+    if (!is3D || !(camera instanceof THREE.PerspectiveCamera)) return;
+
+    camera.setViewOffset(
+      size.width,
+      size.height,
+      PLOT_VIEW_OFFSET.x * size.width,
+      PLOT_VIEW_OFFSET.y * size.height,
+      size.width,
+      size.height,
+    );
+    return () => camera.clearViewOffset();
+  }, [camera, is3D, size.width, size.height]);
 
   return (
     <>

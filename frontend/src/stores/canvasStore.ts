@@ -8,6 +8,10 @@ interface ICanvasState {
   gridStep: number;
   is3D: boolean;
   viewRequest: 'xy' | 'xz' | 'yz' | null;
+  // The 3D grid monitors to drop zoom pivot
+  viewEpoch: number;
+  // Request for bounds customization
+  viewBoxRequest: IViewBoxRequest | null;
   /// Contour polyline per graph id — the same buffer the renderer draws
   graphSegments: Record<string, ISegmentBuffer>;
   thickLines: boolean;
@@ -21,6 +25,14 @@ interface ICanvasState {
   removeGraphGeometry: (id: string) => void;
   requestView: (view: any) => void;
   clearViewRequest: () => void;
+  requestViewBox: (box: IViewBoxRequest) => void;
+  clearViewBoxRequest: () => void;
+}
+
+export interface IViewBoxRequest {
+  x?: [number, number];
+  y?: [number, number];
+  z?: [number, number];
 }
 
 export const useCanvasStore = create<ICanvasState>()((set) => ({
@@ -28,6 +40,8 @@ export const useCanvasStore = create<ICanvasState>()((set) => ({
   is3D: false,
   graphSegments: {},
   viewRequest: null,
+  viewEpoch: 0,
+  viewBoxRequest: null,
   thickLines: false,
   colourMode: 'default',
   // --------------------------------------------------------------
@@ -54,8 +68,10 @@ export const useCanvasStore = create<ICanvasState>()((set) => ({
       return { graphSegments: remaining };
     }),
   // --------------------------------------------------------------
-  requestView: (view) => set({ viewRequest: view }),
+  requestView: (view) => set((state) => ({ viewRequest: view, viewEpoch: state.viewEpoch + 1 })),
   clearViewRequest: () => set({ viewRequest: null }),
+  requestViewBox: (box) => set({ viewBoxRequest: box }),
+  clearViewBoxRequest: () => set({ viewBoxRequest: null }),
 }));
 
 export const activeDimension = (is3D: boolean): Dimension => (is3D ? '3D' : '2D');

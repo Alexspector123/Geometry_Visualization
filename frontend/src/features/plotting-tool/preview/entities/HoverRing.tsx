@@ -1,6 +1,6 @@
 import { CLIP_PLANES } from '@/components/common/grid/3DGrid/utils';
 import { IViewportData } from '@/components/common/grid/Grid';
-import { GEOMETRY_STYLE } from '@/features/plotting/style/geometryStyle';
+import { useGeometryPalette } from '@/features/plotting/style/geometryStyle';
 import { logicalToWorld } from '@/util/viewportSpace';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
@@ -12,6 +12,7 @@ const SEGMENTS = 32;
 const RING_ANGULAR_FRACTION = 0.01;
 
 export const HoverRing = ({ viewportRef }: { viewportRef?: React.RefObject<IViewportData> }) => {
+  const palette = useGeometryPalette();
   const lineRef = useRef<THREE.LineLoop>(null!);
   const worldCenter = useMemo(() => new THREE.Vector3(), []);
   const geometry = useMemo(() => {
@@ -56,7 +57,7 @@ export const HoverRing = ({ viewportRef }: { viewportRef?: React.RefObject<IView
   return (
     <lineLoop ref={lineRef} geometry={geometry} visible={false}>
       <lineBasicMaterial
-        color={GEOMETRY_STYLE.selectedColor}
+        color={palette.selected}
         transparent
         opacity={0.7}
         depthWrite={false}

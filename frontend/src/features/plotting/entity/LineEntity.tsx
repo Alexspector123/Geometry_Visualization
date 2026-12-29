@@ -6,7 +6,8 @@ import { Line as DreiLine } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { memo, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { GEOMETRY_STYLE } from '../style/geometryStyle';
+import { elementColor } from '../style/color.util';
+import { useGeometryLineWidth, useGeometryPalette } from '../style/geometryStyle';
 
 interface LineProps {
   element: any;
@@ -18,7 +19,9 @@ export const LineEntity = memo(function LineEntity(lineProps: LineProps) {
   const { element, viewportRef, isSelected } = lineProps;
   const { a, b, c, isInfinite, p1, p2, subType } = element.params ?? {};
   const is3D = (element.dimension ?? '2D') === '3D';
-  const color = isSelected ? GEOMETRY_STYLE.selectedColor : element.color;
+  const palette = useGeometryPalette();
+  const lineWidth = useGeometryLineWidth();
+  const color = isSelected ? palette.selected : elementColor(element, palette);
 
   const [clipped, setClipped] = useState<THREE.Vector3[] | null>(null);
   const lastClipKey = useRef('');
@@ -96,7 +99,7 @@ export const LineEntity = memo(function LineEntity(lineProps: LineProps) {
       <DreiLine
         points={points}
         color={color}
-        lineWidth={GEOMETRY_STYLE.lineWidth}
+        lineWidth={lineWidth}
         clippingPlanes={clippingPlanes}
       />
     </group>
