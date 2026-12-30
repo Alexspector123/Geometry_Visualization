@@ -159,7 +159,9 @@ export const ExpressionBox = (props: IExpressionPanel) => {
               <Button
                 onClick={addExpression}
                 aria-label={`Add a new ${mode} expression`}
-                className='text-foreground hover:bg-surface hover:text-action cursor-pointer gap-1.5 rounded bg-transparent px-1.5 py-1 text-left text-sm font-semibold transition-colors'
+                variant='ghost'
+                size='icon-sm'
+                className='text-foreground hover:text-action'
               >
                 <Plus className='size-4 shrink-0' />
               </Button>

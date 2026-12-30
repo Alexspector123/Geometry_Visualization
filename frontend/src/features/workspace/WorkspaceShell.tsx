@@ -7,7 +7,6 @@ import { SettingPanel } from '@/components/ui/canvas/setting-panel';
 import type { ColourMode } from '@/constants/Color';
 import { CanvasControl } from '@/features/canvas-page/CanvasControl';
 import { GraphCanvas } from '@/features/canvas-page/GraphCanvas';
-import ToolSection from '@/features/plotting-tool/tool-section';
 import { Toolbar } from '@/features/plotting-tool/Toolbar';
 import { SaveStatus } from '@/hooks/useWorkspacePersistence';
 import { IGeoElement } from '@/interface';
@@ -16,6 +15,7 @@ import { useToolStore } from '@/stores/toolStore';
 import { formatDefinition } from '@/util/labelHandler';
 import type { ReactNode, RefObject } from 'react';
 import { useCallback, useEffect, useState } from 'react';
+import { ExpressionSection } from '../plotting/';
 
 interface WorkspaceShellProps {
   is3D: boolean;
@@ -109,7 +109,7 @@ export function WorkspaceShell({
       {banner}
       <Toolbar hiddenTools={hiddenTools} onToggleHidden={toggleHiddenTool} readOnly={readOnly} />
       <main className='flex min-h-0 flex-1 overflow-hidden'>
-        <ToolSection
+        <ExpressionSection
           expressions={expressions}
           onExpressionsChange={setExpressions}
           updateExpression={updateExpression}

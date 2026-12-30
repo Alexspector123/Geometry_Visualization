@@ -36,7 +36,10 @@ export const ExpressionSettingBox = (props: IExpressionSettingBoxProps) => {
 
   return (
     <div className='divide-border divide-y'>
-      <header className='flex items-center justify-between px-3 py-2.5'>
+      <header
+        data-drag-handle
+        className='flex cursor-grab items-center justify-between px-3 py-2.5 touch-none active:cursor-grabbing'
+      >
         <span className='text-muted-foreground/70 text-[10px] tracking-[0.16em] uppercase'>
           Object
         </span>
