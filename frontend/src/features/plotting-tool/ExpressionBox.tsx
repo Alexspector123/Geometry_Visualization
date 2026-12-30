@@ -170,7 +170,7 @@ export const ExpressionBox = (props: IExpressionPanel) => {
           </Tooltip>
         )}
         {hiddenCount > 0 && (
-          <span className='text-muted-foreground/70 shrink-0 font-mono text-[10px]'>
+          <span className='text-muted-foreground shrink-0 font-mono text-[10px]'>
             {hiddenCount} hidden in {is3D ? '2D' : '3D'}
           </span>
         )}

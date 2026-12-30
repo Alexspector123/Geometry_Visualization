@@ -47,7 +47,7 @@ function BarTool({ group, id }: { group: IToolGroup; id: string }) {
         )}
       >
         {label}
-        <kbd className='text-muted-foreground/70 text-[10px] uppercase'>{shortcut}</kbd>
+        <kbd className='text-muted-foreground text-[10px] uppercase'>{shortcut}</kbd>
       </span>
     </Button>
   );
@@ -88,7 +88,7 @@ function AllToolsRow({
           className={cn('size-4 shrink-0', isActive ? 'text-action' : 'text-muted-foreground')}
         />
         <span className='min-w-0 flex-1 truncate'>{label}</span>
-        <kbd className='text-muted-foreground/70 text-[10px] uppercase'>{shortcut}</kbd>
+        <kbd className='text-muted-foreground text-[10px] uppercase'>{shortcut}</kbd>
       </Button>
       <Button
         variant='ghost'
@@ -170,7 +170,7 @@ export function Toolbar({ hiddenTools, onToggleHidden, readOnly }: IToolbarProps
           <ul className='max-h-80 overflow-y-auto p-1.5'>
             {TOOL_GROUPS.map((group) => (
               <li key={group.category}>
-                <h3 className='text-muted-foreground/70 px-2.5 pt-2 pb-1 text-[11px] font-semibold tracking-wide uppercase'>
+                <h3 className='text-muted-foreground px-2.5 pt-2 pb-1 text-[11px] font-semibold tracking-wide uppercase'>
                   {group.category}
                 </h3>
                 <ul className='flex flex-col gap-0.5'>

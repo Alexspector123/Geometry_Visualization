@@ -87,6 +87,14 @@ export function WorkspaceShell({
     [setColourMode, recolorForMode],
   );
 
+  // Adjust colour directly to DOM
+  useEffect(() => {
+    document.documentElement.dataset.colourMode = colourMode;
+    return () => {
+      delete document.documentElement.dataset.colourMode;
+    };
+  }, [colourMode]);
+
   const gridStatus: IGridStatus = { showGrid, showAxes, thickLines };
 
   useEffect(() => {

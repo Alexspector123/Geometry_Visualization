@@ -272,7 +272,7 @@ export function ColorPicker({ color, onChange }: ColorPickerProps) {
 
   return (
     <div className='text-foreground w-full space-y-3 p-3'>
-      <h2 className='text-muted-foreground/70 font-mono text-[10px] tracking-[0.16em] uppercase'>
+      <h2 className='text-muted-foreground font-mono text-[10px] tracking-[0.16em] uppercase'>
         Colour
       </h2>
       {/* Color panel */}

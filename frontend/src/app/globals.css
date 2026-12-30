@@ -294,6 +294,67 @@
   --plot-4: #e0a33c;
 }
 
+
+/* ---- accessible colour modes (src/constants/Color.ts -> ColourMode) ----
+   The viewport presets repaint the canvas; these repaint the chrome around it
+   from the same switch. Set on <html> by WorkspaceShell, and more specific than
+   `.dark`, so an accessible mode wins over the theme. */
+:root[data-colour-mode='high-contrast'] {
+  --background: #ffffff;
+  --foreground: #000000;
+  --muted: #f0f0f0;
+  --muted-foreground: #1a1a1a;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+  --secondary: #f0f0f0;
+  --secondary-foreground: #000000;
+  --accent: #f0f0f0;
+  --accent-foreground: #000000;
+  --destructive: #b00000;
+  --border: #000000;
+  --input: #000000;
+  --ring: #0000cc;
+
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --border-on-surface: #000000;
+  --guide: #000000;
+  --action: #0000cc;
+  --action-foreground: #ffffff;
+}
+
+/* Okabe-Ito, same hues as the deuteranopia geometry palette */
+:root[data-colour-mode='deuteranopia'] {
+  --background: #ffffff;
+  --foreground: #111111;
+  --muted: #f1f3f5;
+  --muted-foreground: #333333;
+  --card: #ffffff;
+  --card-foreground: #111111;
+  --popover: #ffffff;
+  --popover-foreground: #111111;
+  --primary: #111111;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f3f5;
+  --secondary-foreground: #111111;
+  --accent: #f1f3f5;
+  --accent-foreground: #111111;
+  --destructive: #d55e00; /* vermillion, not red */
+  --border: #5a6672;
+  --input: #5a6672;
+  --ring: #0072b2;
+
+  --surface: #f3f6fa;
+  --surface-raised: #ffffff;
+  --border-on-surface: #8a97a4;
+  --guide: #5a6672;
+  --action: #0072b2;
+  --action-foreground: #ffffff;
+}
 @layer base {
   * {
     @apply border-border outline-ring/50;

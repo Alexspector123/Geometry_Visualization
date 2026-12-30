@@ -40,7 +40,7 @@ export const ExpressionSettingBox = (props: IExpressionSettingBoxProps) => {
         data-drag-handle
         className='flex cursor-grab items-center justify-between px-3 py-2.5 touch-none active:cursor-grabbing'
       >
-        <span className='text-muted-foreground/70 text-[10px] tracking-[0.16em] uppercase'>
+        <span className='text-muted-foreground text-[10px] tracking-[0.16em] uppercase'>
           Object
         </span>
         <span className='text-muted-foreground text-[11px]'>{expression.label}</span>
@@ -75,7 +75,7 @@ export const ExpressionSettingBox = (props: IExpressionSettingBoxProps) => {
             >
               Reset to palette
             </Button>
-            <p className='text-muted-foreground/70 mt-1.5 text-[10px]'>
+            <p className='text-muted-foreground mt-1.5 text-[10px]'>
               A hand-picked colour stays put when the colour mode changes.
             </p>
           </div>
@@ -84,7 +84,7 @@ export const ExpressionSettingBox = (props: IExpressionSettingBoxProps) => {
 
       {showDisplayMode && (
         <section className='flex flex-col gap-2 p-3'>
-          <span className='text-muted-foreground/70 text-[10px] tracking-[0.16em] uppercase'>
+          <span className='text-muted-foreground text-[10px] tracking-[0.16em] uppercase'>
             Surface display
           </span>
           <div className='grid grid-cols-2 gap-1.5'>

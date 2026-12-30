@@ -105,7 +105,7 @@ export const ExpressionSection = (props: ISidebarProps) => {
           aria-orientation='vertical'
           aria-label='Resize equations panel'
           onPointerDown={startResize}
-          className='hover:bg-action/50 active:bg-action absolute top-0 right-0 h-full w-1 cursor-col-resize touch-none'
+          className='bg-border-on-surface/60 hover:bg-action/50 active:bg-action absolute top-0 right-0 h-full w-1 cursor-col-resize touch-none'
         />
       )}
     </aside>
