@@ -35,8 +35,8 @@ export const GraphCanvas = (props: {
 
   return (
     <Canvas gl={{ localClippingEnabled: true }}>
-      <ambientLight intensity={0.5} />
-      <directionalLight position={[10, 10, 10]} intensity={1.5} />
+      <ambientLight intensity={palette.ambient} />
+      <directionalLight position={[10, 10, 10]} intensity={palette.directional} />
       <color attach='background' args={[palette.background]} />
       <SceneController />
       <CustomGrid viewportRef={viewport} gridStatus={gridStatus} />

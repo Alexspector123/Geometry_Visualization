@@ -89,9 +89,12 @@ export function WorkspaceShell({
 
   // Adjust colour directly to DOM
   useEffect(() => {
-    document.documentElement.dataset.colourMode = colourMode;
+    const root = document.documentElement;
+    if (colourMode === 'default') delete root.dataset.colourMode;
+    else root.dataset.colourMode = colourMode;
+
     return () => {
-      delete document.documentElement.dataset.colourMode;
+      delete root.dataset.colourMode;
     };
   }, [colourMode]);
 

@@ -6,7 +6,7 @@
 /* Using prose for typo */
 @plugin '@tailwindcss/typography';
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark:not([data-colour-mode]), .dark:not([data-colour-mode]) *));
 
 /* Radix ScrollArea wraps children in an inline `display: table; min-width: 100%` div so it can
    detect horizontal overflow. That sizes the content to its widest row instead of the viewport,
@@ -300,6 +300,8 @@
    from the same switch. Set on <html> by WorkspaceShell, and more specific than
    `.dark`, so an accessible mode wins over the theme. */
 :root[data-colour-mode='high-contrast'] {
+  /* beats the inline color-scheme next-themes writes on <html> */
+  color-scheme: light !important;
   --background: #ffffff;
   --foreground: #000000;
   --muted: #f0f0f0;
@@ -329,6 +331,8 @@
 
 /* Okabe-Ito, same hues as the deuteranopia geometry palette */
 :root[data-colour-mode='deuteranopia'] {
+  /* beats the inline color-scheme next-themes writes on <html> */
+  color-scheme: light !important;
   --background: #ffffff;
   --foreground: #111111;
   --muted: #f1f3f5;
@@ -355,6 +359,19 @@
   --action: #0072b2;
   --action-foreground: #ffffff;
 }
+
+/* The default track and thumb are hardcoded white; on a light surface they vanish. */
+:root[data-colour-mode] ::-webkit-scrollbar-track {
+  background: var(--muted);
+}
+:root[data-colour-mode] ::-webkit-scrollbar-thumb {
+  background: var(--border);
+}
+:root[data-colour-mode] ::-webkit-scrollbar-thumb:hover,
+:root[data-colour-mode] ::-webkit-scrollbar-thumb:active {
+  background: var(--foreground);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

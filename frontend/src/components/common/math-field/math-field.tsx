@@ -169,7 +169,7 @@ export const MathField = (mathfieldProps: MathFieldProps) => {
       <math-field
         ref={mathfieldRef}
         className={cn(
-          'w-full min-w-0 overflow-x-auto rounded-md border border-transparent bg-transparent px-1 py-1 pr-6 text-sm transition-colors focus-within:border-black focus:outline-none',
+          'text-foreground w-full min-w-0 overflow-x-auto rounded-md border border-transparent bg-transparent px-1 py-1 pr-6 text-sm transition-colors focus-within:border-black focus:outline-none',
           className,
         )}
         style={MATHFIELD_STYLE}

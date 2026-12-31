@@ -17,6 +17,9 @@ export interface ScenePalette {
   axisX: string;
   axisY: string;
   axisZ: string;
+  // Lambert shading moves a surface by its normal, the same luminance channel a colourblind viewer leans on
+  ambient: number;
+  directional: number;
 }
 
 const DARK: ScenePalette = {
@@ -32,6 +35,8 @@ const DARK: ScenePalette = {
   axisX: '#f87171', // red-400
   axisY: '#34d399', // emerald-400
   axisZ: '#818cf8', // indigo-400
+  ambient: 0.5,
+  directional: 1.5,
 };
 
 const LIGHT: ScenePalette = {
@@ -47,6 +52,8 @@ const LIGHT: ScenePalette = {
   axisX: '#dc2626', // red-600
   axisY: '#16a34a', // green-600
   axisZ: '#4f46e5', // indigo-600
+  ambient: 0.5,
+  directional: 1.5,
 };
 
 const HIGH_CONTRAST: ScenePalette = {
@@ -62,6 +69,8 @@ const HIGH_CONTRAST: ScenePalette = {
   axisX: '#cc0000',
   axisY: '#006600',
   axisZ: '#0000cc',
+  ambient: 0.9,
+  directional: 0.4,
 };
 
 const DEUTERANOPIA: ScenePalette = {
@@ -77,6 +86,8 @@ const DEUTERANOPIA: ScenePalette = {
   axisX: '#d55e00', // vermillion
   axisY: '#0072b2', // blue
   axisZ: '#000000', // black — legible only because the background is light
+  ambient: 0.9,
+  directional: 0.4,
 };
 
 export function useIsDarkMode() {
